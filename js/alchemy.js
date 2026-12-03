@@ -2226,6 +2226,8 @@ window.AlchemyGame = (() => {
     setBubble(els.fusionBubble, `這 ${totalItems} 個字都有相同的核心部件「${displayStem}」，看準上下左右位置，替每個詞語選出正確部首吧！`);
 
     if (els.fusionStep1Arena) els.fusionStep1Arena.classList.add('hidden');
+    const giftOverlayEl = document.getElementById('fusion-gift-overlay');
+    if (giftOverlayEl) giftOverlayEl.classList.add('hidden');
     els.fusionResultBadge.classList.add('hidden');
     els.fusionFeedback.classList.add('hidden');
     if (els.fusionTitleBanner) els.fusionTitleBanner.classList.add('hidden');
@@ -2322,6 +2324,13 @@ window.AlchemyGame = (() => {
               blankEl.textContent = t.resultChar;
               blankEl.classList.add('filled');
             }
+            const eqBox = card.querySelector('.fusion-mini-eq');
+            if (eqBox) {
+              eqBox.classList.remove('fusion-spark-active');
+              void eqBox.offsetWidth;
+              eqBox.classList.add('fusion-spark-active');
+            }
+            spawnCardFusionFx(card, t.resultChar, t.resultWord);
             solvedCount += 1;
             if (progPill) progPill.textContent = `🔮 本頁進度：${solvedCount} / ${totalItems} 字`;
             window.FarmSound.ding();
@@ -2350,7 +2359,11 @@ window.AlchemyGame = (() => {
               showTitleBanner(els.fusionTitleBanner, unlockedTitles);
               showSpellAward(els.fusionGemAward, spellId);
               els.btnFusionNext.classList.remove('hidden');
-              els.btnFusionNext.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              setTimeout(() => {
+                if (myToken === state.stageToken) {
+                  showFusionGiftCelebration(circle, spellId, spellMeta, tasks);
+                }
+              }, 380);
             } else {
               els.fusionFeedback.className = 'alchemy-feedback ok';
               els.fusionFeedback.textContent = `✅ ${t.tip}`;
@@ -3286,9 +3299,85 @@ window.AlchemyGame = (() => {
     }
   }
 
+  function spawnCardFusionFx(card, resultChar, resultWord) {
+    if (!card) return;
+    const oldFx = card.querySelector('.fusion-card-fx-layer');
+    if (oldFx) oldFx.remove();
+    const layer = document.createElement('div');
+    layer.className = 'fusion-card-fx-layer';
+    const sparksHtml = Array.from({ length: 8 }, (_, idx) => {
+      const angle = idx * 45;
+      return `<span class="fusion-fx-spark" style="--fx-angle:${angle}deg">✨</span>`;
+    }).join('');
+    layer.innerHTML = `
+      ${sparksHtml}
+      <div class="fusion-fx-pop">🎁 融合「${escapeHtml(resultChar)}」！</div>
+    `;
+    card.appendChild(layer);
+    setTimeout(() => {
+      if (layer.parentNode) layer.remove();
+    }, 950);
+  }
+
+  function showFusionGiftCelebration(circle, spellId, spellMeta, tasks) {
+    const overlay = document.getElementById('fusion-gift-overlay');
+    if (!overlay) return;
+    const boxEl = document.getElementById('fusion-gift-box');
+    const spellIconEl = document.getElementById('fusion-gift-spell-icon');
+    const titleEl = document.getElementById('fusion-gift-title');
+    const subEl = document.getElementById('fusion-gift-sub');
+    const charsEl = document.getElementById('fusion-gift-chars');
+    const confettiEl = document.getElementById('fusion-gift-confetti');
+    const nextBtn = document.getElementById('btn-fusion-gift-next');
+    const closeBtn = document.getElementById('btn-fusion-gift-close');
+
+    if (titleEl) titleEl.textContent = `太神了！獲得禮物【${spellMeta.name || '元素魔法'}】！`;
+    if (subEl) {
+      const stemLabel = circle.displayStem || circle.stem;
+      subEl.textContent = `核心【${stemLabel}】家族全數融合完成！${spellMeta.element ? `${spellMeta.element}系魔導` : '魔力'} ＋1 💎`;
+    }
+    if (spellIconEl && SVG()) {
+      spellIconEl.innerHTML = SVG().renderSpellSVG(spellId, false);
+    }
+    if (charsEl) {
+      charsEl.innerHTML = (tasks || []).map((tk) => (
+        `<span class="fusion-gift-char-pill">✨ ${escapeHtml(tk.resultWord)}（${escapeHtml(tk.answerRadical)}＋${escapeHtml(circle.displayStem || circle.stem)}）</span>`
+      )).join('');
+    }
+    if (confettiEl) {
+      const syms = ['✨', '🌟', '💎', '🎉', '🔮', '🎀'];
+      confettiEl.innerHTML = Array.from({ length: 18 }, (_, idx) => {
+        const ang = (idx * 20) + (idx % 2) * 8;
+        const dist = 85 + (idx % 4) * 26;
+        const delay = ((idx % 5) * 0.04).toFixed(2);
+        return `<span class="gift-confetti-bit" style="--ang:${ang}deg;--dist:${dist}px;--delay:${delay}s">${syms[idx % syms.length]}</span>`;
+      }).join('');
+    }
+    if (boxEl) {
+      boxEl.classList.remove('is-opened');
+      void boxEl.offsetWidth;
+      setTimeout(() => boxEl.classList.add('is-opened'), 120);
+    }
+    overlay.classList.remove('hidden');
+
+    if (nextBtn) {
+      nextBtn.onclick = () => {
+        overlay.classList.add('hidden');
+        if (els.btnFusionNext) els.btnFusionNext.click();
+      };
+    }
+    if (closeBtn) {
+      closeBtn.onclick = () => {
+        overlay.classList.add('hidden');
+      };
+    }
+  }
+
   function stop() {
     cancelDrag();
     state.stageToken += 1;
+    const giftOverlayEl = document.getElementById('fusion-gift-overlay');
+    if (giftOverlayEl) giftOverlayEl.classList.add('hidden');
     delete document.body.dataset.alchemyScene;
     if (els && els.btnHubTop) {
       els.btnHubTop.classList.add('hidden');

@@ -6,7 +6,7 @@
     '泰', '帶', '盒', '盆', '蛋', '袋', '掌', '然', '盜', '勢', '幕',
     '緊', '慕', '暮', '熱', '盤', '醬', '變', '當', '常', '堂', '鬱',
     '表', '哥', '想', '思', '忍', '怒', '忠', '急', '架', '駕', '梨', '犁',
-    '婆', '幫'
+    '婆', '幫', '照', '點', '賀', '茄'
   ]);
 
   const TB_CHARS = new Set([
@@ -15,7 +15,7 @@
     '安', '百', '享', '京', '尚', '芝', '突', '苔', '南', '隻', '竟', '異',
     '富', '最', '菜', '華', '歲', '節', '罩', '義', '蒼', '蒸', '篇', '蔔',
     '蔬', '震', '舉', '薄', '羅', '蘿', '壽', '首', '黃', '嵐', '英', '秧', '菲',
-    '爸'
+    '爸', '芽', '茉', '蔓', '管'
   ]);
 
   const RL_CHARS = new Set([
@@ -23,14 +23,15 @@
     '助', '功', '勁', '領', '頭', '頸', '顏', '額', '歌', '歡', '欺', '鵝',
     '鴿', '鴨', '雞', '新', '斬', '對', '封', '翻', '離', '鄰', '都', '部',
     '郵', '邦', '切', '划', '印', '形', '刺', '既', '郁', '師', '項', '數',
-    '匙', '敲', '故', '鬍', '胡', '判', '敏'
+    '匙', '敲', '故', '鬍', '胡', '判', '敏', '飄', '顆', '鋒'
   ]);
 
   const WRAP_OUT_CHARS = new Set([
     '遍', '逃', '迫', '通', '進', '近', '返', '退', '遠', '這', '追', '送',
     '迷', '過', '遇', '運', '道', '達', '違', '遙', '邊', '邏', '迅', '逛', '遲', '邁',
     '房', '扁', '扇', '底', '店', '座', '庭', '府', '廣', '廟', '龐', '尼', '廳',
-    '困', '圓', '園', '國', '圖', '團', '圍', '開', '閉', '閒', '間', '閃', '闖', '爬'
+    '困', '圓', '園', '國', '圖', '團', '圍', '開', '閉', '閒', '間', '閃', '闖', '爬',
+    '超', '館'
   ]);
 
   const WRAP_IN_CHARS = new Set(['問', '聞', '悶']);
@@ -137,6 +138,16 @@
     '牛': { radical: '牛', name: '牛元素', icon: '🐮', color: '#B45309' },
     '大': { radical: '大', name: '大元素', icon: '🌟', color: '#8B5CF6' },
     '雨': { radical: '雨', name: '雨元素', icon: '🌧️', color: '#3B82F6' },
+    '冫': { radical: '冫', name: '冰元素', icon: '❄️', color: '#38BDF8' },
+    '風': { radical: '風', name: '風元素', icon: '🌬️', color: '#06B6D4' },
+    '走': { radical: '走', name: '走元素', icon: '🏃', color: '#10B981' },
+    '灬': { radical: '灬', name: '火底灬', icon: '🔥', color: '#F97316' },
+    '衤': { radical: '衤', name: '衣元素', icon: '👕', color: '#0EA5E9' },
+    '力': { radical: '力', name: '力元素', icon: '💪', color: '#EF4444' },
+    '阝': { radical: '阝', name: '阜邑阝', icon: '⛰️', color: '#F59E0B' },
+    '呂': { radical: '呂', name: '營區呂', icon: '⛺', color: '#F59E0B' },
+    '玉': { radical: '玉', name: '玉石元素', icon: '💎', color: '#8B5CF6' },
+    '禾': { radical: '禾', name: '禾元素', icon: '🌾', color: '#CA8A04' },
     '禾 ': { radical: '禾', name: '禾元素', icon: '🌾', color: '#CA8A04' },
     '馬': { radical: '馬', name: '馬元素', icon: '🐴', color: '#D97706' },
     '酉': { radical: '酉', name: '酒甕酉', icon: '🍶', color: '#8B5CF6' },
@@ -640,6 +651,174 @@
         { res: '板', zy: 'ㄅㄢˇ', rad: '木', word: '黑板', clue: '教室前方老師寫字的大木板', tip: '「木」＋「反」＝「板」（黑板、地板）' },
         { res: '返', zy: 'ㄈㄢˇ', rad: '辶', word: '往返', clue: '回頭走回原來出發的地方', tip: '「辶」外包 ＋「反」＝「返」（往返、返回）' }
       ]
+    },
+    '令': {
+      stem: '令', displayStem: '令',
+      subtitle: '部件「令」加上冰、金、頁、雨（正體構字），就能拼出寒冷、鈴鐺、帶領與零錢！',
+      tasks: [
+        { res: '冷', zy: 'ㄌㄥˇ', rad: '冫', word: '寒冷', clue: '天氣冰冰涼涼、溫度很低', tip: '「冫」＋「令」＝「冷」（寒冷、冷靜）' },
+        { res: '鈴', zy: 'ㄌㄧㄥˊ', rad: '金', word: '鈴鐺', clue: '風吹過會發出清脆叮噹聲', tip: '「金」＋「令」＝「鈴」（鈴鐺、門鈴）' },
+        { res: '領', zy: 'ㄌㄧㄥˇ', rad: '頁', word: '帶領', clue: '走在最前面引導大家前進', tip: '「令」在左 ＋「頁」在右 ＝「領」（帶領、領巾）' },
+        { res: '零', zy: 'ㄌㄧㄥˊ', rad: '雨', word: '零錢', clue: '買東西找回來的銅板硬幣', tip: '「雨」在上 ＋「令」在下 ＝「零」（零錢、零下）' }
+      ]
+    },
+    '果': {
+      stem: '果', displayStem: '果',
+      subtitle: '共同部件「果」：樹用木旁「棵」，小顆粒用頁旁「顆」，上課講話用言部「課」！',
+      tasks: [
+        { res: '棵', zy: 'ㄎㄜ', rad: '木', word: '一棵樹', clue: '植物樹木的計量單位', tip: '「木」＋「果」＝「棵」（一棵樹）' },
+        { res: '課', zy: 'ㄎㄜˋ', rad: '言', word: '國語課', clue: '在學校學習的科目與課文', tip: '「言」＋「果」＝「課」（國語課、上課）' },
+        { res: '顆', zy: 'ㄎㄜ', rad: '頁', word: '一顆星', clue: '圓形或小粒物體的量詞', tip: '「果」在左 ＋「頁」在右 ＝「顆」（一顆星、顆粒）' }
+      ]
+    },
+    '馬': {
+      stem: '馬', displayStem: '馬',
+      subtitle: '核心「馬」字家族！加上女、口、石、虫，拼出媽媽、好嗎、密碼與螞蟻！',
+      tasks: [
+        { res: '媽', zy: 'ㄇㄚ', rad: '女', word: '媽媽', clue: '最溫柔照顧我們的母親', tip: '「女」＋「馬」＝「媽」（媽媽）' },
+        { res: '嗎', zy: '˙ㄇㄚ', rad: '口', word: '好嗎', clue: '說話詢問時放在句尾的字', tip: '「口」＋「馬」＝「嗎」（好嗎、是嗎）' },
+        { res: '螞', zy: 'ㄇㄚˇ', rad: '虫', word: '螞蟻', clue: '喜歡成群搬運食物的小昆蟲', tip: '「虫」＋「馬」＝「螞」（螞蟻）' },
+        { res: '碼', zy: 'ㄇㄚˇ', rad: '石', word: '密碼', clue: '解鎖寶箱或門鎖的數字', tip: '「石」＋「馬」＝「碼」（密碼、號碼）' }
+      ]
+    },
+    '召': {
+      stem: '召', displayStem: '召',
+      subtitle: '共同部件「召」：招手用手、照亮用火、超越用走！',
+      tasks: [
+        { res: '招', zy: 'ㄓㄠ', rad: '扌', word: '招呼', clue: '揮動雙手向朋友問好', tip: '「扌」＋「召」＝「招」（招呼、招手）' },
+        { res: '照', zy: 'ㄓㄠˋ', rad: '灬', word: '照顧', clue: '像溫暖燈火一樣守護陪伴', tip: '「昭（日召）」在上 ＋「灬」在下 ＝「照」' },
+        { res: '超', zy: 'ㄔㄠ', rad: '走', word: '超越', clue: '跑得更快跨過原本的目標', tip: '「走」外包 ＋「召」＝「超」（超越、超級）' }
+      ]
+    },
+    '少': {
+      stem: '少', displayStem: '少',
+      subtitle: '核心「少」家族！時間是「秒」，吵鬧是「吵」，用手抄寫是「抄」！',
+      tasks: [
+        { res: '秒', zy: 'ㄇㄧㄠˇ', rad: '禾', word: '分秒', clue: '時鐘走一格非常短暫的時間', tip: '「禾」＋「少」＝「秒」（分秒、秒針）' },
+        { res: '抄', zy: 'ㄔㄠ', rad: '扌', word: '抄寫', clue: '動手照著書本或黑板寫下來', tip: '「扌」＋「少」＝「抄」（抄寫）' },
+        { res: '吵', zy: 'ㄔㄠˇ', rad: '口', word: '吵鬧', clue: '張大嘴巴大聲喧鬧或爭執', tip: '「口」＋「少」＝「吵」（吵鬧、爭吵）' },
+        { res: '炒', zy: 'ㄔㄠˇ', rad: '火', word: '炒飯', clue: '用大火在鍋子裡翻動煮熟', tip: '「火」＋「少」＝「炒」（炒飯、清炒）' }
+      ]
+    },
+    '軍': {
+      stem: '軍', displayStem: '軍',
+      subtitle: '都有部件「軍」：揮手用扌、運動用辶、光輝用光！',
+      tasks: [
+        { res: '揮', zy: 'ㄏㄨㄟ', rad: '扌', word: '揮手', clue: '舉起手臂左右擺動說再見', tip: '「扌」＋「軍」＝「揮」（揮手、指揮）' },
+        { res: '運', zy: 'ㄩㄣˋ', rad: '辶', word: '運動', clue: '身體活動鍛鍊體力或運送', tip: '「辶」外包 ＋「軍」＝「運」（運動、幸運）' }
+      ]
+    },
+    '夆': {
+      stem: '夆', displayStem: '夆',
+      subtitle: '共同聲旁「夆」：山峰用山、蜜蜂用虫、縫補用糸、鋒利鋼鐵用金！',
+      tasks: [
+        { res: '峰', zy: 'ㄈㄥ', rad: '山', word: '山峰', clue: '高山高聳尖尖的頂端', tip: '「山」＋「夆」＝「峰」（山峰、高峰）' },
+        { res: '蜂', zy: 'ㄈㄥ', rad: '虫', word: '蜜蜂', clue: '會在花叢間採蜜的小昆蟲', tip: '「虫」＋「夆」＝「蜂」（蜜蜂、蜂窩）' },
+        { res: '縫', zy: 'ㄈㄥˊ', rad: '糸', word: '縫補', clue: '用針線把破掉的衣服補起來', tip: '「糸」＋「夆」＝「縫」（縫補、裂縫）' },
+        { res: '鋒', zy: 'ㄈㄥ', rad: '金', word: '衝鋒', clue: '金屬刀劍最尖銳的前端', tip: '「金」＋「夆」＝「鋒」（衝鋒、筆鋒）' }
+      ]
+    },
+    '侖': {
+      stem: '侖', displayStem: '侖',
+      subtitle: '同聲旁「侖」家族！言部討「論」、車部車「輪」、人部「倫」理、水部「淪」陷！',
+      tasks: [
+        { res: '論', zy: 'ㄌㄨㄣˋ', rad: '言', word: '討論', clue: '大家互相發言交換好意見', tip: '「言」＋「侖」＝「論」（討論、結論）' },
+        { res: '輪', zy: 'ㄌㄨㄣˊ', rad: '車', word: '車輪', clue: '裝在車子底下滾動的圓輪', tip: '「車」＋「侖」＝「輪」（車輪、輪流）' },
+        { res: '倫', zy: 'ㄌㄨㄣˊ', rad: '亻', word: '倫理', clue: '人與人相處的親情規範', tip: '「亻」＋「侖」＝「倫」（倫理、天倫）' },
+        { res: '淪', zy: 'ㄌㄨㄣˊ', rad: '氵', word: '沉淪', clue: '水勢向下淹沒沉入水底', tip: '「氵」＋「侖」＝「淪」（沉淪、淪陷）' }
+      ]
+    },
+    '曼': {
+      stem: '曼', displayStem: '曼',
+      subtitle: '「曼」字家族：慢慢走用忄（不急躁）、海水漫開用氵、藤蔓植物用艹！',
+      tasks: [
+        { res: '慢', zy: 'ㄇㄢˋ', rad: '忄', word: '慢慢', clue: '心情悠閒不著急、速度徐緩', tip: '「忄」＋「曼」＝「慢」（慢慢、緩慢）' },
+        { res: '漫', zy: 'ㄇㄢˋ', rad: '氵', word: '浪漫', clue: '水流四散開來或豐富想像', tip: '「氵」＋「曼」＝「漫」（漫畫、浪漫）' },
+        { res: '蔓', zy: 'ㄇㄢˋ', rad: '艹', word: '蔓延', clue: '植物長長的藤枝一直伸展', tip: '「艹」在上 ＋「曼」在下 ＝「蔓」（蔓延、藤蔓）' }
+      ]
+    },
+    '艮': {
+      stem: '艮', displayStem: '艮',
+      subtitle: '核心部件「艮」：樹根用木、跟隨用足、很好用彳、怨恨用忄！',
+      tasks: [
+        { res: '根', zy: 'ㄍㄣ', rad: '木', word: '樹根', clue: '樹木埋在泥土裡吸水的根部', tip: '「木」＋「艮」＝「根」（樹根、根本）' },
+        { res: '跟', zy: 'ㄍㄣ', rad: '足', word: '跟著', clue: '邁開腳步走在別人後面', tip: '「足」＋「艮」＝「跟」（跟著、腳跟）' },
+        { res: '很', zy: 'ㄏㄣˇ', rad: '彳', word: '很快', clue: '表示程度非常高、十分', tip: '「彳」＋「艮」＝「很」（很好、很快）' },
+        { res: '恨', zy: 'ㄏㄣˋ', rad: '忄', word: '怨恨', clue: '心裡覺得生氣不甘心', tip: '「忄」＋「艮」＝「恨」（怨恨、悔恨）' }
+      ]
+    },
+    '末': {
+      stem: '末', displayStem: '末',
+      subtitle: '核心部件「末」：泡沫有水、塗抹用手、茉莉花有草字頭！',
+      tasks: [
+        { res: '沫', zy: 'ㄇㄛˋ', rad: '氵', word: '泡沫', clue: '水面聚集起來的白白細小水泡', tip: '「氵」＋「末」＝「沫」（泡沫、唾沫）' },
+        { res: '抹', zy: 'ㄇㄛˇ', rad: '扌', word: '塗抹', clue: '用手或布擦拭、抹上果醬', tip: '「扌」＋「末」＝「抹」（塗抹、抹布）' },
+        { res: '茉', zy: 'ㄇㄛˋ', rad: '艹', word: '茉莉', clue: '夏天開著白色清香小花的植物', tip: '「艹」在上 ＋「末」在下 ＝「茉」（茉莉花）' }
+      ]
+    },
+    '牙': {
+      stem: '牙', displayStem: '牙',
+      subtitle: '「牙」家族：發芽用艹、驚訝用言、感嘆發聲用口！',
+      tasks: [
+        { res: '芽', zy: 'ㄧㄚˊ', rad: '艹', word: '發芽', clue: '種子喝了水長出嫩綠小葉苗', tip: '「艹」在上 ＋「牙」在下 ＝「芽」（發芽、嫩芽）' },
+        { res: '訝', zy: 'ㄧㄚˋ', rad: '言', word: '驚訝', clue: '看到出乎意料的事忍不住讚嘆', tip: '「言」＋「牙」＝「訝」（驚訝）' },
+        { res: '呀', zy: '˙ㄧㄚ', rad: '口', word: '哎呀', clue: '開口表達驚喜或親切語氣', tip: '「口」＋「牙」＝「呀」（哎呀）' }
+      ]
+    },
+    '官': {
+      stem: '官', displayStem: '官',
+      subtitle: '核心「官」字家族！圖書館用食（飠）、竹管用竹、木棺用木！',
+      tasks: [
+        { res: '館', zy: 'ㄍㄨㄢˇ', rad: '食', word: '圖書館', clue: '收藏豐富好書供大家借閱的大樓', tip: '「食」＋「官」＝「館」（圖書館、博物館）' },
+        { res: '管', zy: 'ㄍㄨㄢˇ', rad: '竹', word: '吸管', clue: '中空的竹子管或管理照顧', tip: '「竹」在上 ＋「官」在下 ＝「管」（吸管、管理）' }
+      ]
+    },
+    '占': {
+      stem: '占', displayStem: '占',
+      subtitle: '核心部件「占」：沾水用氵、站立用立、貼紙用貝、火點黑用灬！',
+      tasks: [
+        { res: '沾', zy: 'ㄓㄢ', rad: '氵', word: '沾水', clue: '稍微碰到水漬或沾上顏料', tip: '「氵」＋「占」＝「沾」（沾水、沾濕）' },
+        { res: '貼', zy: 'ㄊㄧㄝ', rad: '貝', word: '貼紙', clue: '黏在筆記本上可愛的小貼紙', tip: '「貝」＋「占」＝「貼」（貼紙、體貼）' },
+        { res: '點', zy: 'ㄉㄧㄢˇ', rad: '灬', word: '點頭', clue: '黑黑的小圓點或點亮燈光', tip: '「黑（含灬）」＋「占」＝「點」（點頭、點心）' }
+      ]
+    },
+    '甫': {
+      stem: '甫', displayStem: '甫',
+      subtitle: '核心部件「甫」：逮捕用手、縫補用衣（衤）、鋪路用金！',
+      tasks: [
+        { res: '捕', zy: 'ㄅㄨˇ', rad: '扌', word: '捕捉', clue: '伸出雙手抓捕逃跑的小魚昆蟲', tip: '「扌」＋「甫」＝「捕」（捕捉、捕魚）' },
+        { res: '補', zy: 'ㄅㄨˇ', rad: '衤', word: '補習', clue: '把破衣服或漏掉的功課補齊', tip: '「衤」＋「甫」＝「補」（補破、修補）' },
+        { res: '鋪', zy: 'ㄆㄨ', rad: '金', word: '鋪路', clue: '把地毯或石磚整齊鋪平在路上', tip: '「金」＋「甫」＝「鋪」（鋪路、店鋪）' }
+      ]
+    },
+    '票': {
+      stem: '票', displayStem: '票',
+      subtitle: '「票」字家族：漂在水上用氵、飄在風裡用風、木頭路標用木！',
+      tasks: [
+        { res: '漂', zy: 'ㄆㄧㄠˋ', rad: '氵', word: '漂亮', clue: '順著水流移動或模樣乾淨好看', tip: '「氵」＋「票」＝「漂」（漂亮、漂流）' },
+        { res: '飄', zy: 'ㄆㄧㄠ', rad: '風', word: '飄揚', clue: '樹葉或國旗隨風在空中輕輕飛舞', tip: '「票」在左 ＋「風」在右 ＝「飄」（飄揚、飄浮）' },
+        { res: '標', zy: 'ㄅㄧㄠ', rad: '木', word: '目標', clue: '樹立清楚的牌子當成前進記號', tip: '「木」＋「票」＝「標」（目標、招牌）' }
+      ]
+    },
+    '加': {
+      stem: '加', displayStem: '加',
+      subtitle: '「加」在上方加上木變成書「架」、加上馬變成「駕」駛、加上貝變成祝「賀」！',
+      tasks: [
+        { res: '架', zy: 'ㄐㄧㄚˋ', rad: '木', word: '書架', clue: '木頭搭起用來放置課本的架子', tip: '「加」在上 ＋「木」在下 ＝「架」（書架、架子）' },
+        { res: '駕', zy: 'ㄐㄧㄚˋ', rad: '馬', word: '駕駛', clue: '駕馭馬匹或開著車子往前行駛', tip: '「加」在上 ＋「馬」在下 ＝「駕」（駕駛、駕車）' },
+        { res: '賀', zy: 'ㄏㄜˋ', rad: '貝', word: '祝賀', clue: '開心地送上祝福慶賀喜事', tip: '「加」在上 ＋「貝」在下 ＝「賀」（祝賀、道賀）' },
+        { res: '茄', zy: 'ㄑㄧㄝˊ', rad: '艹', word: '茄子', clue: '紫色長條形的營養蔬菜', tip: '「艹」在上 ＋「加」在下 ＝「茄」（茄子、番茄）' }
+      ]
+    },
+    '旁': {
+      stem: '旁', displayStem: '旁',
+      subtitle: '都有部件「旁」：傍晚有人在旁、翅膀是身體月部、木頭排行榜是木部！',
+      tasks: [
+        { res: '傍', zy: 'ㄅㄤˋ', rad: '亻', word: '傍晚', clue: '天快黑、靠近夜晚的黃昏時間', tip: '「亻」＋「旁」＝「傍」（傍晚）' },
+        { res: '膀', zy: 'ㄅㄤˇ', rad: '月', word: '翅膀', clue: '小鳥用來拍動飛翔或人的肩膀', tip: '「月」＋「旁」＝「膀」（翅膀、肩膀）' },
+        { res: '榜', zy: 'ㄅㄤˇ', rad: '木', word: '榜樣', clue: '貼在木牌上讓人學習的好模範', tip: '「木」＋「旁」＝「榜」（榜樣、排行榜）' },
+        { res: '磅', zy: 'ㄅㄤˋ', rad: '石', word: '磅秤', clue: '測量東西重量的秤重工具', tip: '「石」＋「旁」＝「磅」（磅秤）' }
+      ]
     }
   };
 
@@ -726,6 +905,105 @@
       tasks
     };
   }
+
+  function buildSamePageCircleForBook(bookPrefix, ln, famKey, priorityRank, matchedChars) {
+    const fam = FAM[famKey];
+    if (!fam || !Array.isArray(fam.tasks) || fam.tasks.length < 2) return null;
+
+    const safePrefix = bookPrefix ? `${bookPrefix} ` : '';
+    const lesson = `${safePrefix}第${ln}課`;
+    const circleId = `fc_${bookPrefix || 'std'}_l${ln}_${fam.stem === '榮字頭' ? 'rongtop' : fam.stem}`;
+    const stemDisplay = fam.displayStem || fam.stem;
+    const matchTag = Array.isArray(matchedChars) && matchedChars.length > 0
+      ? `本課生字：${matchedChars.join('、')}`
+      : '延伸暖身練習';
+
+    const tasks = fam.tasks.map((t, idx) => {
+      const sp = splitWord(t.word, t.res);
+      return {
+        id: `${circleId}_${idx + 1}`,
+        gemId: GEMS_CYCLE_PUBLIC[(ln + idx) % GEMS_CYCLE_PUBLIC.length],
+        lesson,
+        lessonNum: ln,
+        prompt: `${t.clue}（${sp.before}____${sp.after}）`,
+        spokenQuestion: '想一想，這個核心部件加上哪一個部首元素可以完成右邊的詞語呢？',
+        answerRadical: t.rad,
+        resultChar: t.res,
+        resultZhuyin: t.zy,
+        resultWord: t.word,
+        before: sp.before,
+        after: sp.after,
+        clue: t.clue,
+        spokenAnswer: `答對了！${t.tip}！`,
+        tip: t.tip
+      };
+    });
+
+    const uniqueRads = Array.from(new Set(tasks.map((t) => t.answerRadical)));
+    const fallbackPool = ['氵', '木', '扌', '口', '言', '忄', '艹', '皿'].filter((r) => !uniqueRads.includes(r));
+    while (uniqueRads.length < 4 && fallbackPool.length > 0) {
+      uniqueRads.push(fallbackPool.shift());
+    }
+    const runes = uniqueRads.map(getRuneObj);
+
+    return {
+      id: circleId,
+      lessonNum: ln,
+      stem: fam.stem,
+      displayStem: stemDisplay,
+      stemVisualType: fam.stemVisualType || null,
+      title: `核心【${stemDisplay}】・${matchTag}`,
+      subtitle: fam.subtitle,
+      matchedChars: matchedChars || [],
+      samePageGroup: true,
+      priorityGroup: priorityRank < 2,
+      priorityRank,
+      runes,
+      tasks
+    };
+  }
+
+  // Build 100% lesson-vocabulary-matched Fusion circles for ANY textbook / semester / grade
+  window.buildLessonMatchedFusionCircles = function buildLessonMatchedFusionCircles(book) {
+    if (!book || !Array.isArray(book.lessons)) return [];
+    const bookPrefix = book.shortPrefix || book.shortName || '';
+    const famEntries = Object.entries(FAM);
+    const warmupPool = ['青', '包', '分', '巴', '馬', '工', '皮', '可'];
+    const result = [];
+
+    book.lessons.forEach((les) => {
+      const ln = Number(les.num);
+      const lesChars = (les.characters || [])
+        .filter((c) => c && !c.isZhuyin && c.char)
+        .map((c) => String(c.char).trim());
+
+      const matched = [];
+      famEntries.forEach(([famKey, fam]) => {
+        const resSet = new Set((fam.tasks || []).map((t) => t.res));
+        const hits = lesChars.filter((ch) => resSet.has(ch) || ch === fam.stem);
+        const uniqueHits = Array.from(new Set(hits));
+        if (uniqueHits.length > 0) {
+          matched.push({ famKey, hits: uniqueHits });
+        }
+      });
+
+      matched.sort((a, b) => b.hits.length - a.hits.length);
+      const picked = matched.slice(0, 4);
+
+      if (picked.length > 0) {
+        picked.forEach((entry, idx) => {
+          const circle = buildSamePageCircleForBook(bookPrefix, ln, entry.famKey, idx, entry.hits);
+          if (circle) result.push(circle);
+        });
+      } else {
+        const fallbackKey = warmupPool[ln % warmupPool.length];
+        const circle = buildSamePageCircleForBook(bookPrefix, ln, fallbackKey, 0, []);
+        if (circle) result.push(circle);
+      }
+    });
+
+    return result;
+  };
 
   const GEMS_CYCLE_PUBLIC = ['ruby', 'emerald', 'sapphire', 'amethyst', 'topaz', 'aquamarine', 'citrine', 'opal', 'pearl', 'diamond', 'peridot', 'garnet'];
 

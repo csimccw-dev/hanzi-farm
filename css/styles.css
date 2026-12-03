@@ -7767,52 +7767,132 @@ body.writing-focus-mode .global-voice-caption {
   }
 }
 
-/* Animal Town Puzzle Map & Hub */
-.farm-town-puzzle-grid {
+/* V74: Multi-Lesson Puzzle View & Dedicated Full-Page Giant Jigsaw Animal Town Map */
+.farm-hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.farm-puzzle-toggle-btn {
+  border: 2px solid #93C5FD;
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  color: #1E3A8A;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(30, 64, 175, 0.14);
+}
+
+.farm-scene.is-multi-puzzle {
+  aspect-ratio: auto;
+  min-height: 290px;
+  background: linear-gradient(135deg, #ECFDF5 0%, #E0F2FE 100%);
+  padding-bottom: 14px;
+}
+
+.farm-multi-puzzle-stage {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px 4px;
+}
+
+.farm-multi-puzzle-stage.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.farm-multi-puzzle-stage.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.farm-puzzle-piece-card {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  background: #8CCCF0;
+}
+
+.farm-puzzle-piece-card:hover {
+  transform: translateY(-2px);
+}
+
+.farm-puzzle-piece-card.is-active {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32), 0 10px 24px rgba(217, 119, 6, 0.24);
+}
+
+.puzzle-piece-bg {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
 }
 
-.town-puzzle-tile {
+.puzzle-piece-head {
   position: relative;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
+  z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: background 0.35s ease, backdrop-filter 0.35s ease;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px 0;
 }
 
-.town-puzzle-tile.locked {
-  background: rgba(241, 245, 249, 0.44);
-  backdrop-filter: blur(2.5px);
-  -webkit-backdrop-filter: blur(2.5px);
-}
-
-.town-puzzle-tile.unlocked {
-  background: transparent;
-}
-
-.puzzle-glint {
-  position: absolute;
-  top: 5px;
-  right: 7px;
-  font-size: 0.72rem;
-  opacity: 0.55;
-}
-
-.puzzle-lock-chip {
+.puzzle-piece-title {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1E293B;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+
+.puzzle-piece-zoom-btn {
+  border: 1.5px solid #FDE047;
+  background: #FFFBEB;
+  color: #78350F;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-family: inherit;
   font-size: 0.74rem;
   font-weight: 900;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.puzzle-piece-animals {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.puzzle-piece-animal {
+  transform: translate(-50%, -50%) scale(0.64) !important;
+}
+
+.puzzle-piece-foot {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  z-index: 3;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .farm-town-hub-btn {
@@ -7835,48 +7915,272 @@ body.writing-focus-mode .global-voice-caption {
   transform: translateY(-1px);
 }
 
-.animal-town-modal-card {
-  width: min(96vw, 880px) !important;
-  max-width: 880px !important;
-  max-height: 90dvh;
-  overflow-y: auto;
-  padding: 20px 22px;
-  text-align: left;
-}
-
-.animal-town-stage-preview {
-  position: relative;
-  border-radius: 22px;
-  overflow: hidden;
-  border: 3px solid #FCD34D;
-  aspect-ratio: 16 / 9;
-  background: #0F172A;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-  margin-bottom: 12px;
-}
-
-.animal-town-modal-img {
+/* Full-Page Giant Jigsaw Animal Town Map Subview */
+.farm-view-town {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
-.animal-town-modal-stats {
+.town-page-shell {
+  background: linear-gradient(180deg, #FFFDF7 0%, #ECFDF5 100%);
+  border: 3px solid #FFFFFF;
+  border-radius: 26px;
+  padding: 18px 20px 22px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+}
+
+.town-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.town-page-badge {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 0.78rem;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.town-page-title {
+  margin: 0 0 4px;
+  font-size: clamp(1.15rem, 2.2vw, 1.48rem);
+  font-weight: 900;
+  color: #1E293B;
+}
+
+.town-page-sub {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.town-back-btn {
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.town-page-stats {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .town-stat-pill {
   padding: 5px 12px;
   border-radius: 999px;
-  background: #F1F5F9;
+  background: #FFFFFF;
   border: 1.5px solid #CBD5E1;
   color: #1E293B;
   font-size: 0.84rem;
   font-weight: 800;
+}
+
+.town-jigsaw-board-wrap {
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #FEF3C7 0%, #BAE6FD 50%, #DCFCE7 100%);
+  border: 3px solid #FCD34D;
+  box-shadow: inset 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.town-giant-jigsaw-map {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  border-radius: 16px;
+  overflow: visible;
+}
+
+.town-jigsaw-piece {
+  position: relative;
+  aspect-ratio: 16 / 11;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 10px;
+  padding: 0;
+  overflow: visible;
+  cursor: pointer;
+  background: #94A3B8;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  text-align: left;
+}
+
+.town-jigsaw-piece:hover {
+  z-index: 6;
+  transform: scale(1.03);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.25);
+}
+
+.town-jigsaw-piece.is-current {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+}
+
+.town-jigsaw-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+}
+
+.town-jigsaw-piece.is-unlit .town-jigsaw-bg {
+  filter: grayscale(0.55) brightness(0.92);
+  opacity: 0.72;
+}
+
+.jigsaw-tab-right {
+  position: absolute;
+  right: -9px;
+  top: 50%;
+  width: 16px;
+  height: 24px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #FCD34D;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.town-jigsaw-piece:nth-child(4n) .jigsaw-tab-right {
+  display: none;
+}
+
+.jigsaw-tab-bottom {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 24px;
+  height: 16px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #FCD34D;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.town-jigsaw-piece:nth-last-child(-n+4) .jigsaw-tab-bottom {
+  display: none;
+}
+
+.town-jigsaw-top {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 7px 0;
+}
+
+.town-jigsaw-num,
+.town-jigsaw-status {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1E293B;
+  white-space: nowrap;
+}
+
+.town-jigsaw-piece.is-lit .town-jigsaw-status {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.town-jigsaw-animals {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.town-jigsaw-sprite {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+}
+
+.town-jigsaw-sprite svg {
+  width: 100%;
+  height: 100%;
+}
+
+.town-jigsaw-foot {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #FFFFFF;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.town-jigsaw-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .farm-multi-puzzle-stage.cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .town-giant-jigsaw-map {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .town-jigsaw-piece:nth-child(4n) .jigsaw-tab-right { display: block; }
+  .town-jigsaw-piece:nth-child(3n) .jigsaw-tab-right { display: none; }
+}
+
+@media (max-width: 560px) {
+  .farm-multi-puzzle-stage.cols-2,
+  .farm-multi-puzzle-stage.cols-3 {
+    grid-template-columns: 1fr;
+  }
+  .town-giant-jigsaw-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .town-jigsaw-piece:nth-child(3n) .jigsaw-tab-right { display: block; }
+  .town-jigsaw-piece:nth-child(2n) .jigsaw-tab-right { display: none; }
+  .jigsaw-tab-right,
+  .jigsaw-tab-bottom {
+    display: none !important;
+  }
 }
 
 /* Gacha Radical Quiz Modal */

@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=72">
-  <link rel="stylesheet" href="./css/alchemy.css?v=71">
+  <link rel="stylesheet" href="./css/styles.css?v=74">
+  <link rel="stylesheet" href="./css/alchemy.css?v=74">
   <link rel="stylesheet" href="./css/battle.css?v=73">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
@@ -232,14 +232,17 @@
         <div class="farm-home-stack">
           <!-- Top: Full-Width Storybook Illustrated World Scene -->
           <div class="farm-scene" id="farm-scene">
-            <img id="farm-bg-img" class="farm-bg-img" src="./images/town/town-g4.png?v=72" alt="動物城鎮拼圖地圖">
-            <div id="farm-town-puzzle-grid" class="farm-town-puzzle-grid" aria-label="動物城鎮拼圖進度"></div>
+            <img id="farm-bg-img" class="farm-bg-img" src="./images/farm-bg.png?v=14" alt="動物樂園背景">
+            <div id="farm-multi-puzzle-stage" class="farm-multi-puzzle-stage hidden" aria-label="多課拼圖動物樂園"></div>
 
             <div class="farm-top-hud">
               <div class="farm-banner" id="farm-banner">
-                🏘️ <strong>動物樂園</strong>
+                🏡 <strong>動物樂園</strong>
               </div>
-              <button type="button" id="btn-open-animal-town" class="farm-town-hub-btn" title="瀏覽 1～6 年級動物城鎮拼圖與動物居民">🗺️ 動物城鎮專區 <span id="farm-town-puzzle-pill">1/12</span></button>
+              <div class="farm-hud-actions">
+                <button type="button" id="btn-farm-puzzle-toggle" class="farm-puzzle-toggle-btn hidden" title="切換單課放大或同時看多課拼圖">🧩 切換拼圖檢視</button>
+                <button type="button" id="btn-open-animal-town" class="farm-town-hub-btn" title="進入專屬動物城鎮拼圖大地圖">🗺️ 動物城鎮地圖 <span id="farm-town-puzzle-pill">0/12</span> →</button>
+              </div>
             </div>
 
             <div id="voice-caption" class="voice-caption hidden" aria-live="polite"></div>
@@ -324,6 +327,24 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Full-Page Giant Jigsaw Animal Town Map Subview -->
+      <div id="farm-view-town" class="farm-subview farm-view-town hidden" aria-label="動物城鎮拼圖大地圖">
+        <div class="town-page-shell">
+          <div class="town-page-header">
+            <div class="town-page-title-block">
+              <span class="town-page-badge">🗺️ 動物城鎮地圖</span>
+              <h2 id="town-page-title" class="town-page-title">我的動物城鎮拼圖大地圖</h2>
+              <p id="town-page-subtitle" class="town-page-sub">寫生字、領養動物就能把每一課的佈景拼圖一片片拼進這張大地圖裡，點任意拼圖可跳去照顧動物！</p>
+            </div>
+            <button type="button" id="btn-town-back-farm" class="town-back-btn">← 返回動物樂園</button>
+          </div>
+          <div id="town-page-stats" class="town-page-stats"></div>
+          <div class="town-jigsaw-board-wrap">
+            <div id="town-giant-jigsaw-map" class="town-giant-jigsaw-map" role="list" aria-label="動物城鎮拼圖格"></div>
           </div>
         </div>
       </div>
@@ -864,6 +885,25 @@
 
               <div id="fusion-compare-arena" class="compare-arena hidden"></div>
 
+              <div id="fusion-gift-overlay" class="fusion-gift-overlay hidden" role="dialog" aria-modal="true" aria-label="魔法元素融合禮物">
+                <div class="fusion-gift-card">
+                  <div class="fusion-gift-halo" aria-hidden="true"></div>
+                  <div id="fusion-gift-confetti" class="fusion-gift-confetti" aria-hidden="true"></div>
+                  <div class="fusion-gift-box-wrap">
+                    <div id="fusion-gift-box" class="fusion-gift-box">🎁</div>
+                    <div id="fusion-gift-spell-icon" class="fusion-gift-spell-icon"></div>
+                  </div>
+                  <div class="fusion-gift-pill">✨ 魔法元素融合禮物！</div>
+                  <h3 id="fusion-gift-title" class="fusion-gift-title">太神了！習得【元素魔法】！</h3>
+                  <p id="fusion-gift-sub" class="fusion-gift-sub">核心部件與部首融合完成，魔力水晶 ＋1 💎</p>
+                  <div id="fusion-gift-chars" class="fusion-gift-chars"></div>
+                  <div class="fusion-gift-actions">
+                    <button type="button" id="btn-fusion-gift-next" class="primary-cta fusion-gift-next-btn">🎁 收下禮物・挑戰下一組 →</button>
+                    <button type="button" id="btn-fusion-gift-close" class="ghost-btn">👀 查看本頁融合筆記</button>
+                  </div>
+                </div>
+              </div>
+
               <div class="quest-bottom-stack">
                 <div id="fusion-feedback-box" class="alchemy-feedback hidden"></div>
                 <div id="fusion-title-banner" class="alchemy-title-banner hidden"></div>
@@ -1395,36 +1435,6 @@
     </div>
   </div>
 
-  <!-- ================= 1-6 GRADE ANIMAL TOWN PUZZLE MODAL ================= -->
-  <div id="modal-animal-town" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="animal-town-modal-title">
-    <div class="modal-card animal-town-modal-card">
-      <div class="vocab-modal-head">
-        <div class="vocab-modal-title-wrap">
-          <h2 id="animal-town-modal-title" class="vocab-modal-title">🗺️ 1～6 年級動物城鎮拼圖專區</h2>
-          <span id="animal-town-modal-prog" class="vocab-modal-progress">🧩 已拼亮 1 / 12 塊</span>
-        </div>
-        <button type="button" id="btn-animal-town-close" class="profile-close-x-btn" aria-label="關閉動物城鎮專區" title="關閉">✕</button>
-      </div>
-      <p class="pet-dex-subtitle">康軒／翰林／南一三版本共用 6 大年級主題城鎮！寫生字、領養動物就能一步一步拼亮所有拼圖與地標。</p>
-      <div id="animal-town-grade-tabs" class="pet-dex-grade-tabs" role="tablist" aria-label="切換年級動物城鎮">
-        <button type="button" class="pet-dex-grade-tab active" data-town-grade="1">🌾 一年級・陽光牧場村</button>
-        <button type="button" class="pet-dex-grade-tab" data-town-grade="2">🐚 二年級・泡泡海岸鎮</button>
-        <button type="button" class="pet-dex-grade-tab" data-town-grade="3">🎋 三年級・翡翠森林谷</button>
-        <button type="button" class="pet-dex-grade-tab" data-town-grade="4">❄️ 四年級・星光雪山城</button>
-        <button type="button" class="pet-dex-grade-tab" data-town-grade="5">🎈 五年級・雲端天空島</button>
-        <button type="button" class="pet-dex-grade-tab" data-town-grade="6">🏰 六年級・奇蹟星辰都</button>
-      </div>
-      <div class="animal-town-stage-preview">
-        <img id="animal-town-modal-img" class="animal-town-modal-img" src="./images/town/town-g4.png?v=72" alt="動物城鎮地圖">
-        <div id="animal-town-modal-puzzle" class="farm-town-puzzle-grid"></div>
-      </div>
-      <div id="animal-town-modal-stats" class="animal-town-modal-stats"></div>
-      <div class="modal-actions">
-        <button type="button" id="btn-animal-town-enter" class="primary-cta">🚀 前往這座年級的動物樂園</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= RESTING / GOODBYE COVER ================= -->
   <div id="exit-goodbye-screen" class="exit-goodbye-screen hidden" role="dialog" aria-modal="true">
     <div class="exit-goodbye-card">
@@ -1446,8 +1456,8 @@
   <script src="./js/alchemy-g2-l7-v28.js?v=40"></script>
   <script src="./js/alchemy-idiom-variants-v33.js?v=43"></script>
   <script src="./js/alchemy-compare-v29.js?v=73"></script>
-  <script src="./js/alchemy-fusion-v31.js?v=73"></script>
-  <script src="./js/curriculum-loader.js?v=73"></script>
+  <script src="./js/alchemy-fusion-v31.js?v=74"></script>
+  <script src="./js/curriculum-loader.js?v=74"></script>
   <script src="./js/alchemy-svg.js?v=71"></script>
   <script src="./js/animals-svg.js?v=40"></script>
   <script src="./js/animals-svg-extra.js?v=40"></script>
@@ -1459,10 +1469,10 @@
   <script src="./js/blind-games.js?v=70"></script>
   <script src="./js/zhuyin-ruby.js?v=49"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/alchemy.js?v=73"></script>
+  <script src="./js/alchemy.js?v=74"></script>
   <script src="./js/battle.js?v=73"></script>
   <script src="./js/zhuyin-word-quiz.js?v=42"></script>
   <script src="./js/vocab-study.js?v=72"></script>
-  <script src="./js/app.js?v=72"></script>
+  <script src="./js/app.js?v=74"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '73';
+  const CACHE_VER = '74';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
@@ -118,10 +118,6 @@ window.CurriculumLoader = (() => {
         ...ores.filter((x) => Number(x.lessonNum) <= 6),
         ...(LEGACY_ALCHEMY.g2.ores || [])
       ];
-      fusion = [
-        ...fusion.filter((x) => Number(x.lessonNum) <= 6),
-        ...(LEGACY_ALCHEMY.g2.fusion || [])
-      ];
       idioms = [
         ...idioms.filter((x) => Number(x.lessonNum) <= 6),
         ...LEGACY_IDIOM.g2
@@ -135,14 +131,14 @@ window.CurriculumLoader = (() => {
         ...ores.filter((x) => Number(x.lessonNum) <= 6),
         ...(LEGACY_ALCHEMY.g4.ores || [])
       ];
-      fusion = [
-        ...fusion.filter((x) => Number(x.lessonNum) <= 6),
-        ...(LEGACY_ALCHEMY.g4.fusion || [])
-      ];
       idioms = [
         ...idioms.filter((x) => Number(x.lessonNum) <= 6),
         ...LEGACY_IDIOM.g4
       ];
+    }
+
+    if (typeof window.buildLessonMatchedFusionCircles === 'function') {
+      fusion = window.buildLessonMatchedFusionCircles(gradeObj);
     }
 
     const hydratedAlchemy = { potions, ores, fusion };

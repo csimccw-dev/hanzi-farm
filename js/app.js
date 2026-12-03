@@ -53,7 +53,8 @@
     quizSessionId: 0,
     guideSessionId: 0,
     lastTestedChar: null,
-    farmSubView: 'hub', // 'hub' | 'care' | 'games'
+    farmSubView: 'hub', // 'hub' | 'care' | 'town'
+    farmSingleFocus: false,
     reviewQueues: {}
   };
 
@@ -147,7 +148,11 @@
     btnShopSpeak: document.getElementById('btn-shop-speak'),
     farmViewHub: document.getElementById('farm-view-hub'),
     farmViewCare: document.getElementById('farm-view-care'),
+    farmViewTown: document.getElementById('farm-view-town'),
     farmViewGames: document.getElementById('farm-view-games'),
+    farmScene: document.getElementById('farm-scene'),
+    farmMultiPuzzleStage: document.getElementById('farm-multi-puzzle-stage'),
+    btnFarmPuzzleToggle: document.getElementById('btn-farm-puzzle-toggle'),
     btnEnterZoneCare: document.getElementById('btn-enter-zone-care'),
     btnEnterZoneGames: document.getElementById('btn-enter-zone-games'),
     btnCareBackHub: document.getElementById('btn-care-back-hub'),
@@ -667,10 +672,13 @@
     els.btnFarmHubTop.classList.toggle('hidden', !show);
   }
 
-  function setFarmSubView() {
-    state.farmSubView = 'care';
-    if (els.farmViewCare) els.farmViewCare.classList.remove('hidden');
-    if (window.__PENDING_BALLOON_FLYOVER) {
+  function setFarmSubView(view = 'care') {
+    state.farmSubView = view === 'town' ? 'town' : 'care';
+    if (els.farmViewCare) els.farmViewCare.classList.toggle('hidden', state.farmSubView === 'town');
+    if (els.farmViewTown) els.farmViewTown.classList.toggle('hidden', state.farmSubView !== 'town');
+    if (state.farmSubView === 'town') {
+      renderAnimalTownPage();
+    } else if (window.__PENDING_BALLOON_FLYOVER) {
       const flyData = window.__PENDING_BALLOON_FLYOVER;
       window.__PENDING_BALLOON_FLYOVER = false;
       triggerScenicBalloonFlyover(flyData);
@@ -1423,36 +1431,30 @@
     return { gradeNum: Number(gradeNum) || 4, totalMastered: 0, totalAdopted: 0, unlockedTiles: 1 };
   }
 
-  function renderTownPuzzleOverlay(gridEl, gradeNum, unlockedTiles, interactive = false) {
-    if (!gridEl) return;
-    const g = Number(gradeNum) || 4;
-    const town = ANIMAL_TOWNS[g] || ANIMAL_TOWNS[4];
-    const tiles = town.tiles || [];
-    gridEl.innerHTML = '';
-    for (let i = 0; i < 12; i += 1) {
-      const unlocked = i < unlockedTiles;
-      const cell = document.createElement('div');
-      cell.className = `town-puzzle-tile ${unlocked ? 'unlocked' : 'locked'}`.trim();
-      cell.dataset.tileIdx = String(i + 1);
-      const title = tiles[i] || `區域 ${i + 1}`;
-      cell.title = unlocked ? `✅ 已拼亮：${title}` : `🧩 待拼亮：${title}（寫生字／領養動物解鎖）`;
-      cell.innerHTML = unlocked
-        ? `<span class="puzzle-glint" aria-hidden="true">✨</span>`
-        : `<span class="puzzle-lock-chip">🧩 ${title}</span>`;
-      gridEl.appendChild(cell);
-    }
+  function getLitTownLessonsSummary(grade) {
+    const lessons = (grade && Array.isArray(grade.lessons)) ? grade.lessons : [];
+    let litCount = 0;
+    let totalAdopted = 0;
+    let totalMastered = 0;
+    lessons.forEach((les) => {
+      const save = window.FarmStorage.getLessonState(les.id);
+      const adoptedCnt = (save.adopted || []).length;
+      const masteredCnt = (save.masteredChars || []).length;
+      totalAdopted += adoptedCnt;
+      totalMastered += masteredCnt;
+      if (adoptedCnt > 0 || masteredCnt > 0) litCount += 1;
+    });
+    return { litCount, totalLessons: lessons.length, totalAdopted, totalMastered };
   }
 
   function renderHeaderAndBg(inAlchemy = isAlchemyActive()) {
     const grade = getGrade();
     const lesson = getLesson();
     const gate = getCurrentLessonGate();
-    const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
-    const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
-    const townStats = getGradeTownSummarySafe(gradeNum);
+    const townStats = getLitTownLessonsSummary(grade);
     const inBattle = Boolean(els.screens.battle && els.screens.battle.classList.contains('active'));
     if (els.brandIcon) {
-      els.brandIcon.textContent = inBattle ? '⚔️' : (inAlchemy ? '🐾' : town.icon);
+      els.brandIcon.textContent = inBattle ? '⚔️' : (inAlchemy ? '🐾' : (lesson.worldIcon || '🏡'));
     }
     if (els.brandTitle) {
       els.brandTitle.textContent = '魔法寵物養成動物保衛戰';
@@ -1460,17 +1462,16 @@
     if (els.brandPrefix) els.brandPrefix.textContent = grade.publisher;
     if (els.statAnimalCount) els.statAnimalCount.textContent = String(gate.adoptedCount);
     if (els.statCharCount) els.statCharCount.textContent = `${gate.done} / ${gate.total}`;
-    if (els.farmBgImg) {
-      const targetSrc = `./images/town/town-g${gradeNum}.png?v=72`;
-      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(`town-g${gradeNum}.png`)) {
+    if (els.farmBgImg && lesson.bgImage) {
+      const targetSrc = `./images/${lesson.bgImage}?v=14`;
+      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(lesson.bgImage)) {
         els.farmBgImg.src = targetSrc;
       }
-      els.farmBgImg.alt = `${town.name}動物城鎮地圖`;
+      els.farmBgImg.alt = `${lesson.worldName || '動物樂園'}背景`;
     }
-    renderTownPuzzleOverlay(document.getElementById('farm-town-puzzle-grid'), gradeNum, townStats.unlockedTiles);
     const townPill = document.getElementById('farm-town-puzzle-pill');
     if (townPill) {
-      townPill.textContent = `${townStats.unlockedTiles}/12`;
+      townPill.textContent = `${townStats.litCount}/${Math.max(1, townStats.totalLessons)}`;
     }
     syncAdventureStepper();
   }
@@ -1942,21 +1943,200 @@
       els.farmBanner.innerHTML = '✋ 點戴裝飾的動物即可取下';
     } else {
       const selected = getSelectedLessons();
-      const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第${lesson.num}課`;
-      const grade = getGrade();
-      const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
-      const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
-      els.farmBanner.innerHTML = `${town.icon} <strong>${town.name}（${scopeLabel}）</strong>`;
+      if (selected.length > 1 && !state.farmSingleFocus) {
+        els.farmBanner.innerHTML = `🧩 <strong>動物城鎮拼圖</strong>（${formatLessonRangeChip(selected)}・共 ${selected.length} 片）`;
+      } else {
+        els.farmBanner.innerHTML = `${lesson.worldIcon || '🏡'} <strong>${lesson.worldName || '動物樂園'}</strong>（第 ${lesson.num} 課）`;
+      }
     }
+  }
+
+  function handleScenicAnimalClick(lessonObj, animal, entry, sprite) {
+    window.FarmSound.unlockVoice();
+    const favFeed = lessonObj.feeds.find((f) => f.id === animal.favFoodId);
+    if (state.selectedFeedId) {
+      const usedFeed = lessonObj.feeds.find((f) => f.id === state.selectedFeedId);
+      const isFav = state.selectedFeedId === animal.favFoodId;
+      const bonus = isFav ? 2 : 1;
+      const res = window.FarmStorage.feedAnimal(lessonObj.id, entry.uid, state.selectedFeedId, bonus);
+      if (!res) return;
+      if (isFav) window.FarmSound.success();
+      else window.FarmSound.ding();
+      window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
+      const bubbleMsg = isFav ? `${animal.happyText} ❤️+2` : '謝謝你！好好吃！ ❤️+1';
+      renderFarm();
+      triggerEatingAnimation(entry.uid, usedFeed ? usedFeed.emoji : '🍎', bubbleMsg);
+    } else if (state.selectedBalloonFeedId) {
+      const treatId = state.selectedBalloonFeedId;
+      const res = window.FarmStorage.feedBalloonTreat(lessonObj.id, entry.uid, treatId, 2);
+      if (!res) return;
+      window.FarmSound.success();
+      window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
+      const emoji = res.item ? res.item.emoji : '🍰';
+      const name = res.item ? res.item.name : '美味點心';
+      renderFarm();
+      triggerEatingAnimation(entry.uid, emoji, `${emoji} ${name} 超好吃！ ❤️+2`);
+    } else if (state.selectedDecorId) {
+      const decorId = state.selectedDecorId;
+      const res = window.FarmStorage.equipAnimalDecor(lessonObj.id, entry.uid, decorId);
+      if (!res || !res.ok) return;
+      window.FarmSound.ding();
+      renderFarm();
+      showSpriteBubble(entry.uid, `✨ 戴上 ${res.item.emoji} ${res.item.name} 囉！`);
+    } else if (state.decorUnequipMode) {
+      if (entry.equippedDecorId) {
+        const res = window.FarmStorage.unequipAnimalDecor(lessonObj.id, entry.uid);
+        if (!res || !res.ok) return;
+        window.FarmSound.strokeOk();
+        renderFarm();
+        showSpriteBubble(entry.uid, `已取下 ${res.removed.emoji}，可以戴給別隻動物囉！`);
+      } else {
+        window.FarmSound.strokeOk();
+        showSpriteBubble(entry.uid, '我身上現在沒有戴裝飾喔！');
+      }
+    } else {
+      const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
+      if (talentLv > 0) {
+        window.FarmSound.ding();
+        sprite.classList.remove('talent-spin-anim');
+        void sprite.offsetWidth;
+        sprite.classList.add('talent-spin-anim');
+      } else {
+        window.FarmSound.strokeOk();
+      }
+      const talentLine = talentLv >= 3
+        ? '👑 王者閃耀登場！'
+        : (talentLv === 2 ? '🕶️ 墨鏡絕技！' : (talentLv === 1 ? '🎀 可愛蝴蝶結！' : ''));
+      const decorLine = entry.equippedDecorEmoji
+        ? `戴著 ${entry.equippedDecorEmoji}${entry.equippedDecorName}好開心！ `
+        : '';
+      const hintMsg = favFeed
+        ? `${talentLine ? `${talentLine} ` : ''}${decorLine}我想吃 ${favFeed.emoji} ${favFeed.name}！`
+        : `${decorLine}點下方飼料再點我喔！`;
+      showSpriteBubble(entry.uid, hintMsg);
+    }
+  }
+
+  function renderMultiLessonPuzzleStage(selectedLessons) {
+    if (!els.farmMultiPuzzleStage) return;
+    els.farmMultiPuzzleStage.innerHTML = '';
+    els.farmMultiPuzzleStage.dataset.puzzleCount = String(selectedLessons.length);
+    const colsClass = selectedLessons.length === 2 || selectedLessons.length === 4 ? 'cols-2' : 'cols-3';
+    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${colsClass}`;
+
+    selectedLessons.forEach((les) => {
+      const save = window.FarmStorage.getLessonState(les.id);
+      const isCurrent = les.id === state.currentLessonId;
+      const card = document.createElement('div');
+      card.className = `farm-puzzle-piece-card ${isCurrent ? 'is-active' : ''}`.trim();
+      card.dataset.lessonId = les.id;
+
+      card.innerHTML = `
+        <img class="puzzle-piece-bg" src="./images/${les.bgImage}?v=14" alt="${les.worldName || '動物樂園'}">
+        <div class="puzzle-piece-head">
+          <span class="puzzle-piece-title">🧩 第 ${les.num} 課・${les.worldName || '動物樂園'}</span>
+          <button type="button" class="puzzle-piece-zoom-btn" title="放大檢視這一課">🔍 放大</button>
+        </div>
+        <div class="puzzle-piece-animals"></div>
+        <div class="puzzle-piece-foot">🐾 ${(save.adopted || []).length} 隻動物・✍️ ${(save.masteredChars || []).length}/${(les.characters || []).length} 字</div>
+      `;
+
+      const animalsWrap = card.querySelector('.puzzle-piece-animals');
+      (les.animals || []).forEach((animal) => {
+        const residents = (save.adopted || []).filter((entry) => entry.animalId === animal.id);
+        const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
+        residents.forEach((entry, idx) => {
+          const pose = entry.pose || POSES[idx % POSES.length];
+          const baseSlot = slots[idx % slots.length];
+          const cycle = Math.floor(idx / slots.length);
+          const posX = Math.min(90, Math.max(10, baseSlot.x + (cycle % 2 === 0 ? cycle * 2.5 : -cycle * 2.5)));
+          const posY = Math.min(88, Math.max(36, baseSlot.y + cycle * 2));
+          const sprite = document.createElement('button');
+          sprite.type = 'button';
+          sprite.className = 'scenic-animal-sprite puzzle-piece-animal';
+          sprite.style.left = `${posX}%`;
+          sprite.style.top = `${posY}%`;
+          sprite.dataset.uid = entry.uid;
+          sprite.title = `${les.worldName}・${animal.name}`;
+          sprite.innerHTML = `<div class="sprite-body">${renderAnimalSVG(animal.id, pose)}</div>`;
+          sprite.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.currentLessonId !== les.id) {
+              state.currentLessonId = les.id;
+            }
+            handleScenicAnimalClick(les, animal, entry, sprite);
+          });
+          animalsWrap.appendChild(sprite);
+        });
+      });
+
+      const zoomBtn = card.querySelector('.puzzle-piece-zoom-btn');
+      if (zoomBtn) {
+        zoomBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          state.currentLessonId = les.id;
+          state.farmSingleFocus = true;
+          renderFarm();
+        });
+      }
+
+      card.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        if (state.currentLessonId !== les.id) {
+          state.currentLessonId = les.id;
+          renderFarm();
+        }
+      });
+
+      els.farmMultiPuzzleStage.appendChild(card);
+    });
   }
 
   function renderFarmZones() {
     const lesson = getLesson();
+    const selected = getSelectedLessons();
+    const isMultiMode = selected.length > 1 && !state.farmSingleFocus;
+
+    if (els.btnFarmPuzzleToggle) {
+      if (selected.length > 1) {
+        els.btnFarmPuzzleToggle.classList.remove('hidden');
+        els.btnFarmPuzzleToggle.textContent = state.farmSingleFocus
+          ? `🧩 同時看 ${selected.length} 片拼圖`
+          : `🔍 放大第 ${lesson.num} 課`;
+      } else {
+        els.btnFarmPuzzleToggle.classList.add('hidden');
+      }
+    }
+
+    if (els.farmScene) {
+      els.farmScene.classList.toggle('is-multi-puzzle', isMultiMode);
+    }
+
+    if (isMultiMode) {
+      if (els.farmBgImg) els.farmBgImg.classList.add('hidden');
+      if (els.farmScenicLayer) {
+        els.farmScenicLayer.classList.add('hidden');
+        els.farmScenicLayer.innerHTML = '';
+      }
+      if (els.farmMultiPuzzleStage) els.farmMultiPuzzleStage.classList.remove('hidden');
+      renderMultiLessonPuzzleStage(selected);
+      return;
+    }
+
+    if (els.farmBgImg) els.farmBgImg.classList.remove('hidden');
+    if (els.farmScenicLayer) els.farmScenicLayer.classList.remove('hidden');
+    if (els.farmMultiPuzzleStage) {
+      els.farmMultiPuzzleStage.classList.add('hidden');
+      els.farmMultiPuzzleStage.innerHTML = '';
+    }
+
     const save = window.FarmStorage.getLessonState(lesson.id);
     els.farmScenicLayer.innerHTML = '';
 
     lesson.animals.forEach((animal) => {
-      const favFeed = lesson.feeds.find((f) => f.id === animal.favFoodId);
       const residents = save.adopted.filter((entry) => entry.animalId === animal.id);
       const slots = (lesson.zoneSlots && lesson.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
 
@@ -1981,7 +2161,6 @@
         sprite.style.top = `${posY}%`;
         sprite.dataset.uid = entry.uid;
         sprite.title = animal.name;
-        // No zone text, no pose status text, and no Chinese characters!
         sprite.innerHTML = `
           ${giftBadgeHtml}
           <div class="sprite-body">${renderAnimalSVG(animal.id, pose)}</div>
@@ -1989,74 +2168,7 @@
         `;
 
         sprite.addEventListener('click', () => {
-          window.FarmSound.unlockVoice();
-          if (state.selectedFeedId) {
-            const usedFeed = lesson.feeds.find((f) => f.id === state.selectedFeedId);
-            const isFav = state.selectedFeedId === animal.favFoodId;
-            const bonus = isFav ? 2 : 1;
-            const res = window.FarmStorage.feedAnimal(lesson.id, entry.uid, state.selectedFeedId, bonus);
-            if (!res) return;
-
-            if (isFav) {
-              window.FarmSound.success();
-            } else {
-              window.FarmSound.ding();
-            }
-            window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
-
-            const bubbleMsg = isFav
-              ? `${animal.happyText} ❤️+2`
-              : `謝謝你！好好吃！ ❤️+1`;
-            renderFarm();
-            triggerEatingAnimation(entry.uid, usedFeed ? usedFeed.emoji : '🍎', bubbleMsg);
-          } else if (state.selectedBalloonFeedId) {
-            const treatId = state.selectedBalloonFeedId;
-            const res = window.FarmStorage.feedBalloonTreat(lesson.id, entry.uid, treatId, 2);
-            if (!res) return;
-            window.FarmSound.success();
-            window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
-            const emoji = res.item ? res.item.emoji : '🍰';
-            const name = res.item ? res.item.name : '美味點心';
-            renderFarm();
-            triggerEatingAnimation(entry.uid, emoji, `${emoji} ${name} 超好吃！ ❤️+2`);
-          } else if (state.selectedDecorId) {
-            const decorId = state.selectedDecorId;
-            const res = window.FarmStorage.equipAnimalDecor(lesson.id, entry.uid, decorId);
-            if (!res || !res.ok) return;
-            window.FarmSound.ding();
-            renderFarm();
-            showSpriteBubble(entry.uid, `✨ 戴上 ${res.item.emoji} ${res.item.name} 囉！`);
-          } else if (state.decorUnequipMode) {
-            if (entry.equippedDecorId) {
-              const res = window.FarmStorage.unequipAnimalDecor(lesson.id, entry.uid);
-              if (!res || !res.ok) return;
-              window.FarmSound.strokeOk();
-              renderFarm();
-              showSpriteBubble(entry.uid, `已取下 ${res.removed.emoji}，可以戴給別隻動物囉！`);
-            } else {
-              window.FarmSound.strokeOk();
-              showSpriteBubble(entry.uid, '我身上現在沒有戴裝飾喔！');
-            }
-          } else {
-            if (talentLv > 0) {
-              window.FarmSound.ding();
-              sprite.classList.remove('talent-spin-anim');
-              void sprite.offsetWidth;
-              sprite.classList.add('talent-spin-anim');
-            } else {
-              window.FarmSound.strokeOk();
-            }
-            const talentLine = talentLv >= 3
-              ? '👑 王者閃耀登場！'
-              : (talentLv === 2 ? '🕶️ 墨鏡絕技！' : (talentLv === 1 ? '🎀 可愛蝴蝶結！' : ''));
-            const decorLine = entry.equippedDecorEmoji
-              ? `戴著 ${entry.equippedDecorEmoji}${entry.equippedDecorName}好開心！ `
-              : '';
-            const hintMsg = favFeed
-              ? `${talentLine ? `${talentLine} ` : ''}${decorLine}我想吃 ${favFeed.emoji} ${favFeed.name}！`
-              : `${decorLine}點下方飼料再點我喔！`;
-            showSpriteBubble(entry.uid, hintMsg);
-          }
+          handleScenicAnimalClick(lesson, animal, entry, sprite);
         });
 
         els.farmScenicLayer.appendChild(sprite);
@@ -3285,6 +3397,7 @@
         showScreen('alchemy');
         return;
       }
+      state.farmSingleFocus = false;
       setFarmSubView('care');
       renderFarm();
       showScreen('farm');
@@ -3705,7 +3818,8 @@
         if (state.writer) state.writer.cancelQuiz();
         const inBattle = els.screens.battle && els.screens.battle.classList.contains('active');
         if (inBattle) {
-          setFarmSubView('care');
+          state.farmSingleFocus = false;
+      setFarmSubView('care');
           renderFarm();
           showScreen('farm');
         } else {
@@ -3726,7 +3840,8 @@
         }
         const isAlchemy = els.screens.alchemy && els.screens.alchemy.classList.contains('active');
         if (isAlchemy) {
-          setFarmSubView('care');
+          state.farmSingleFocus = false;
+      setFarmSubView('care');
           renderFarm();
           showScreen('farm');
         } else {
@@ -4098,7 +4213,8 @@
         cleanupDemoWriter();
         const dest = btn.getAttribute('data-back');
         if (dest === 'farm') {
-          setFarmSubView('care');
+          state.farmSingleFocus = false;
+      setFarmSubView('care');
           renderFarm();
         }
         showScreen(dest);
@@ -4830,84 +4946,111 @@
     });
   }
 
-  // ================= 6-GRADE ANIMAL TOWN PUZZLE MODAL =================
-  let activeTownModalGrade = 4;
+  // ================= FULL-PAGE GIANT JIGSAW ANIMAL TOWN MAP SUBVIEW =================
+  function renderAnimalTownPage() {
+    const mapEl = document.getElementById('town-giant-jigsaw-map');
+    const titleEl = document.getElementById('town-page-title');
+    const subEl = document.getElementById('town-page-subtitle');
+    const statsEl = document.getElementById('town-page-stats');
+    if (!mapEl) return;
 
-  function renderAnimalTownModal() {
-    const modal = document.getElementById('modal-animal-town');
-    if (!modal) return;
-    const g = Number(activeTownModalGrade) || 4;
-    const town = ANIMAL_TOWNS[g] || ANIMAL_TOWNS[4];
-    const stats = getGradeTownSummarySafe(g);
-    const imgEl = document.getElementById('animal-town-modal-img');
-    const puzzleEl = document.getElementById('animal-town-modal-puzzle');
-    const progEl = document.getElementById('animal-town-modal-prog');
-    const statsEl = document.getElementById('animal-town-modal-stats');
-    const tabsEl = document.getElementById('animal-town-grade-tabs');
+    const grade = getGrade();
+    const lessons = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
+    const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+    const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+    const summary = getLitTownLessonsSummary(grade);
 
-    if (tabsEl) {
-      tabsEl.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
-        btn.classList.toggle('active', Number(btn.dataset.townGrade) === g);
-      });
+    if (titleEl) {
+      titleEl.textContent = `${town.icon} ${grade.name || `${gradeNum}年級`}・動物城鎮拼圖大地圖`;
     }
-    if (imgEl) {
-      imgEl.src = `./images/town/town-g${g}.png?v=72`;
-      imgEl.alt = `${town.name}拼圖地圖`;
+    if (subEl) {
+      subEl.textContent = `每一課都是這座動物城鎮的一片拼圖！已拼亮 ${summary.litCount} / ${summary.totalLessons} 片，點任一拼圖即可前往該課照顧動物。`;
     }
-    if (progEl) {
-      progEl.textContent = `🧩 ${town.name}・已拼亮 ${stats.unlockedTiles} / 12 塊`;
-    }
-    renderTownPuzzleOverlay(puzzleEl, g, stats.unlockedTiles, true);
     if (statsEl) {
       statsEl.innerHTML = `
-        <span class="town-stat-pill">✍️ ${g}年級累計練寫 <strong>${stats.totalMastered}</strong> 字</span>
-        <span class="town-stat-pill">🐾 城鎮動物居民 <strong>${stats.totalAdopted}</strong> 隻</span>
-        <span class="town-stat-pill">🧩 康軒・翰林・南一三版本共用進度</span>
+        <span class="town-stat-pill">🧩 已拼亮城鎮拼圖 <strong>${summary.litCount} / ${summary.totalLessons}</strong> 片</span>
+        <span class="town-stat-pill">🐾 城鎮動物居民 <strong>${summary.totalAdopted}</strong> 隻</span>
+        <span class="town-stat-pill">✍️ 本冊累計練寫 <strong>${summary.totalMastered}</strong> 字</span>
       `;
     }
-  }
 
-  function openAnimalTownModal() {
-    const modal = document.getElementById('modal-animal-town');
-    if (!modal) return;
-    window.FarmSound.unlockVoice();
-    window.FarmSound.strokeOk();
-    const grade = getGrade();
-    activeTownModalGrade = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
-    renderAnimalTownModal();
-    modal.classList.remove('hidden');
-  }
+    mapEl.innerHTML = '';
+    lessons.forEach((les, idx) => {
+      const save = window.FarmStorage.getLessonState(les.id);
+      const adopted = save.adopted || [];
+      const mastered = save.masteredChars || [];
+      const totalChars = (les.characters || []).length;
+      const isLit = adopted.length > 0 || mastered.length > 0;
+      const isCurrent = les.id === state.currentLessonId;
 
-  bindById('btn-open-animal-town', 'click', openAnimalTownModal);
-  bindById('btn-animal-town-close', 'click', () => {
-    const m = document.getElementById('modal-animal-town');
-    if (m) m.classList.add('hidden');
-  });
-  const animalTownModalEl = document.getElementById('modal-animal-town');
-  if (animalTownModalEl) {
-    animalTownModalEl.addEventListener('click', (e) => {
-      if (e.target === animalTownModalEl) animalTownModalEl.classList.add('hidden');
-    });
-  }
-  const animalTownTabs = document.getElementById('animal-town-grade-tabs');
-  if (animalTownTabs) {
-    animalTownTabs.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      const piece = document.createElement('button');
+      piece.type = 'button';
+      piece.className = `town-jigsaw-piece ${isLit ? 'is-lit' : 'is-unlit'} ${isCurrent ? 'is-current' : ''}`.trim();
+      piece.setAttribute('role', 'listitem');
+      piece.dataset.lessonId = les.id;
+      piece.title = `第 ${les.num} 課〈${les.title}〉・${les.worldName}（已養 ${adopted.length} 隻動物）`;
+
+      piece.innerHTML = `
+        <img class="town-jigsaw-bg" src="./images/${les.bgImage}?v=14" alt="${les.worldName || '動物樂園'}">
+        <span class="jigsaw-tab-right" aria-hidden="true"></span>
+        <span class="jigsaw-tab-bottom" aria-hidden="true"></span>
+        <div class="town-jigsaw-top">
+          <span class="town-jigsaw-num">第 ${les.num} 課・${les.worldName || '動物樂園'}</span>
+          <span class="town-jigsaw-status">${isLit ? `🐾 ${adopted.length} 隻` : '🧩 待點亮'}</span>
+        </div>
+        <div class="town-jigsaw-animals"></div>
+        <div class="town-jigsaw-foot">
+          <span class="town-jigsaw-title">${les.title || ''}</span>
+          <span class="town-jigsaw-chars">${mastered.length}/${totalChars} 字</span>
+        </div>
+      `;
+
+      const animalsLayer = piece.querySelector('.town-jigsaw-animals');
+      (les.animals || []).forEach((animal) => {
+        const residents = adopted.filter((entry) => entry.animalId === animal.id);
+        const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
+        residents.slice(0, 4).forEach((entry, rIdx) => {
+          const pose = entry.pose || POSES[rIdx % POSES.length];
+          const baseSlot = slots[rIdx % slots.length];
+          const posX = Math.min(88, Math.max(12, baseSlot.x));
+          const posY = Math.min(86, Math.max(36, baseSlot.y));
+          const miniAnimal = document.createElement('span');
+          miniAnimal.className = 'town-jigsaw-sprite';
+          miniAnimal.style.left = `${posX}%`;
+          miniAnimal.style.top = `${posY}%`;
+          miniAnimal.innerHTML = renderAnimalSVG(animal.id, pose);
+          animalsLayer.appendChild(miniAnimal);
+        });
+      });
+
+      piece.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
-        activeTownModalGrade = Number(btn.dataset.townGrade) || 4;
-        renderAnimalTownModal();
+        state.currentLessonId = les.id;
+        state.farmSingleFocus = true;
+        setFarmSubView('care');
+        renderFarm();
       });
+
+      mapEl.appendChild(piece);
     });
   }
-  bindById('btn-animal-town-enter', 'click', () => {
-    const m = document.getElementById('modal-animal-town');
-    if (m) m.classList.add('hidden');
-    state.portalGradeNum = activeTownModalGrade;
-    const bookId = catalog
-      ? catalog.makeBookId(state.portalPub, activeTownModalGrade, state.portalSem)
-      : state.currentGradeId;
-    enterGrade(bookId, 'farm');
+
+  bindById('btn-farm-puzzle-toggle', 'click', () => {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    state.farmSingleFocus = !state.farmSingleFocus;
+    renderFarm();
+  });
+  bindById('btn-open-animal-town', 'click', () => {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    setFarmSubView('town');
+  });
+  bindById('btn-town-back-farm', 'click', () => {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    setFarmSubView('care');
   });
 
   renderProfilePills();
