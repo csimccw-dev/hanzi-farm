@@ -2285,12 +2285,10 @@ window.AlchemyGame = (() => {
         <div class="compare-choice-row ${choiceRowClass}">
           ${shuffledRunes.map((r) => `<button type="button" class="compare-choice-btn rune-btn" data-rad="${escapeHtml(r.radical)}"><span class="mini-rune-ico">${escapeHtml(r.icon)}</span><span>${escapeHtml(r.radical)}</span></button>`).join('')}
         </div>
-        <div class="compare-card-badge">選對正確部首完成組字</div>
       `;
 
       const radSlot = card.querySelector('.mini-rad-slot');
       const blankEl = card.querySelector('.cmp-char-blank');
-      const badgeEl = card.querySelector('.compare-card-badge');
       const btns = card.querySelectorAll('.compare-choice-btn');
       const speakWordBtn = card.querySelector('.fusion-word-speak-btn');
 
@@ -2324,7 +2322,6 @@ window.AlchemyGame = (() => {
               blankEl.textContent = t.resultChar;
               blankEl.classList.add('filled');
             }
-            if (badgeEl) badgeEl.textContent = `✅ 完成：${t.resultWord}`;
             solvedCount += 1;
             if (progPill) progPill.textContent = `🔮 本頁進度：${solvedCount} / ${totalItems} 字`;
             window.FarmSound.ding();
@@ -2367,7 +2364,6 @@ window.AlchemyGame = (() => {
             card.classList.remove('wrong-shake');
             void card.offsetWidth;
             card.classList.add('wrong-shake');
-            if (badgeEl) badgeEl.textContent = `❌「${pickedRad}」不合喔`;
             els.fusionFeedback.className = 'alchemy-feedback err';
             els.fusionFeedback.textContent = `「${pickedRad}」不對喔！再看看詞語提示「${t.clue}」想想需要哪種部首！`;
             els.fusionFeedback.classList.remove('hidden');

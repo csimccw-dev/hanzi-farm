@@ -1366,9 +1366,11 @@ window.PetBattle = (() => {
         const optIdx = posToOpt.get(pos);
         return `<button type="button" class="typo-inline-char-btn" data-opt-index="${optIdx}" aria-label="選字 ${escapeHtml(ch)}">${escapeHtml(ch)}</button>`;
       }).join('');
+      const cleanedLead = leadText.replace(/[：:]\s*$/, '').trim();
+      const showLead = cleanedLead && cleanedLead !== '找出錯別字';
       return `
-        <div class="typo-inline-badge">🔍 請直接點選句子中圈起來的錯別字！</div>
-        ${leadText ? `<div class="typo-inline-lead">${escapeHtml(leadText.replace(/[：:]\s*$/, ''))}</div>` : ''}
+        <div class="typo-inline-badge">🔍 找出錯別字！請點選句子中圈起來的錯字</div>
+        ${showLead ? `<div class="typo-inline-lead">${escapeHtml(cleanedLead)}</div>` : ''}
         <div class="typo-inline-sentence">${bodyHtml}</div>
       `;
     };

@@ -2568,21 +2568,27 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
 }
 
 .typo-inline-badge {
-  display: inline-block;
-  margin-bottom: 10px;
-  padding: 5px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 10px 22px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
-  color: #92400E;
-  font-size: 0.92rem;
+  background: linear-gradient(135deg, #EA580C 0%, #DC2626 100%);
+  color: #FFFFFF;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
   font-weight: 900;
+  letter-spacing: 0.03em;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+  border: 2.5px solid #FED7AA;
 }
 
 .typo-inline-lead {
-  font-size: 1rem;
-  font-weight: 800;
-  color: #64748B;
-  margin-bottom: 6px;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #B45309;
+  margin-bottom: 8px;
 }
 
 .typo-inline-sentence {
