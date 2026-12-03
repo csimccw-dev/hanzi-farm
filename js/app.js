@@ -1,0 +1,4316 @@
+(() => {
+  const { grades } = window.FARM_DATA;
+  const catalog = window.CURRICULUM_CATALOG || null;
+  const renderAnimalSVG = window.FarmAnimalsSVG ? window.FarmAnimalsSVG.render : () => '';
+  const POSES = ['standing', 'walking', 'sleeping'];
+
+  const savedPortal = window.FarmStorage.getPortalSelection
+    ? window.FarmStorage.getPortalSelection()
+    : null;
+  const fallbackBookId = window.FarmStorage.getCurrentBookId
+    ? window.FarmStorage.getCurrentBookId()
+    : (catalog ? catalog.resolveBookId(window.FarmStorage.getCurrentGradeId()) : 'kangxuan-g4-s1');
+  const initialBookId = (savedPortal && savedPortal.bookId) || fallbackBookId;
+  const initialBookMeta = catalog ? catalog.getBookMeta(initialBookId) : { publisherId: 'kangxuan', gradeNum: 4, semester: 1, bookId: 'kangxuan-g4-s1' };
+
+  const state = {
+    currentGradeId: initialBookId,
+    portalPub: initialBookMeta.publisherId || 'kangxuan',
+    portalGradeNum: Number(initialBookMeta.gradeNum) || 4,
+    portalSem: Number(initialBookMeta.semester) || 1,
+    portalLessonChosen: Boolean(savedPortal && savedPortal.lessonId),
+    portalLessonId: (savedPortal && savedPortal.lessonId) || null,
+    portalLessonNums: (savedPortal && Array.isArray(savedPortal.lessonNums) && savedPortal.lessonNums.length > 0)
+      ? savedPortal.lessonNums.slice()
+      : (window.FarmStorage.getSelectedLessonNums && savedPortal && savedPortal.lessonId
+        ? (window.FarmStorage.getSelectedLessonNums(initialBookId) || [])
+        : []),
+    currentLessonId: null,
+    selectedAnimal: null,
+    selectedChar: null,
+    selectedFeedId: null,
+    selectedBalloonFeedId: null,
+    selectedDecorId: null,
+    decorUnequipMode: false,
+    buyingFeed: null,
+    activeQuizChar: null,
+    writer: null,
+    demoWriter: null,
+    writeSymbolQueue: [],
+    writeSymbolIdx: 0,
+    writeMode: 'adopt', // 'feed' | 'adopt' | 'adopt-dictation'
+    writingFeed: null,
+    adoptDictationQueue: [],
+    adoptDictationIdx: 0,
+    portalLockToken: 0,
+    parentBypass: false,
+    flowGateOnPrimary: null,
+    flowGateOnBypass: null,
+    quizFailed: false,
+    consecutiveWriteMistakes: 0,
+    freehandPassActive: false,
+    writeSessionId: 0,
+    quizSessionId: 0,
+    guideSessionId: 0,
+    lastTestedChar: null,
+    farmSubView: 'hub', // 'hub' | 'care' | 'games'
+    reviewQueues: {}
+  };
+
+  const legacyInitKey = catalog ? catalog.resolveStorageKey(state.currentGradeId) : 'g4';
+  const initGradeObj = grades[state.currentGradeId] || grades[legacyInitKey] || grades.g4;
+  state.currentLessonId = window.FarmStorage.getGradeLessonId(
+    state.currentGradeId,
+    initGradeObj ? initGradeObj.defaultLessonId : 'l7'
+  );
+
+  function isHydratedBook(bookObj) {
+    return Boolean(
+      bookObj
+      && bookObj._hydratedFromJson === true
+      && Array.isArray(bookObj.lessons)
+      && bookObj.lessons.length > 0
+    );
+  }
+
+  const els = {
+    topBar: document.getElementById('top-bar'),
+    screens: {
+      grade: document.getElementById('screen-grade'),
+      farm: document.getElementById('screen-farm'),
+      write: document.getElementById('screen-write'),
+      shop: document.getElementById('screen-shop'),
+      blind: document.getElementById('screen-blind'),
+      alchemy: document.getElementById('screen-alchemy'),
+      battle: document.getElementById('screen-battle')
+    },
+    pubButtons: document.querySelectorAll('.portal-pub-btn'),
+    semButtons: document.querySelectorAll('.portal-sem-btn'),
+    gradeNumButtons: document.querySelectorAll('.portal-grade-btn'),
+    bookBadgeMain: document.getElementById('book-badge-main'),
+    bookBadgeZhuyin: document.getElementById('book-badge-zhuyin'),
+    bookCardTitle: document.getElementById('book-card-title'),
+    bookCardStageDesc: document.getElementById('book-card-stage-desc'),
+    bookCardAnimals: document.getElementById('book-card-animals'),
+    bookTocMidterm: document.getElementById('book-toc-midterm'),
+    bookTocFinal: document.getElementById('book-toc-final'),
+    bookProgressFarm: document.getElementById('book-progress-farm'),
+    bookProgressBattle: document.getElementById('book-progress-battle'),
+    portalLessonPicker: document.getElementById('portal-lesson-picker'),
+    portalLessonPresets: document.getElementById('portal-lesson-presets'),
+    portalRangeFrom: document.getElementById('portal-range-from'),
+    portalRangeTo: document.getElementById('portal-range-to'),
+    portalLessonChecks: document.getElementById('portal-lesson-checks'),
+    portalLessonSelect: document.getElementById('portal-lesson-select'),
+    portalLessonProgressPill: document.getElementById('portal-lesson-progress-pill'),
+    portalLockedHint: document.getElementById('portal-locked-hint'),
+    portalLockedHintText: document.getElementById('portal-locked-hint-text'),
+    btnPortalParentBypass: document.getElementById('btn-portal-parent-bypass'),
+    portalAlchemyLock: document.getElementById('portal-alchemy-lock'),
+    portalBattleLock: document.getElementById('portal-battle-lock'),
+    btnLaunchAlchemy: document.getElementById('btn-launch-alchemy'),
+    btnLaunchBattle: document.getElementById('btn-launch-battle'),
+    launchButtons: document.querySelectorAll('[data-launch-mode]'),
+    navIconHome: document.getElementById('nav-icon-home'),
+    navIconFarm: document.getElementById('nav-icon-farm'),
+    navIconAlchemy: document.getElementById('nav-icon-alchemy'),
+    navIconBattle: document.getElementById('nav-icon-battle'),
+    navStepFarm: document.getElementById('nav-icon-farm'),
+    navStepAlchemy: document.getElementById('nav-icon-alchemy'),
+    navStepBattle: document.getElementById('nav-icon-battle'),
+    navFarmBadge: document.getElementById('nav-farm-badge'),
+    navAlchemyBadge: document.getElementById('nav-alchemy-badge'),
+    navBattleBadge: document.getElementById('nav-battle-badge'),
+    topLessonPill: document.getElementById('top-lesson-pill'),
+    btnToggleBattle: document.getElementById('btn-toggle-battle'),
+    btnToggleAlchemy: document.getElementById('btn-toggle-alchemy'),
+    btnFarmHubTop: document.getElementById('btn-farm-hub-top'),
+    btnSwitchGrade: document.getElementById('btn-switch-grade'),
+    brandIcon: document.getElementById('brand-icon'),
+    brandTitle: document.getElementById('brand-title'),
+    brandPrefix: document.getElementById('brand-prefix'),
+    topLessonPopover: document.getElementById('top-lesson-popover'),
+    lessonSelect: document.getElementById('lesson-select'),
+    statAnimalCount: document.getElementById('stat-animal-count'),
+    statCharCount: document.getElementById('stat-char-count'),
+    btnVoiceGuide: document.getElementById('btn-voice-guide'),
+    btnBannerVoice: document.getElementById('btn-banner-voice'),
+    btnToggleBgm: document.getElementById('btn-toggle-bgm'),
+    btnGradeBgm: document.getElementById('btn-grade-bgm'),
+    btnGradeVoice: document.getElementById('btn-grade-voice'),
+    btnToggleVoice: document.getElementById('btn-toggle-voice'),
+    btnToggleSound: document.getElementById('btn-toggle-sound'),
+    btnGoBalloonFood: document.getElementById('btn-go-balloon-food'),
+    btnGoBalloonDecor: document.getElementById('btn-go-balloon-decor'),
+    btnResetFarm: document.getElementById('btn-reset-farm'),
+    btnWriteSpeak: document.getElementById('btn-write-speak'),
+    btnShopSpeak: document.getElementById('btn-shop-speak'),
+    farmViewHub: document.getElementById('farm-view-hub'),
+    farmViewCare: document.getElementById('farm-view-care'),
+    farmViewGames: document.getElementById('farm-view-games'),
+    btnEnterZoneCare: document.getElementById('btn-enter-zone-care'),
+    btnEnterZoneGames: document.getElementById('btn-enter-zone-games'),
+    btnCareBackHub: document.getElementById('btn-care-back-hub'),
+    btnCareToGames: document.getElementById('btn-care-to-games'),
+    btnGamesBackHub: document.getElementById('btn-games-back-hub'),
+    btnGamesToCare: document.getElementById('btn-games-to-care'),
+    hubWorldIcon: document.getElementById('hub-world-icon'),
+    hubLessonHeading: document.getElementById('hub-lesson-heading'),
+    hubStatAdopted: document.getElementById('hub-stat-adopted'),
+    hubStatMastered: document.getElementById('hub-stat-mastered'),
+    hubStatGacha: document.getElementById('hub-stat-gacha'),
+    hubCareAnimalsPreview: document.getElementById('hub-care-animals-preview'),
+    hubCareAdopted: document.getElementById('hub-care-adopted'),
+    hubCareMastered: document.getElementById('hub-care-mastered'),
+    hubCareFeeds: document.getElementById('hub-care-feeds'),
+    hubBlindKings: document.getElementById('hub-blind-kings'),
+    hubBlindGacha: document.getElementById('hub-blind-gacha'),
+    hubBlindCombo: document.getElementById('hub-blind-combo'),
+    gamesGachaCount: document.getElementById('games-gacha-count'),
+    gamesGachaShelf: document.getElementById('games-gacha-shelf'),
+    farmBgImg: document.getElementById('farm-bg-img'),
+    farmBanner: document.getElementById('farm-banner'),
+    voiceCaption: document.getElementById('voice-caption'),
+    farmScenicLayer: document.getElementById('farm-scenic-layer'),
+    animalDockCard: document.getElementById('animal-dock-card'),
+    animalGuideArrow: document.getElementById('animal-guide-arrow'),
+    animalDockHeading: document.getElementById('animal-dock-heading'),
+    animalDockList: document.getElementById('animal-dock-list'),
+    feedDockCard: document.getElementById('feed-dock-card'),
+    feedGuideArrow: document.getElementById('feed-guide-arrow'),
+    feedBatchProgress: document.getElementById('feed-batch-progress'),
+    feedBatchChars: document.getElementById('feed-batch-chars'),
+    feedDockList: document.getElementById('feed-dock-list'),
+    feedTrayHint: document.getElementById('feed-tray-hint'),
+    gachaStationCard: document.getElementById('gacha-station-card'),
+    gachaCoinBadge: document.getElementById('gacha-coin-badge'),
+    gachaMachineStage: document.getElementById('gacha-machine-stage'),
+    btnCareGachaSpin: document.getElementById('btn-care-gacha-spin'),
+    gachaResultBanner: document.getElementById('gacha-result-banner'),
+    balloonFeedList: document.getElementById('balloon-feed-list'),
+    balloonFeedHint: document.getElementById('balloon-feed-hint'),
+    balloonDecorList: document.getElementById('balloon-decor-list'),
+    balloonDecorHint: document.getElementById('balloon-decor-hint'),
+    balloonDecorWornList: document.getElementById('balloon-decor-worn-list'),
+    btnDecorUnequipMode: document.getElementById('btn-decor-unequip-mode'),
+    writePhaseBadge: document.getElementById('write-phase-badge'),
+    btnWritePeekDemo: document.getElementById('btn-write-peek-demo'),
+    writeDictationClue: document.getElementById('write-dictation-clue'),
+    writeAnimalAvatar: document.getElementById('write-animal-avatar'),
+    writeAnimalName: document.getElementById('write-animal-name'),
+    writeCharWord: document.getElementById('write-char-word'),
+    writeInstructionBox: document.getElementById('write-instruction-box'),
+    strokeProgressText: document.getElementById('stroke-progress-text'),
+    strokeProgressBar: document.getElementById('stroke-progress-bar'),
+    writeLayout: document.querySelector('#screen-write .write-layout'),
+    writeBoardWrap: document.getElementById('write-board-wrap'),
+    writeDemoPanel: document.getElementById('write-demo-panel'),
+    hanziDemoTarget: document.getElementById('hanzi-demo-target'),
+    btnReplayDemoBox: document.getElementById('btn-replay-demo-box'),
+    writePracticeTag: document.getElementById('write-practice-tag'),
+    hanziTarget: document.getElementById('hanzi-target'),
+    boardTip: document.getElementById('board-tip'),
+    btnFreehandPass: document.getElementById('btn-freehand-pass'),
+    shopCatalogView: document.getElementById('shop-catalog-view'),
+    shopGrid: document.getElementById('shop-grid'),
+    shopStepBadge: document.getElementById('shop-step-badge'),
+    shopCatalogDesc: document.getElementById('shop-catalog-desc'),
+    shopQuizView: document.getElementById('shop-quiz-view'),
+    shopQuizFoodEmoji: document.getElementById('shop-quiz-food-emoji'),
+    shopQuizTitle: document.getElementById('shop-quiz-title'),
+    shopQuizSubtitle: document.getElementById('shop-quiz-subtitle'),
+    stageRadical: document.getElementById('quiz-stage-radical'),
+    stageZhuyin: document.getElementById('quiz-stage-zhuyin'),
+    stageZhuyinWords: document.getElementById('quiz-stage-zhuyin-words'),
+    stageBought: document.getElementById('quiz-stage-bought'),
+    qRadicalBigChar: document.getElementById('q-radical-big-char'),
+    qRadicalText: document.getElementById('q-radical-text'),
+    radicalOptions: document.getElementById('radical-options'),
+    radicalFeedback: document.getElementById('radical-feedback'),
+    qZhuyinBigChar: document.getElementById('q-zhuyin-big-char'),
+    qZhuyinWordBadge: document.getElementById('q-zhuyin-word-badge'),
+    qZhuyinText: document.getElementById('q-zhuyin-text'),
+    zhuyinOptions: document.getElementById('zhuyin-options'),
+    zhuyinFeedback: document.getElementById('zhuyin-feedback'),
+    qZwBigSymbol: document.getElementById('q-zw-big-symbol'),
+    btnZwSpeakSymbol: document.getElementById('btn-zw-speak-symbol'),
+    qZwText: document.getElementById('q-zw-text'),
+    zwOptions: document.getElementById('zw-options'),
+    zwFeedback: document.getElementById('zw-feedback'),
+    rewardFoodEmoji: document.getElementById('reward-food-emoji'),
+    rewardFoodTitle: document.getElementById('reward-food-title'),
+    btnBackToFarmFeed: document.getElementById('btn-back-to-farm-feed'),
+    btnBuyMore: document.getElementById('btn-buy-more'),
+    modalFail: document.getElementById('modal-fail'),
+    failMessage: document.getElementById('fail-message'),
+    btnRetryWrite: document.getElementById('btn-retry-write'),
+    btnChangeChar: document.getElementById('btn-change-char'),
+    modalAdopted: document.getElementById('modal-adopted'),
+    adoptedAvatar: document.getElementById('adopted-avatar'),
+    adoptedTitle: document.getElementById('adopted-title'),
+    adoptedDesc: document.getElementById('adopted-desc'),
+    btnWriteNextFeed: document.getElementById('btn-write-next-feed'),
+    btnGoFarmAfterAdopt: document.getElementById('btn-go-farm-after-adopt'),
+    modalFlowGate: document.getElementById('modal-flow-gate'),
+    flowGateEmoji: document.getElementById('flow-gate-emoji'),
+    flowGateTitle: document.getElementById('flow-gate-title'),
+    flowGateDesc: document.getElementById('flow-gate-desc'),
+    flowGateProgress: document.getElementById('flow-gate-progress'),
+    flowGateProgressText: document.getElementById('flow-gate-progress-text'),
+    flowGateProgressFill: document.getElementById('flow-gate-progress-fill'),
+    btnFlowGatePrimary: document.getElementById('btn-flow-gate-primary'),
+    btnFlowGateClose: document.getElementById('btn-flow-gate-close'),
+    btnFlowGateParent: document.getElementById('btn-flow-gate-parent')
+  };
+
+  function getGrade() {
+    const key = window.FarmStorage && window.FarmStorage.resolveKey ? window.FarmStorage.resolveKey(state.currentGradeId) : state.currentGradeId;
+    return grades[state.currentGradeId] || grades[key] || grades.g4;
+  }
+
+  function getLessons() {
+    return getGrade().lessons;
+  }
+
+  function getLesson() {
+    const list = getLessons();
+    return list.find((l) => l.id === state.currentLessonId) || list[0];
+  }
+
+  function getPoseLabel(animal, pose) {
+    if (animal && animal.poseLabels && animal.poseLabels[pose]) {
+      return animal.poseLabels[pose];
+    }
+    return { standing: '站著', walking: '散步中', sleeping: '睡覺中' }[pose] || '站著';
+  }
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function pickNextCharacter(lesson) {
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const unmastered = lesson.characters.filter((c) => !save.masteredChars.includes(c.char));
+
+    if (unmastered.length > 0) {
+      let pool = unmastered;
+      if (pool.length > 1 && state.lastTestedChar) {
+        pool = pool.filter((c) => c.char !== state.lastTestedChar);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastTestedChar = chosen.char;
+      return chosen;
+    }
+
+    // All characters mastered: draw from non-repeating shuffled review queue
+    let queue = state.reviewQueues[lesson.id];
+    if (!Array.isArray(queue) || queue.length === 0) {
+      queue = shuffle(lesson.characters.map((c) => c.char));
+      if (queue.length > 1 && queue[0] === state.lastTestedChar) {
+        const swapIdx = 1 + Math.floor(Math.random() * (queue.length - 1));
+        [queue[0], queue[swapIdx]] = [queue[swapIdx], queue[0]];
+      }
+      state.reviewQueues[lesson.id] = queue;
+    }
+
+    const nextCharStr = queue.shift();
+    state.lastTestedChar = nextCharStr;
+    return lesson.characters.find((c) => c.char === nextCharStr) || lesson.characters[0];
+  }
+
+  function getAdoptBatchInfo(lesson = getLesson()) {
+    if (!lesson || !Array.isArray(lesson.characters)) {
+      return { pending: [], count: 0, target: 1, readyToAdopt: false };
+    }
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const validSet = new Set(lesson.characters.map((c) => c.char));
+    const pending = Array.isArray(save.pendingAdoptChars)
+      ? save.pendingAdoptChars.filter((ch) => validSet.has(ch))
+      : [];
+    return {
+      pending,
+      count: pending.length,
+      target: 1,
+      readyToAdopt: pending.length >= 1
+    };
+  }
+
+  function pickNextFeedChar(lesson = getLesson()) {
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const pending = Array.isArray(save.pendingAdoptChars) ? save.pendingAdoptChars : [];
+    const unmasteredNotPending = lesson.characters.filter(
+      (c) => !save.masteredChars.includes(c.char) && !pending.includes(c.char)
+    );
+    if (unmasteredNotPending.length > 0) {
+      let pool = unmasteredNotPending;
+      if (pool.length > 1 && state.lastTestedChar) {
+        pool = pool.filter((c) => c.char !== state.lastTestedChar);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastTestedChar = chosen.char;
+      return chosen;
+    }
+    const anyNotPending = lesson.characters.filter((c) => !pending.includes(c.char));
+    if (anyNotPending.length > 0) {
+      let pool = anyNotPending;
+      if (pool.length > 1 && state.lastTestedChar) {
+        pool = pool.filter((c) => c.char !== state.lastTestedChar);
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.lastTestedChar = chosen.char;
+      return chosen;
+    }
+    return pickNextCharacter(lesson);
+  }
+
+  function maskWordForDictation(char, word) {
+    const cleanWord = String(word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (!cleanWord || !char) return '（？）';
+    const escaped = char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const replaced = cleanWord.replace(new RegExp(escaped, 'g'), '？');
+    return replaced.includes('？') ? `詞語：${replaced}` : `詞語：${cleanWord}`;
+  }
+
+  function showCaption(text) {
+    if (!els.voiceCaption) return;
+    els.voiceCaption.textContent = `🗣️ ${text}`;
+    els.voiceCaption.classList.remove('hidden');
+  }
+
+  function hideCaption() {
+    if (!els.voiceCaption) return;
+    els.voiceCaption.classList.add('hidden');
+  }
+
+  function clearVoiceGuide() {
+    state.guideSessionId += 1;
+    if (els.animalDockCard) els.animalDockCard.classList.remove('guide-highlight');
+    if (els.animalGuideArrow) els.animalGuideArrow.classList.add('hidden');
+    if (els.feedDockCard) els.feedDockCard.classList.remove('guide-highlight');
+    if (els.feedGuideArrow) els.feedGuideArrow.classList.add('hidden');
+    hideCaption();
+  }
+
+  function showAnimalGuideHighlight() {
+    if (els.animalDockCard) els.animalDockCard.classList.add('guide-highlight');
+    if (els.animalGuideArrow) els.animalGuideArrow.classList.remove('hidden');
+  }
+
+  function showFeedGuideHighlight() {
+    if (els.feedDockCard) els.feedDockCard.classList.add('guide-highlight');
+    if (els.feedGuideArrow) els.feedGuideArrow.classList.remove('hidden');
+  }
+
+  function runEntryVoiceGuide() {
+    window.FarmSound.unlockVoice();
+    clearVoiceGuide();
+    const gid = state.guideSessionId;
+    const lesson = getLesson();
+    const isZy = isLessonZhuyin(lesson);
+
+    if (isZy) {
+      const msg = '現在打造自己的動物樂園！請點選下方框起來的可愛動物，寫對注音就能領養牠喔！';
+      showAnimalGuideHighlight();
+      showCaption(msg);
+      if (els.animalDockCard) {
+        els.animalDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      window.FarmSound.speak(msg, () => {
+        if (gid !== state.guideSessionId || !els.screens.farm.classList.contains('active')) return;
+        hideCaption();
+      });
+      return;
+    }
+
+    const msg = '歡迎來到打造動物樂園！先在飼料區寫筆順拿飼料，點下方動物聽考一字就能領養，也可以轉扭蛋機拿點心和裝飾喔！';
+    showFeedGuideHighlight();
+    showCaption(msg);
+    if (els.feedDockCard) {
+      els.feedDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    window.FarmSound.playVoiceClip('guide-farm', msg, () => {
+      if (gid !== state.guideSessionId || !els.screens.farm.classList.contains('active')) return;
+      hideCaption();
+    });
+  }
+
+  function runFeedVoiceGuide() {
+    window.FarmSound.unlockVoice();
+    clearVoiceGuide();
+    const gid = state.guideSessionId;
+
+    const msg = '點飼料寫一個生字筆順就能拿到一份飼料，點下方動物聽考一字就能領養喔！';
+    showFeedGuideHighlight();
+    showCaption(msg);
+    if (els.feedDockCard) {
+      els.feedDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    window.FarmSound.playVoiceClip('guide-feed', msg, () => {
+      if (gid !== state.guideSessionId) return;
+      hideCaption();
+    });
+  }
+
+  function hideGlobalVoiceCaption() {
+    const box = document.getElementById('global-voice-caption');
+    if (box) box.classList.add('hidden');
+  }
+
+  function showGlobalVoiceCaption(msg) {
+    const box = document.getElementById('global-voice-caption');
+    const txt = document.getElementById('global-voice-caption-text');
+    if (txt) txt.textContent = msg;
+    if (box) box.classList.remove('hidden');
+  }
+
+  function runGlobalVoiceGuide(userInitiated = true) {
+    window.FarmSound.unlockVoice();
+    clearVoiceGuide();
+    const gid = state.guideSessionId;
+    const screen = getActiveScreenName();
+    let clipKey = 'guide-home';
+    let msg = '歡迎來到魔法寵物養成動物保衛戰！請先在左邊選擇課本版本、學期和年級，再到右邊勾選要練習的課次範圍，接著進入各個關卡冒險喔！';
+
+    if (screen === 'farm') {
+      runEntryVoiceGuide();
+      return;
+    }
+    if (screen === 'write') {
+      if (state.writeMode === 'adopt-dictation') {
+        clipKey = 'guide-dictation';
+        msg = '這裡是聽考領養區！看注音和詞語提示，在空白格寫對一個生字，就能領養可愛動物喔！點朗讀題目可以重聽。';
+      } else {
+        clipKey = 'guide-write';
+        msg = '這裡是筆順學習區！先看左邊的筆順動畫示範，再照著右邊的淺色底字一筆一畫寫出國字，寫完立刻就能獲得一份飼料喔！點上方唸生字可以再聽一次讀音。';
+      }
+    } else if (screen === 'alchemy') {
+      clipKey = 'guide-alchemy';
+      msg = '歡迎來到魔法寵物養成大廳！會直接帶入首頁選好的課次，下方有變形魔藥、真假幻影礦石、魔法元素和生字成語冒險四種關卡，通關可以收服魔法寵物、餵魔藥和穿寶石升等喔！';
+    } else if (screen === 'battle') {
+      const arenaEl = document.getElementById('battle-view-arena');
+      const inArena = Boolean(arenaEl && !arenaEl.classList.contains('hidden'));
+      if (inArena) {
+        clipKey = 'guide-arena';
+        msg = '戰鬥開始囉！仔細看題目或點擊朗讀題目按鈕，選出正確答案就能攻擊怪獸、保護你的樂園動物！答對越多連擊威力越強喔！';
+      } else {
+        clipKey = 'guide-battle';
+        msg = '歡迎來到保衛樂園打怪！先在上方點選三隻魔法寵物其中一隻出戰，系統已帶入首頁選好的課次，點冒險地圖的四個關卡打敗怪獸、收集一百種怪獸圖鑑！';
+      }
+    }
+
+    showGlobalVoiceCaption(msg);
+    window.FarmSound.playVoiceClip(clipKey, msg, () => {
+      if (gid !== state.guideSessionId) return;
+      hideGlobalVoiceCaption();
+    }, { userInitiated });
+  }
+
+  function runVoiceGuide() {
+    runGlobalVoiceGuide(true);
+  }
+
+  function isAlchemyActive() {
+    return Boolean(els.screens.alchemy && els.screens.alchemy.classList.contains('active'));
+  }
+
+  function closeTopLessonPopover() {
+    if (els.topLessonPopover) els.topLessonPopover.classList.add('hidden');
+    if (els.brandIcon) els.brandIcon.setAttribute('aria-expanded', 'false');
+  }
+
+  function getActiveScreenName() {
+    const found = Object.entries(els.screens).find(([, el]) => el && el.classList.contains('active'));
+    return found ? found[0] : 'grade';
+  }
+
+  function syncFarmHubTopBtn(activeScreen = getActiveScreenName()) {
+    if (!els.btnFarmHubTop) return;
+    const show = activeScreen === 'write'
+      || activeScreen === 'shop'
+      || activeScreen === 'blind'
+      || (activeScreen === 'farm' && state.farmSubView !== 'hub');
+    els.btnFarmHubTop.classList.toggle('hidden', !show);
+  }
+
+  function setFarmSubView() {
+    state.farmSubView = 'care';
+    if (els.farmViewCare) els.farmViewCare.classList.remove('hidden');
+    if (window.__PENDING_BALLOON_FLYOVER) {
+      const flyData = window.__PENDING_BALLOON_FLYOVER;
+      window.__PENDING_BALLOON_FLYOVER = false;
+      triggerScenicBalloonFlyover(flyData);
+    }
+    syncFarmHubTopBtn(getActiveScreenName());
+  }
+
+  function getCurrentLessonGate() {
+    const lesson = getLesson();
+    if (window.FarmStorage && typeof window.FarmStorage.getLessonWritingGate === 'function') {
+      return window.FarmStorage.getLessonWritingGate(lesson);
+    }
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const total = Array.isArray(lesson.characters) ? lesson.characters.length : 0;
+    const done = Array.isArray(save.masteredChars) ? save.masteredChars.length : 0;
+    return {
+      lessonId: lesson.id,
+      lessonNum: lesson.num,
+      lessonTitle: lesson.title,
+      done,
+      total,
+      remaining: Math.max(0, total - done),
+      unlocked: total > 0 && done >= total,
+      adoptedCount: Array.isArray(save.adopted) ? save.adopted.length : 0
+    };
+  }
+
+  function syncAdventureStepper(activeScreen = getActiveScreenName()) {
+    const lesson = getLesson();
+    const gate = getCurrentLessonGate();
+    const bypass = Boolean(state.parentBypass);
+    const alchSave = window.FarmStorage.getAlchemyState ? window.FarmStorage.getAlchemyState(state.currentGradeId) : null;
+    const petObj = alchSave && alchSave.activePetId && alchSave.pets ? alchSave.pets[alchSave.activePetId] : null;
+    const petLv = petObj && window.FarmStorage.getPetLevelInfo
+      ? window.FarmStorage.getPetLevelInfo(petObj.exp).level
+      : 1;
+    const crystals = alchSave && typeof alchSave.crystals === 'number' ? alchSave.crystals : 0;
+    const curBucket = activeScreen === 'alchemy'
+      ? 'alchemy'
+      : (activeScreen === 'battle'
+        ? 'battle'
+        : (activeScreen === 'grade' ? 'grade' : 'farm'));
+
+    if (els.navIconHome) {
+      els.navIconHome.classList.toggle('hidden', activeScreen === 'grade');
+    }
+    if (els.navIconFarm) {
+      els.navIconFarm.classList.toggle('hidden', curBucket === 'farm');
+    }
+    if (els.navIconAlchemy) {
+      els.navIconAlchemy.classList.toggle('hidden', curBucket === 'alchemy');
+      els.navIconAlchemy.classList.remove('is-locked');
+    }
+    if (els.navIconBattle) {
+      els.navIconBattle.classList.toggle('hidden', curBucket === 'battle');
+      els.navIconBattle.classList.remove('is-locked');
+    }
+
+    if (els.navFarmBadge) {
+      els.navFarmBadge.textContent = `${gate.done}/${gate.total} 字`;
+    }
+    if (els.navAlchemyBadge) {
+      els.navAlchemyBadge.textContent = `Lv.${petLv}・💎${crystals}`;
+    }
+    if (els.navBattleBadge) {
+      if (gate.adoptedCount > 0) {
+        els.navBattleBadge.textContent = `⚔️ 護 ${gate.adoptedCount} 隻`;
+      } else {
+        els.navBattleBadge.textContent = '⚔️ 可出戰';
+      }
+    }
+    if (els.topLessonPill) {
+      els.topLessonPill.classList.toggle('hidden', activeScreen === 'grade');
+      els.topLessonPill.innerHTML = `第 ${gate.lessonNum} 課・${gate.done}/${gate.total} 字 <span class="lesson-view-tag">(查看教學)</span>`;
+    }
+    if (els.brandPrefix && lesson) {
+      els.brandPrefix.dataset.lessonId = lesson.id;
+    }
+    renderProfilePills();
+  }
+
+  function closeFlowGateModal() {
+    if (els.modalFlowGate) els.modalFlowGate.classList.add('hidden');
+    state.flowGateOnPrimary = null;
+    state.flowGateOnBypass = null;
+  }
+
+  function openFarmCareToWrite() {
+    closeFlowGateModal();
+    window.FarmSound.stopSpeak();
+    state.writeSessionId += 1;
+    state.quizSessionId += 1;
+    if (state.writer) {
+      try { state.writer.cancelQuiz(); } catch (_) {}
+    }
+    setFarmSubView('care');
+    renderFarm();
+    showScreen('farm');
+    if (els.feedDockCard) {
+      els.feedDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function showFlowGateModal(options = {}) {
+    if (!els.modalFlowGate) return;
+    const gate = getCurrentLessonGate();
+    const pct = gate.total > 0 ? Math.min(100, Math.round((gate.done / gate.total) * 100)) : 0;
+
+    if (els.flowGateEmoji) els.flowGateEmoji.textContent = options.emoji || '🔒';
+    if (els.flowGateTitle) els.flowGateTitle.textContent = options.title || `先寫完第 ${gate.lessonNum} 課生字再出發喔！`;
+    if (els.flowGateDesc) {
+      els.flowGateDesc.textContent = options.desc || `完成「第 ${gate.lessonNum} 課〈${gate.lessonTitle}〉」全部 ${gate.total} 個生字，就能解鎖本關卡！`;
+    }
+    if (els.flowGateProgress) {
+      const showProg = options.showProgress !== false;
+      els.flowGateProgress.classList.toggle('hidden', !showProg);
+      if (showProg) {
+        if (els.flowGateProgressText) {
+          els.flowGateProgressText.textContent = `本課進度：${gate.done} / ${gate.total} 字（還差 ${gate.remaining} 字・樂園動物 ${gate.adoptedCount} 隻）`;
+        }
+        if (els.flowGateProgressFill) {
+          els.flowGateProgressFill.style.width = `${pct}%`;
+        }
+      }
+    }
+    if (els.btnFlowGatePrimary) {
+      els.btnFlowGatePrimary.textContent = options.primaryText || '🏡 馬上回動物樂園寫生字';
+    }
+    if (els.btnFlowGateParent) {
+      els.btnFlowGateParent.classList.toggle('hidden', !options.onBypass);
+    }
+
+    state.flowGateOnPrimary = typeof options.onPrimary === 'function' ? options.onPrimary : openFarmCareToWrite;
+    state.flowGateOnBypass = typeof options.onBypass === 'function' ? options.onBypass : null;
+    els.modalFlowGate.classList.remove('hidden');
+  }
+
+  function showScreen(name) {
+    document.body.classList.toggle('alchemy-fullscreen', name === 'alchemy');
+    document.body.classList.toggle('battle-fullscreen', name === 'battle');
+    document.body.classList.toggle('grade-themed', name === 'grade');
+    document.body.classList.toggle('farm-themed', name === 'farm' || name === 'write' || name === 'shop' || name === 'blind');
+    document.body.classList.toggle('writing-focus-mode', name === 'write' || name === 'blind');
+    if (name !== 'alchemy') {
+      delete document.body.dataset.alchemyScene;
+    }
+    if (name !== 'write') {
+      cleanupDemoWriter();
+    }
+    if (typeof closeGlobalMenu === 'function') {
+      closeGlobalMenu();
+    }
+    if (typeof hideGlobalVoiceCaption === 'function') {
+      hideGlobalVoiceCaption();
+    }
+    if (name === 'write' || name === 'farm') {
+      try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch { window.scrollTo(0, 0); }
+    }
+    if (els.topBar) {
+      els.topBar.classList.toggle('hidden', name === 'grade');
+    }
+    if (els.topLessonPill) {
+      els.topLessonPill.classList.toggle('hidden', name === 'grade');
+    }
+
+    if (els.btnToggleAlchemy) {
+      const inAlchemy = name === 'alchemy';
+      els.btnToggleAlchemy.classList.toggle('in-alchemy', inAlchemy);
+      els.btnToggleAlchemy.textContent = inAlchemy ? '🏡 回動物樂園' : '🐾 魔法寵物';
+    }
+    if (els.btnToggleBattle) {
+      const inBattle = name === 'battle';
+      els.btnToggleBattle.classList.toggle('in-battle', inBattle);
+      els.btnToggleBattle.textContent = inBattle ? '🏡 回動物樂園' : '⚔️ 出門打怪';
+    }
+    const petsTopBtn = document.getElementById('btn-alchemy-pets-top');
+    if (petsTopBtn && name !== 'alchemy') {
+      petsTopBtn.classList.add('hidden');
+      petsTopBtn.classList.remove('active');
+    }
+    if (name !== 'farm') {
+      clearVoiceGuide();
+    }
+    if (name !== 'alchemy' && window.AlchemyGame && typeof window.AlchemyGame.stop === 'function') {
+      window.AlchemyGame.stop();
+    }
+    if (name !== 'blind' && window.BlindGames && typeof window.BlindGames.stop === 'function') {
+      window.BlindGames.stop();
+    }
+    if (name !== 'battle' && window.PetBattle && typeof window.PetBattle.stop === 'function') {
+      window.PetBattle.stop();
+    }
+    Object.entries(els.screens).forEach(([key, el]) => {
+      if (el) el.classList.toggle('active', key === name);
+    });
+    closeTopLessonPopover();
+    if (name !== 'grade') {
+      const inAlchemy = name === 'alchemy';
+      renderLessonSelect(inAlchemy);
+      renderHeaderAndBg(inAlchemy);
+    }
+    if (name !== 'alchemy' && window.FarmSound && typeof window.FarmSound.playBgm === 'function') {
+      const farmTrackMap = { grade: 'grade', farm: 'farm', write: 'write', shop: 'shop', blind: 'write', battle: 'write' };
+      window.FarmSound.playBgm(farmTrackMap[name] || 'grade');
+    }
+    syncFarmHubTopBtn(name);
+    syncAdventureStepper(name);
+  }
+
+  function renderGradePreviewAnimals(container, animalIds) {
+    if (!container) return;
+    container.innerHTML = '';
+    (animalIds || []).forEach((id) => {
+      const slot = document.createElement('div');
+      slot.className = 'grade-animal-slot';
+      slot.innerHTML = renderAnimalSVG(id, 'standing');
+      container.appendChild(slot);
+    });
+  }
+
+  function renderGradeSelect() {
+    if (!catalog) return;
+    const bookId = catalog.makeBookId(state.portalPub, state.portalGradeNum, state.portalSem);
+    const bookMeta = catalog.getBookMeta(bookId);
+    const gradeMeta = catalog.getGradeMeta(state.portalGradeNum);
+
+    if (els.pubButtons) {
+      els.pubButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.pub === state.portalPub);
+      });
+    }
+    if (els.semButtons) {
+      els.semButtons.forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.sem) === Number(state.portalSem));
+      });
+    }
+    if (els.gradeNumButtons) {
+      els.gradeNumButtons.forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.gnum) === Number(state.portalGradeNum));
+      });
+    }
+
+    const portalTitles = bookMeta.lessonTitles || [];
+    const portalLesCnt = portalTitles.length || 12;
+    const portalMidEnd = portalLesCnt === 12 ? 6 : Math.ceil(portalLesCnt / 2);
+
+    if (els.bookBadgeMain) {
+      const semText = state.portalSem === 1 ? '上學期' : '下學期';
+      els.bookBadgeMain.textContent = `${bookMeta.publisherName}・${gradeMeta.shortName}${semText} 第 1～${portalLesCnt} 課`;
+    }
+    if (els.bookBadgeZhuyin) {
+      els.bookBadgeZhuyin.classList.toggle('hidden', !bookMeta.hasZhuyinPrimer);
+    }
+    if (els.bookCardTitle) {
+      els.bookCardTitle.textContent = bookMeta.fullTitle;
+    }
+    if (els.bookCardStageDesc) {
+      els.bookCardStageDesc.textContent = gradeMeta.desc;
+    }
+
+    const animalPreviewCycle = {
+      1: ['rabbit', 'duck', 'sheep'],
+      2: ['rabbit', 'panda', 'duck'],
+      3: ['otter', 'squirrel', 'deer'],
+      4: ['giraffe', 'fox', 'penguin'],
+      5: ['owl', 'dolphin', 'koala'],
+      6: ['fox', 'owl', 'unicorn']
+    };
+    renderGradePreviewAnimals(els.bookCardAnimals, animalPreviewCycle[state.portalGradeNum] || ['rabbit', 'fox', 'owl']);
+
+    if (els.bookTocMidterm) {
+      els.bookTocMidterm.innerHTML = '';
+      portalTitles.slice(0, portalMidEnd).forEach((t, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'toc-lesson-chip';
+        chip.textContent = `${idx + 1}. ${t}`;
+        els.bookTocMidterm.appendChild(chip);
+      });
+    }
+    if (els.bookTocFinal) {
+      els.bookTocFinal.innerHTML = '';
+      portalTitles.slice(portalMidEnd).forEach((t, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'toc-lesson-chip';
+        chip.textContent = `${portalMidEnd + idx + 1}. ${t}`;
+        els.bookTocFinal.appendChild(chip);
+      });
+    }
+
+    // Progress Summary (works even before async JSON loads by checking saved lesson keys!)
+    const updatePortalFarmProgress = (bookObj) => {
+      if (!els.bookProgressFarm || !bookObj || !Array.isArray(bookObj.lessons)) return;
+      const s = window.FarmStorage.getGradeStats(bookObj.lessons);
+      const tc = s.totalChars || 120;
+      els.bookProgressFarm.textContent = `⭐ 樂園已學 ${s.mastered} / ${tc} 字・🐾 領養 ${s.adopted} 隻`;
+    };
+
+    const cachedBook = grades[bookId];
+    let mastered = 0;
+    let totalChars = 120;
+    let adopted = 0;
+    if (isHydratedBook(cachedBook)) {
+      const s = window.FarmStorage.getGradeStats(cachedBook.lessons);
+      mastered = s.mastered;
+      totalChars = s.totalChars || 120;
+      adopted = s.adopted;
+    } else {
+      for (let ln = 1; ln <= portalLesCnt; ln += 1) {
+        let lid = `${bookId}-l${ln}`;
+        if (bookId === 'hanlin-g2-s1' && ln >= 7) lid = `g2-l${ln}`;
+        else if (bookId === 'kangxuan-g4-s1' && ln >= 7) lid = `l${ln}`;
+        const lSave = window.FarmStorage.getLessonState(lid);
+        mastered += (lSave.masteredChars || []).length;
+        adopted += (lSave.adopted || []).length;
+      }
+    }
+    if (els.bookProgressFarm) {
+      els.bookProgressFarm.textContent = `⭐ 樂園已學 ${mastered} / ${totalChars} 字・🐾 領養 ${adopted} 隻`;
+    }
+
+    const alchSave = window.FarmStorage.getAlchemyState(bookId);
+    const petEntries = Object.values((alchSave && alchSave.pets) || {});
+    const petCount = petEntries.length;
+    const maxPetLv = petEntries.reduce((maxLv, p) => {
+      const lv = window.FarmStorage.getPetLevelInfo(p && p.exp).level;
+      return Math.max(maxLv, lv);
+    }, 0);
+    if (els.bookProgressBattle) {
+      if (petCount === 0) {
+        els.bookProgressBattle.textContent = '🐾 魔法寵物 0 隻（待收服）';
+      } else if (petCount === 1) {
+        els.bookProgressBattle.textContent = `🐾 魔法寵物 1 隻（Lv.${maxPetLv}）`;
+      } else {
+        els.bookProgressBattle.textContent = `🐾 魔法寵物 ${petCount} 隻（最高 Lv.${maxPetLv}）`;
+      }
+    }
+    renderProfilePills();
+
+    const applyPortalLockUi = (gate) => {
+      const lessonDone = Boolean(gate && gate.unlocked);
+      if (els.portalLessonProgressPill && gate && gate.total > 0) {
+        els.portalLessonProgressPill.textContent = lessonDone
+          ? `第 ${gate.lessonNum} 課・✅ ${gate.done} / ${gate.total} 字完成`
+          : `第 ${gate.lessonNum} 課・生字 ${gate.done}/${gate.total}`;
+        els.portalLessonProgressPill.classList.toggle('unlocked', lessonDone);
+      }
+      if (els.btnLaunchAlchemy) {
+        els.btnLaunchAlchemy.classList.remove('hidden');
+        els.btnLaunchAlchemy.classList.remove('is-locked');
+      }
+      if (els.btnLaunchBattle) {
+        els.btnLaunchBattle.classList.remove('hidden');
+        els.btnLaunchBattle.classList.remove('is-locked');
+      }
+      if (els.portalLockedHint) {
+        els.portalLockedHint.classList.add('hidden');
+      }
+      if (els.portalAlchemyLock) {
+        els.portalAlchemyLock.textContent = '✅ 開始';
+        els.portalAlchemyLock.className = 'portal-mode-badge unlocked';
+      }
+      if (els.portalBattleLock) {
+        els.portalBattleLock.textContent = '✅ 開始';
+        els.portalBattleLock.className = 'portal-mode-badge unlocked';
+      }
+    };
+
+    const formatLessonScopeLabel = (nums) => {
+      const clean = (nums || []).slice().sort((a, b) => a - b);
+      if (clean.length === 0) return '尚未選擇';
+      if (clean.length === 1) return `第 ${clean[0]} 課`;
+      let contiguous = true;
+      for (let i = 1; i < clean.length; i += 1) {
+        if (clean[i] !== clean[i - 1] + 1) { contiguous = false; break; }
+      }
+      if (contiguous) return `第 ${clean[0]}～${clean[clean.length - 1]} 課 (${clean.length} 課)`;
+      return clean.length <= 4
+        ? `第 ${clean.join('、')} 課`
+        : `第 ${clean.slice(0, 3).join('、')} 等 ${clean.length} 課`;
+    };
+
+    const getActivePortalBookLessons = () => {
+      const target = grades[bookId];
+      return (isHydratedBook(target) && Array.isArray(target.lessons))
+        ? [...target.lessons].sort((a, b) => Number(a.num) - Number(b.num))
+        : [];
+    };
+
+    const applyPortalLessonNums = (nums, preferredPrimaryNum = null) => {
+      const sorted = getActivePortalBookLessons();
+      if (sorted.length === 0) return;
+      const validMap = new Map(sorted.map((l) => [Number(l.num), l]));
+      const cleanNums = Array.from(new Set((nums || []).map(Number).filter((n) => validMap.has(n)))).sort((a, b) => a - b);
+      if (cleanNums.length === 0) {
+        state.portalLessonChosen = false;
+        state.portalLessonNums = [];
+        state.portalLessonId = null;
+        if (window.FarmStorage.setSelectedLessonNums) {
+          window.FarmStorage.setSelectedLessonNums(bookId, [], null);
+        }
+        renderGradeSelect();
+        return;
+      }
+      const primaryNum = (preferredPrimaryNum && cleanNums.includes(Number(preferredPrimaryNum)))
+        ? Number(preferredPrimaryNum)
+        : cleanNums[0];
+      const primaryLesson = validMap.get(primaryNum) || sorted[0];
+      state.portalLessonChosen = true;
+      state.portalLessonNums = cleanNums;
+      state.portalLessonId = primaryLesson.id;
+      state.currentLessonId = primaryLesson.id;
+      if (window.FarmStorage.setSelectedLessonNums) {
+        window.FarmStorage.setSelectedLessonNums(bookId, cleanNums, primaryLesson.id);
+      } else {
+        window.FarmStorage.setGradeLesson(bookId, primaryLesson.id);
+      }
+      renderGradeSelect();
+    };
+
+    const syncPortalBookLessons = (bookObj) => {
+      if (!bookObj || !Array.isArray(bookObj.lessons) || bookObj.lessons.length === 0) return;
+      const sortedLessons = [...bookObj.lessons].sort((a, b) => Number(a.num) - Number(b.num));
+      updatePortalFarmProgress(bookObj);
+      const numToLesson = new Map(sortedLessons.map((l) => [Number(l.num), l]));
+      const idToLesson = new Map(sortedLessons.map((l) => [l.id, l]));
+
+      let cleanNums = state.portalLessonChosen
+        ? (state.portalLessonNums || []).map(Number).filter((n) => numToLesson.has(n)).sort((a, b) => a - b)
+        : [];
+      if (state.portalLessonChosen && cleanNums.length === 0 && state.portalLessonId && idToLesson.has(state.portalLessonId)) {
+        cleanNums = [Number(idToLesson.get(state.portalLessonId).num)];
+      }
+      const hasChosenLesson = cleanNums.length > 0;
+      let activeLesson = null;
+      if (hasChosenLesson) {
+        const curById = state.portalLessonId ? idToLesson.get(state.portalLessonId) : null;
+        activeLesson = (curById && cleanNums.includes(Number(curById.num)))
+          ? curById
+          : numToLesson.get(cleanNums[0]);
+        state.portalLessonNums = cleanNums;
+        state.portalLessonId = activeLesson ? activeLesson.id : null;
+      } else {
+        state.portalLessonNums = [];
+        state.portalLessonId = null;
+      }
+
+      if (els.portalLessonSelect) {
+        els.portalLessonSelect.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '-- 請先選擇要練習的課次 --';
+        els.portalLessonSelect.appendChild(placeholder);
+        sortedLessons.forEach((l) => {
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = `第 ${l.num} 課〈${l.title}〉`;
+          els.portalLessonSelect.appendChild(opt);
+        });
+        els.portalLessonSelect.value = hasChosenLesson && activeLesson ? activeLesson.id : '';
+      }
+
+      if (els.portalRangeFrom && els.portalRangeTo) {
+        els.portalRangeFrom.innerHTML = '';
+        els.portalRangeTo.innerHTML = '';
+        if (!hasChosenLesson) {
+          const ph1 = document.createElement('option');
+          ph1.value = '';
+          ph1.textContent = '-- 請選擇 --';
+          els.portalRangeFrom.appendChild(ph1);
+          els.portalRangeTo.appendChild(ph1.cloneNode(true));
+        }
+        sortedLessons.forEach((l) => {
+          const o1 = document.createElement('option');
+          o1.value = String(l.num);
+          o1.textContent = `第 ${l.num} 課〈${l.title}〉`;
+          els.portalRangeFrom.appendChild(o1);
+          els.portalRangeTo.appendChild(o1.cloneNode(true));
+        });
+        els.portalRangeFrom.value = hasChosenLesson ? String(cleanNums[0]) : '';
+        els.portalRangeTo.value = hasChosenLesson ? String(cleanNums[cleanNums.length - 1]) : '';
+        els.portalRangeFrom.onchange = () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          let a = Number(els.portalRangeFrom.value);
+          if (!a) return;
+          let b = Number(els.portalRangeTo.value) || a;
+          if (a > b) b = a;
+          const list = sortedLessons.map((l) => Number(l.num)).filter((n) => n >= a && n <= b);
+          applyPortalLessonNums(list, a);
+        };
+        els.portalRangeTo.onchange = () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          let b = Number(els.portalRangeTo.value);
+          if (!b) return;
+          let a = Number(els.portalRangeFrom.value) || b;
+          if (b < a) a = b;
+          const list = sortedLessons.map((l) => Number(l.num)).filter((n) => n >= a && n <= b);
+          applyPortalLessonNums(list, a);
+        };
+      }
+
+      const allNums = sortedLessons.map((l) => Number(l.num));
+      const midCut = Math.ceil(allNums.length / 2);
+      const midNums = allNums.slice(0, midCut);
+      const finNums = allNums.slice(midCut);
+      const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+      if (els.portalLessonPresets) {
+        els.portalLessonPresets.querySelectorAll('.portal-preset-btn').forEach((btn) => {
+          const mode = btn.dataset.portalPreset;
+          let targetNums = allNums;
+          if (mode === 'midterm') {
+            targetNums = midNums;
+            btn.textContent = `📘 期中 (1～${midCut} 課)`;
+          } else if (mode === 'final') {
+            targetNums = finNums;
+            btn.textContent = finNums.length > 0 ? `📕 期末 (${finNums[0]}～${finNums[finNums.length - 1]} 課)` : '📕 期末';
+            btn.classList.toggle('hidden', finNums.length === 0);
+          } else {
+            btn.textContent = `✨ 全部 ${allNums.length} 課`;
+          }
+          btn.classList.toggle('active', hasChosenLesson && sameSet(cleanNums, targetNums));
+          btn.onclick = () => {
+            window.FarmSound.unlockVoice();
+            window.FarmSound.strokeOk();
+            applyPortalLessonNums(targetNums, targetNums[0]);
+          };
+        });
+      }
+
+      if (els.portalLessonChecks) {
+        const chosenSet = new Set(cleanNums);
+        els.portalLessonChecks.innerHTML = '';
+        sortedLessons.forEach((l) => {
+          const n = Number(l.num);
+          const lGate = window.FarmStorage.getLessonWritingGate
+            ? window.FarmStorage.getLessonWritingGate(l)
+            : { done: 0, total: (l.characters || []).length, unlocked: false };
+          const isChecked = chosenSet.has(n);
+          const chkBtn = document.createElement('button');
+          chkBtn.type = 'button';
+          chkBtn.className = `portal-lesson-check-btn ${isChecked ? 'checked' : ''} ${lGate.unlocked ? 'done' : ''}`.trim();
+          chkBtn.dataset.lessonNum = String(n);
+          chkBtn.setAttribute('aria-pressed', String(isChecked));
+          chkBtn.title = `第 ${n} 課〈${l.title}〉(${lGate.done}/${lGate.total} 字)`;
+          chkBtn.innerHTML = `<span>${isChecked ? '☑' : '☐'}</span><span>第 ${n} 課${lGate.unlocked ? ' ✓' : ''}</span>`;
+          chkBtn.addEventListener('click', () => {
+            window.FarmSound.unlockVoice();
+            window.FarmSound.strokeOk();
+            if (isChecked) {
+              if (cleanNums.length > 1) {
+                applyPortalLessonNums(cleanNums.filter((x) => x !== n));
+              }
+            } else {
+              applyPortalLessonNums([...cleanNums, n], n);
+            }
+          });
+          els.portalLessonChecks.appendChild(chkBtn);
+        });
+      }
+
+      const portalFarmStatus = document.getElementById('portal-farm-status');
+      if (!hasChosenLesson || !activeLesson) {
+        if (els.portalLessonProgressPill) {
+          els.portalLessonProgressPill.textContent = '👆 請先選擇課次';
+          els.portalLessonProgressPill.classList.remove('unlocked');
+        }
+        if (portalFarmStatus) {
+          portalFarmStatus.textContent = '📖 請先選課';
+          portalFarmStatus.className = 'portal-mode-badge locked';
+        }
+        if (els.btnLaunchAlchemy) {
+          els.btnLaunchAlchemy.classList.remove('hidden');
+          els.btnLaunchAlchemy.classList.remove('is-locked');
+        }
+        if (els.btnLaunchBattle) {
+          els.btnLaunchBattle.classList.remove('hidden');
+          els.btnLaunchBattle.classList.remove('is-locked');
+        }
+        if (els.portalAlchemyLock) {
+          els.portalAlchemyLock.textContent = '📖 請先選課';
+          els.portalAlchemyLock.className = 'portal-mode-badge locked';
+        }
+        if (els.portalBattleLock) {
+          els.portalBattleLock.textContent = '📖 請先選課';
+          els.portalBattleLock.className = 'portal-mode-badge locked';
+        }
+        if (els.portalLockedHint) els.portalLockedHint.classList.remove('hidden');
+        if (els.portalLockedHintText) {
+          els.portalLockedHintText.textContent = '👆 請先勾選課次範圍';
+        }
+        if (els.btnPortalParentBypass) els.btnPortalParentBypass.classList.add('hidden');
+        return;
+      }
+
+      if (portalFarmStatus) {
+        portalFarmStatus.textContent = '✅ 開始';
+        portalFarmStatus.className = 'portal-mode-badge unlocked';
+      }
+      if (els.btnPortalParentBypass) els.btnPortalParentBypass.classList.add('hidden');
+
+      const gate = window.FarmStorage.getLessonWritingGate
+        ? window.FarmStorage.getLessonWritingGate(activeLesson)
+        : { lessonNum: activeLesson.num, lessonTitle: activeLesson.title, unlocked: false, done: 0, remaining: (activeLesson.characters || []).length, total: (activeLesson.characters || []).length };
+      applyPortalLockUi(gate);
+      if (cleanNums.length > 1 && els.portalLessonProgressPill) {
+        els.portalLessonProgressPill.textContent = `已選：${formatLessonScopeLabel(cleanNums)}`;
+      }
+    };
+
+    const targetBook = grades[bookId];
+    if (isHydratedBook(targetBook)) {
+      syncPortalBookLessons(targetBook);
+    } else {
+      if (els.portalLessonSelect) {
+        els.portalLessonSelect.innerHTML = '<option value="">載入課次中…</option>';
+      }
+      if (window.CurriculumLoader && typeof window.CurriculumLoader.loadBook === 'function') {
+        const myToken = ++state.portalLockToken;
+        window.CurriculumLoader.loadBook(bookId).then((loadedBook) => {
+          if (myToken !== state.portalLockToken || !loadedBook || !Array.isArray(loadedBook.lessons)) return;
+          syncPortalBookLessons(loadedBook);
+        }).catch(() => {});
+      }
+    }
+  }
+
+  function renderLessonSelect(inAlchemy = isAlchemyActive()) {
+    if (!els.lessonSelect) return;
+    const list = getLessons();
+    if (!list.some((l) => l.id === state.currentLessonId)) {
+      state.currentLessonId = list[0].id;
+    }
+    els.lessonSelect.innerHTML = '';
+
+    const groups = [
+      { label: '📘 期中考範圍（第 1～6 課）', items: list.filter((l) => Number(l.num) <= 6) },
+      { label: '📕 期末考範圍（第 7～12 課）', items: list.filter((l) => Number(l.num) >= 7) }
+    ].filter((g) => g.items.length > 0);
+
+    groups.forEach((grp) => {
+      const container = groups.length > 1 ? document.createElement('optgroup') : els.lessonSelect;
+      if (groups.length > 1) container.label = grp.label;
+      grp.items.forEach((lesson) => {
+        const opt = document.createElement('option');
+        opt.value = lesson.id;
+        if (inAlchemy && window.AlchemyGame && typeof window.AlchemyGame.getLessonSummary === 'function') {
+          const sum = window.AlchemyGame.getLessonSummary(lesson.num);
+          opt.textContent = `第 ${lesson.num} 課〈${lesson.title}〉・🐾 ${sum.done}/${sum.total} 題`;
+        } else {
+          const save = window.FarmStorage.getLessonState(lesson.id);
+          opt.textContent = `第 ${lesson.num} 課〈${lesson.title}〉・${lesson.worldIcon} (${save.masteredChars.length}/${lesson.characters.length})`;
+        }
+        container.appendChild(opt);
+      });
+      if (groups.length > 1) els.lessonSelect.appendChild(container);
+    });
+    els.lessonSelect.value = state.currentLessonId;
+  }
+
+  function renderTopLessonPopover(inAlchemy = isAlchemyActive()) {
+    if (!els.topLessonPopover) return;
+    const list = getLessons();
+    els.topLessonPopover.innerHTML = `<div class="top-pop-header">${inAlchemy ? '🐾 選擇魔法寵物養成課次' : '🏡 選擇動物樂園課次'}</div>`;
+    list.forEach((lesson, idx) => {
+      if (idx === 0 && list.length > 6) {
+        const d1 = document.createElement('div');
+        d1.className = 'top-pop-term-divider';
+        d1.textContent = '📘 期中考範圍（第 1～6 課）';
+        els.topLessonPopover.appendChild(d1);
+      } else if (Number(lesson.num) === 7 && idx > 0) {
+        const d2 = document.createElement('div');
+        d2.className = 'top-pop-term-divider';
+        d2.textContent = '📕 期末考範圍（第 7～12 課）';
+        els.topLessonPopover.appendChild(d2);
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `top-pop-item ${lesson.id === state.currentLessonId ? 'active' : ''}`.trim();
+      btn.setAttribute('role', 'menuitem');
+      let progTxt = '';
+      if (inAlchemy && window.AlchemyGame && typeof window.AlchemyGame.getLessonSummary === 'function') {
+        const sum = window.AlchemyGame.getLessonSummary(lesson.num);
+        progTxt = `${sum.done}/${sum.total} 題`;
+      } else {
+        const save = window.FarmStorage.getLessonState(lesson.id);
+        progTxt = `${save.masteredChars.length}/${lesson.characters.length} 字`;
+      }
+      btn.innerHTML = `
+        <span>第 ${lesson.num} 課・${lesson.title}</span>
+        <span class="top-pop-prog">${progTxt}</span>
+      `;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeTopLessonPopover();
+        applyLessonSelection(lesson.id);
+      });
+      els.topLessonPopover.appendChild(btn);
+    });
+  }
+
+  function renderHeaderAndBg(inAlchemy = isAlchemyActive()) {
+    const grade = getGrade();
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const inBattle = Boolean(els.screens.battle && els.screens.battle.classList.contains('active'));
+    if (els.brandIcon) {
+      els.brandIcon.textContent = inBattle ? '⚔️' : (inAlchemy ? '🐾' : lesson.worldIcon);
+    }
+    if (els.brandTitle) {
+      els.brandTitle.textContent = '魔法寵物養成動物保衛戰';
+    }
+    if (els.brandPrefix) els.brandPrefix.textContent = grade.publisher;
+    if (els.statAnimalCount) els.statAnimalCount.textContent = String(save.adopted.length);
+    if (els.statCharCount) els.statCharCount.textContent = `${save.masteredChars.length} / ${lesson.characters.length}`;
+    if (els.farmBgImg) {
+      const targetSrc = `./images/${lesson.bgImage}?v=14`;
+      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(lesson.bgImage)) {
+        els.farmBgImg.src = targetSrc;
+      }
+      els.farmBgImg.alt = `${lesson.worldName}背景`;
+    }
+    syncAdventureStepper();
+  }
+
+  function renderAnimalDock() {
+    const lesson = getLesson();
+    const isZy = isLessonZhuyin(lesson);
+    const batch = getAdoptBatchInfo(lesson);
+
+    if (els.animalDockHeading) {
+      els.animalDockHeading.textContent = isZy
+        ? '🐾 領養動物區（寫注音領養）'
+        : '🐾 領養動物區（聽考生字區）';
+    }
+
+    els.animalDockList.innerHTML = '';
+    lesson.animals.forEach((animal) => {
+      const reqFeedId = animal.favFoodId || (lesson.feeds && lesson.feeds[0] && lesson.feeds[0].id);
+      const reqFeed = (lesson.feeds || []).find((f) => f.id === reqFeedId) || (lesson.feeds && lesson.feeds[0]) || null;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dock-animal-btn ready-adopt';
+      const statusBadgeHtml = isZy
+        ? ''
+        : '<span class="dock-feed-req ready">🎧 聽考領養</span>';
+      btn.innerHTML = `
+        <div class="dock-svg-wrap">${renderAnimalSVG(animal.id, 'standing')}</div>
+        <span class="dock-name">${animal.name}</span>
+        ${statusBadgeHtml}
+      `;
+      btn.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        if (isZy) {
+          state.writeMode = 'adopt';
+          state.writingFeed = null;
+          state.selectedAnimal = animal;
+          state.selectedChar = pickNextCharacter(lesson);
+          startDemoThenWrite();
+          return;
+        }
+        startAdoptDictation(animal, reqFeed, batch.pending);
+      });
+      els.animalDockList.appendChild(btn);
+    });
+  }
+
+  function startWriteForFeed(feed) {
+    const lesson = getLesson();
+    if (!feed) return;
+    if (isLessonZhuyin(lesson)) {
+      openDirectBuyFeed(feed);
+      return;
+    }
+    state.writeMode = 'feed';
+    state.writingFeed = feed;
+    state.selectedAnimal = null;
+    state.adoptDictationQueue = [];
+    state.adoptDictationIdx = 0;
+    state.selectedChar = pickNextFeedChar(lesson);
+    startDemoThenWrite();
+  }
+
+  function startAdoptDictation(animal, feed, pendingChars = []) {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const targetLen = Math.min(1, Math.max(0, (lesson.characters || []).length));
+    const queue = [];
+    const seen = new Set();
+    const pushUnique = (cObj) => {
+      if (!cObj || !cObj.char || seen.has(cObj.char) || queue.length >= targetLen) return;
+      seen.add(cObj.char);
+      queue.push(cObj);
+    };
+
+    const validPending = (Array.isArray(pendingChars) ? pendingChars : [])
+      .map((ch) => lesson.characters.find((c) => c.char === ch))
+      .filter(Boolean);
+    const unmasteredPending = validPending.find((c) => !save.masteredChars.includes(c.char));
+    if (unmasteredPending) {
+      pushUnique(unmasteredPending);
+    } else if (validPending.length > 0) {
+      pushUnique(validPending[0]);
+    }
+    if (queue.length < targetLen) {
+      let pool = lesson.characters.filter((c) => !save.masteredChars.includes(c.char) && !seen.has(c.char));
+      if (pool.length > 1 && state.lastTestedChar) {
+        pool = pool.filter((c) => c.char !== state.lastTestedChar);
+      }
+      if (pool.length > 0) {
+        pushUnique(pool[Math.floor(Math.random() * pool.length)]);
+      }
+    }
+    if (queue.length < targetLen) {
+      let pool = lesson.characters.filter((c) => !seen.has(c.char));
+      if (pool.length > 1 && state.lastTestedChar) {
+        pool = pool.filter((c) => c.char !== state.lastTestedChar);
+      }
+      if (pool.length > 0) {
+        pushUnique(pool[Math.floor(Math.random() * pool.length)]);
+      }
+    }
+    if (queue.length === 0) return;
+
+    state.lastTestedChar = queue[0].char;
+    state.writeMode = 'adopt-dictation';
+    state.writingFeed = feed || (lesson.feeds && lesson.feeds[0]) || null;
+    state.selectedAnimal = animal;
+    state.adoptDictationQueue = queue;
+    state.adoptDictationIdx = 0;
+    state.selectedChar = queue[0];
+    startDemoThenWrite();
+  }
+
+  function renderFeedDock() {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const isZy = isLessonZhuyin(lesson);
+    const batch = getAdoptBatchInfo(lesson);
+    els.feedDockList.innerHTML = '';
+
+    if (els.feedBatchProgress) {
+      els.feedBatchProgress.classList.toggle('hidden', isZy);
+      els.feedBatchProgress.classList.toggle('ready', batch.pending.length > 0);
+      els.feedBatchProgress.textContent = batch.pending.length > 0
+        ? `已練 ${batch.pending.length} 字`
+        : '寫 1 字＝1 份飼料';
+    }
+    if (els.feedBatchChars) {
+      if (!isZy && batch.pending.length > 0) {
+        els.feedBatchChars.classList.remove('hidden');
+        els.feedBatchChars.innerHTML = '<span class="batch-chars-label">剛練過：</span>' +
+          batch.pending.map((ch) => `<span class="feed-batch-chip">${ch}</span>`).join('');
+      } else {
+        els.feedBatchChars.classList.add('hidden');
+        els.feedBatchChars.innerHTML = '';
+      }
+    }
+
+    if (state.selectedFeedId && (!save.inventory[state.selectedFeedId] || save.inventory[state.selectedFeedId] <= 0)) {
+      state.selectedFeedId = null;
+    }
+
+    if (state.selectedFeedId) {
+      const f = lesson.feeds.find((x) => x.id === state.selectedFeedId);
+      if (save.adopted.length > 0) {
+        els.feedTrayHint.textContent = f
+          ? `已拿 ${f.emoji} ${f.name}，點上方動物餵食`
+          : '點上方動物餵食';
+      } else {
+        els.feedTrayHint.textContent = f
+          ? `已拿 ${f.emoji} ${f.name}，先到下方領養動物`
+          : '先到下方領養動物';
+      }
+    } else if (isZy) {
+      els.feedTrayHint.textContent = '點飼料答題取得，有庫存點一下餵動物';
+    } else {
+      els.feedTrayHint.textContent = '先寫筆順拿飼料，點飼料再點動物餵食';
+    }
+
+    lesson.feeds.forEach((feed) => {
+      const count = save.inventory[feed.id] || 0;
+      const isSelected = state.selectedFeedId === feed.id;
+
+      const card = document.createElement('div');
+      card.className = `feed-dock-item ${count > 0 ? 'has-stock' : ''} ${isSelected ? 'active' : ''}`.trim();
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.title = count > 0
+        ? `${feed.name}（${count} 份）：點卡片餵動物`
+        : `${feed.name}：寫 1 字得 1 份`;
+      card.innerHTML = `
+        <span class="feed-dock-emoji">${feed.emoji}</span>
+        <span class="feed-dock-name">${feed.name}</span>
+        <div class="feed-dock-footer">
+          <span class="feed-count-badge ${count > 0 ? 'has-stock' : ''}">×${count}</span>
+          <button type="button" class="feed-buy-mini-btn">${isZy ? '+買' : '+寫筆順'}</button>
+        </div>
+      `;
+
+      const buyBtn = card.querySelector('.feed-buy-mini-btn');
+      buyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        if (isZy) {
+          openDirectBuyFeed(feed);
+        } else {
+          startWriteForFeed(feed);
+        }
+      });
+
+      const handleCardActivate = () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        if (count > 0) {
+          const nextId = state.selectedFeedId === feed.id ? null : feed.id;
+          clearCareSelections();
+          state.selectedFeedId = nextId;
+          renderFarm();
+        } else {
+          if (isZy) openDirectBuyFeed(feed);
+          else startWriteForFeed(feed);
+        }
+      };
+
+      card.addEventListener('click', handleCardActivate);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleCardActivate();
+        }
+      });
+
+      els.feedDockList.appendChild(card);
+    });
+  }
+
+  function renderCareGacha(save) {
+    const spins = Math.max(0, Number(save && save.gachaSpins) || 0);
+    if (els.gachaCoinBadge) {
+      els.gachaCoinBadge.classList.toggle('hidden', spins === 0);
+      els.gachaCoinBadge.textContent = spins > 0 ? `已轉 ${spins} 次` : '';
+      els.gachaCoinBadge.classList.add('has-coins');
+    }
+    if (els.btnCareGachaSpin) {
+      els.btnCareGachaSpin.textContent = '🎰 轉動扭蛋機';
+      els.btnCareGachaSpin.classList.remove('no-coins');
+    }
+  }
+
+  function clearCareSelections() {
+    state.selectedFeedId = null;
+    state.selectedBalloonFeedId = null;
+    state.selectedDecorId = null;
+    state.decorUnequipMode = false;
+  }
+
+  function getBalloonCatalog() {
+    return (window.FarmStorage && Array.isArray(window.FarmStorage.BALLOON_CATALOG))
+      ? window.FarmStorage.BALLOON_CATALOG
+      : [];
+  }
+
+  function launchBalloonModeFromCare(rewardMode = 'any') {
+    window.FarmSound.unlockVoice();
+    clearVoiceGuide();
+    window.FarmSound.strokeOk();
+    if (window.BlindGames) {
+      showScreen('blind');
+      window.BlindGames.open('balloon', {
+        gradeId: state.currentGradeId,
+        lesson: getLesson(),
+        balloonRewardMode: rewardMode,
+        onReturnFarm: (targetView = 'care') => {
+          setFarmSubView(targetView === 'games' ? 'games' : 'care');
+          renderFarm();
+          showScreen('farm');
+        }
+      });
+    }
+  }
+
+  function renderBalloonFeedDock() {
+    if (!els.balloonFeedList) return;
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const catalog = getBalloonCatalog();
+    const foodItems = catalog.filter((item) => item.kind === 'food');
+    const feedsMap = save.balloonFeeds || {};
+
+    if (state.selectedBalloonFeedId && (!feedsMap[state.selectedBalloonFeedId] || feedsMap[state.selectedBalloonFeedId] <= 0)) {
+      state.selectedBalloonFeedId = null;
+    }
+
+    const ownedFoods = foodItems.filter((item) => (Number(feedsMap[item.id]) || 0) > 0);
+    if (els.balloonFeedHint) {
+      els.balloonFeedHint.classList.toggle('hidden', ownedFoods.length === 0);
+      if (state.selectedBalloonFeedId) {
+        const picked = foodItems.find((x) => x.id === state.selectedBalloonFeedId);
+        els.balloonFeedHint.textContent = picked
+          ? `已拿 ${picked.emoji} ${picked.name}，點動物餵食`
+          : '點動物餵食';
+      } else if (ownedFoods.length > 0) {
+        els.balloonFeedHint.textContent = '點點心再點動物餵食';
+      } else {
+        els.balloonFeedHint.textContent = '';
+      }
+    }
+
+    els.balloonFeedList.innerHTML = '';
+    if (ownedFoods.length === 0) {
+      const emptyNote = document.createElement('div');
+      emptyNote.className = 'gacha-tray-empty';
+      emptyNote.textContent = '尚無點心';
+      els.balloonFeedList.appendChild(emptyNote);
+      return;
+    }
+
+    ownedFoods.forEach((item) => {
+      const count = Number(feedsMap[item.id]) || 0;
+      const isSelected = state.selectedBalloonFeedId === item.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `balloon-item-btn ${isSelected ? 'active' : ''}`.trim();
+      btn.innerHTML = `
+        <span class="balloon-item-emoji">${item.emoji}</span>
+        <span class="balloon-item-name">${item.name}</span>
+        <span class="balloon-item-meta">×${count}・❤️+2</span>
+      `;
+      btn.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        const nextId = state.selectedBalloonFeedId === item.id ? null : item.id;
+        clearCareSelections();
+        state.selectedBalloonFeedId = nextId;
+        renderFarm();
+      });
+      els.balloonFeedList.appendChild(btn);
+    });
+  }
+
+  function renderBalloonDecorDock() {
+    if (!els.balloonDecorList) return;
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const catalog = getBalloonCatalog();
+    const decorItems = catalog.filter((item) => item.kind === 'decor');
+    const decorsMap = save.balloonDecors || {};
+    const adopted = save.adopted || [];
+
+    const wornEntries = adopted.filter((a) => Boolean(a.equippedDecorId));
+    const wornCountById = {};
+    wornEntries.forEach((a) => {
+      wornCountById[a.equippedDecorId] = (wornCountById[a.equippedDecorId] || 0) + 1;
+    });
+
+    if (state.selectedDecorId) {
+      const total = Number(decorsMap[state.selectedDecorId]) || 0;
+      const avail = total - (wornCountById[state.selectedDecorId] || 0);
+      if (avail <= 0) state.selectedDecorId = null;
+    }
+    if (state.decorUnequipMode && wornEntries.length === 0) {
+      state.decorUnequipMode = false;
+    }
+
+    const ownedDecors = decorItems.filter((item) => (Number(decorsMap[item.id]) || 0) > 0);
+    if (els.btnDecorUnequipMode) {
+      els.btnDecorUnequipMode.classList.toggle('hidden', wornEntries.length === 0);
+      els.btnDecorUnequipMode.classList.toggle('active', state.decorUnequipMode);
+      els.btnDecorUnequipMode.textContent = state.decorUnequipMode ? '✅ 完成取下' : '✋ 取下裝飾';
+    }
+
+    if (els.balloonDecorHint) {
+      els.balloonDecorHint.classList.toggle('hidden', ownedDecors.length === 0 && !state.decorUnequipMode);
+      if (state.decorUnequipMode) {
+        els.balloonDecorHint.textContent = '點戴裝飾的動物取下';
+      } else if (state.selectedDecorId) {
+        const picked = decorItems.find((x) => x.id === state.selectedDecorId);
+        els.balloonDecorHint.textContent = picked
+          ? `已選 ${picked.emoji} ${picked.name}，點動物戴上`
+          : '點動物戴上裝飾';
+      } else if (ownedDecors.length > 0) {
+        els.balloonDecorHint.textContent = '點裝飾再點動物戴上';
+      } else {
+        els.balloonDecorHint.textContent = '';
+      }
+    }
+
+    els.balloonDecorList.innerHTML = '';
+    if (ownedDecors.length === 0) {
+      const emptyNote = document.createElement('div');
+      emptyNote.className = 'gacha-tray-empty';
+      emptyNote.textContent = '尚無裝飾';
+      els.balloonDecorList.appendChild(emptyNote);
+    } else {
+      ownedDecors.forEach((item) => {
+        const total = Number(decorsMap[item.id]) || 0;
+        const avail = Math.max(0, total - (wornCountById[item.id] || 0));
+        const isSelected = state.selectedDecorId === item.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `balloon-item-btn decor ${isSelected ? 'active' : ''} ${avail === 0 ? 'all-worn' : ''}`.trim();
+        btn.disabled = avail === 0;
+        btn.innerHTML = `
+          <span class="balloon-item-emoji">${item.emoji}</span>
+          <span class="balloon-item-name">${item.name}</span>
+          <span class="balloon-item-meta">${avail > 0 ? `可用 ${avail}/${total}` : `全部配戴中 (${total})`}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (avail <= 0) return;
+          window.FarmSound.unlockVoice();
+          clearVoiceGuide();
+          window.FarmSound.strokeOk();
+          const nextId = state.selectedDecorId === item.id ? null : item.id;
+          clearCareSelections();
+          state.selectedDecorId = nextId;
+          renderFarm();
+        });
+        els.balloonDecorList.appendChild(btn);
+      });
+    }
+
+    if (els.balloonDecorWornList) {
+      els.balloonDecorWornList.innerHTML = '';
+      if (wornEntries.length > 0) {
+        wornEntries.forEach((entry) => {
+          const am = lesson.animals.find((a) => a.id === entry.animalId);
+          const chip = document.createElement('div');
+          chip.className = 'decor-worn-chip';
+          chip.innerHTML = `
+            <span class="decor-worn-label">${am ? am.emoji : '🐾'} ${am ? am.name : '動物'} 戴著 ${entry.equippedDecorEmoji} ${entry.equippedDecorName}</span>
+            <button type="button" class="decor-unequip-btn">取下</button>
+          `;
+          const unequipBtn = chip.querySelector('.decor-unequip-btn');
+          unequipBtn.addEventListener('click', () => {
+            window.FarmSound.unlockVoice();
+            clearVoiceGuide();
+            const res = window.FarmStorage.unequipAnimalDecor(lesson.id, entry.uid);
+            if (!res || !res.ok) return;
+            window.FarmSound.strokeOk();
+            if (res.removed && res.removed.id) {
+              clearCareSelections();
+              state.selectedDecorId = res.removed.id;
+            }
+            renderFarm();
+            showSpriteBubble(entry.uid, `已取下 ${res.removed ? res.removed.emoji : '🎀'}！點別隻動物就能幫牠戴上囉！`);
+          });
+          els.balloonDecorWornList.appendChild(chip);
+        });
+      }
+    }
+  }
+
+  function updateFarmBanner() {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    if (state.selectedFeedId) {
+      const feed = lesson.feeds.find((f) => f.id === state.selectedFeedId);
+      if (save.adopted.length > 0) {
+        els.farmBanner.innerHTML = `🍽️ 拿著 <strong>${feed.emoji} ${feed.name}</strong>：點動物餵食`;
+      } else {
+        els.farmBanner.innerHTML = `🍽️ 拿著 <strong>${feed.emoji} ${feed.name}</strong>：先領養動物就能餵食`;
+      }
+    } else if (state.selectedBalloonFeedId) {
+      const treat = getBalloonCatalog().find((x) => x.id === state.selectedBalloonFeedId);
+      els.farmBanner.innerHTML = treat
+        ? `🍰 拿著 <strong>${treat.emoji} ${treat.name}</strong>：點動物餵食（❤️+2）`
+        : '🍰 點動物餵食';
+    } else if (state.selectedDecorId) {
+      const decor = getBalloonCatalog().find((x) => x.id === state.selectedDecorId);
+      els.farmBanner.innerHTML = decor
+        ? `🎀 <strong>${decor.emoji} ${decor.name}</strong>：點動物戴上`
+        : '🎀 點動物戴上裝飾';
+    } else if (state.decorUnequipMode) {
+      els.farmBanner.innerHTML = '✋ 點戴裝飾的動物即可取下';
+    } else {
+      els.farmBanner.innerHTML = `${lesson.worldIcon} <strong>${lesson.worldName}（第${lesson.num}課）</strong>`;
+    }
+  }
+
+  function renderFarmZones() {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    els.farmScenicLayer.innerHTML = '';
+
+    lesson.animals.forEach((animal) => {
+      const favFeed = lesson.feeds.find((f) => f.id === animal.favFoodId);
+      const residents = save.adopted.filter((entry) => entry.animalId === animal.id);
+      const slots = (lesson.zoneSlots && lesson.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
+
+      residents.forEach((entry, idx) => {
+        const pose = entry.pose || POSES[idx % POSES.length];
+        const baseSlot = slots[idx % slots.length];
+        const cycle = Math.floor(idx / slots.length);
+        const posX = Math.min(93, Math.max(7, baseSlot.x + (cycle % 2 === 0 ? cycle * 2.5 : -cycle * 2.5)));
+        const posY = Math.min(93, Math.max(40, baseSlot.y + cycle * 2));
+
+        const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
+        const giftBadgeHtml = entry.equippedDecorEmoji
+          ? (entry.equippedDecorId === 'crown'
+            ? `<span class="sprite-crown" title="戴著：${entry.equippedDecorName || '閃耀王冠'}">${entry.equippedDecorEmoji}</span>`
+            : `<span class="sprite-gift-badge" title="戴著：${entry.equippedDecorName || '動物裝飾'}">${entry.equippedDecorEmoji}</span>`)
+          : '';
+
+        const sprite = document.createElement('button');
+        sprite.type = 'button';
+        sprite.className = `scenic-animal-sprite ${talentLv >= 3 ? 'talent-king' : ''}`.trim();
+        sprite.style.left = `${posX}%`;
+        sprite.style.top = `${posY}%`;
+        sprite.dataset.uid = entry.uid;
+        sprite.title = animal.name;
+        // No zone text, no pose status text, and no Chinese characters!
+        sprite.innerHTML = `
+          ${giftBadgeHtml}
+          <div class="sprite-body">${renderAnimalSVG(animal.id, pose)}</div>
+          <span class="sprite-tag">❤️${entry.hearts || 1}${talentLv > 0 ? ` ★${talentLv}` : ''}</span>
+        `;
+
+        sprite.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          if (state.selectedFeedId) {
+            const usedFeed = lesson.feeds.find((f) => f.id === state.selectedFeedId);
+            const isFav = state.selectedFeedId === animal.favFoodId;
+            const bonus = isFav ? 2 : 1;
+            const res = window.FarmStorage.feedAnimal(lesson.id, entry.uid, state.selectedFeedId, bonus);
+            if (!res) return;
+
+            if (isFav) {
+              window.FarmSound.success();
+            } else {
+              window.FarmSound.ding();
+            }
+            window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
+
+            const bubbleMsg = isFav
+              ? `${animal.happyText} ❤️+2`
+              : `謝謝你！好好吃！ ❤️+1`;
+            renderFarm();
+            triggerEatingAnimation(entry.uid, usedFeed ? usedFeed.emoji : '🍎', bubbleMsg);
+          } else if (state.selectedBalloonFeedId) {
+            const treatId = state.selectedBalloonFeedId;
+            const res = window.FarmStorage.feedBalloonTreat(lesson.id, entry.uid, treatId, 2);
+            if (!res) return;
+            window.FarmSound.success();
+            window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
+            const emoji = res.item ? res.item.emoji : '🍰';
+            const name = res.item ? res.item.name : '美味點心';
+            renderFarm();
+            triggerEatingAnimation(entry.uid, emoji, `${emoji} ${name} 超好吃！ ❤️+2`);
+          } else if (state.selectedDecorId) {
+            const decorId = state.selectedDecorId;
+            const res = window.FarmStorage.equipAnimalDecor(lesson.id, entry.uid, decorId);
+            if (!res || !res.ok) return;
+            window.FarmSound.ding();
+            renderFarm();
+            showSpriteBubble(entry.uid, `✨ 戴上 ${res.item.emoji} ${res.item.name} 囉！`);
+          } else if (state.decorUnequipMode) {
+            if (entry.equippedDecorId) {
+              const res = window.FarmStorage.unequipAnimalDecor(lesson.id, entry.uid);
+              if (!res || !res.ok) return;
+              window.FarmSound.strokeOk();
+              renderFarm();
+              showSpriteBubble(entry.uid, `已取下 ${res.removed.emoji}，可以戴給別隻動物囉！`);
+            } else {
+              window.FarmSound.strokeOk();
+              showSpriteBubble(entry.uid, '我身上現在沒有戴裝飾喔！');
+            }
+          } else {
+            if (talentLv > 0) {
+              window.FarmSound.ding();
+              sprite.classList.remove('talent-spin-anim');
+              void sprite.offsetWidth;
+              sprite.classList.add('talent-spin-anim');
+            } else {
+              window.FarmSound.strokeOk();
+            }
+            const talentLine = talentLv >= 3
+              ? '👑 王者閃耀登場！'
+              : (talentLv === 2 ? '🕶️ 墨鏡絕技！' : (talentLv === 1 ? '🎀 可愛蝴蝶結！' : ''));
+            const decorLine = entry.equippedDecorEmoji
+              ? `戴著 ${entry.equippedDecorEmoji}${entry.equippedDecorName}好開心！ `
+              : '';
+            const hintMsg = favFeed
+              ? `${talentLine ? `${talentLine} ` : ''}${decorLine}我想吃 ${favFeed.emoji} ${favFeed.name}！`
+              : `${decorLine}點下方飼料再點我喔！`;
+            showSpriteBubble(entry.uid, hintMsg);
+          }
+        });
+
+        els.farmScenicLayer.appendChild(sprite);
+      });
+    });
+  }
+
+  function renderBlindDockStats(lesson, save) {
+    const tEl = document.getElementById('farm-blind-talent-stat');
+    const gEl = document.getElementById('farm-blind-gacha-stat');
+    const bEl = document.getElementById('farm-blind-balloon-stat');
+    if (tEl) {
+      const kings = (save.adopted || []).filter((a) => (a.talentLevel || 0) >= 3).length;
+      const trained = (save.adopted || []).filter((a) => (a.talentLevel || 0) >= 1).length;
+      tEl.textContent = kings > 0 ? `👑 ${kings} 隻王者` : `✨ ${trained} 隻已變身`;
+    }
+    if (gEl) {
+      const bg = window.FarmStorage.getBlindGradeState(state.currentGradeId);
+      const owned = Object.values(bg.gachaPrizes || {}).filter((n) => n > 0).length;
+      const total = window.BlindGames && window.BlindGames.GACHA_PRIZES ? window.BlindGames.GACHA_PRIZES.length : 8;
+      gEl.textContent = `🎰 ${owned}/${total} 扭蛋`;
+    }
+    if (bEl) {
+      const bs = save.blindStats || { bestCombo: 0, deliveredGifts: [] };
+      const giftCnt = Array.isArray(bs.deliveredGifts) ? bs.deliveredGifts.length : 0;
+      bEl.textContent = giftCnt > 0
+        ? `🎁 ${giftCnt} 份・最高 ${bs.bestCombo || 0} 連勝`
+        : `🔥 最高 ${bs.bestCombo || 0} 連勝`;
+    }
+  }
+
+  function triggerScenicBalloonFlyover(meta) {
+    const scene = document.getElementById('farm-scene');
+    if (!scene) return;
+    const old = scene.querySelector('.farm-balloon-flyover');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'farm-balloon-flyover';
+    const giftEmoji = meta && typeof meta === 'object' && meta.emoji ? meta.emoji : '✨';
+    el.textContent = `🎈📦${giftEmoji}`;
+    scene.appendChild(el);
+    setTimeout(() => {
+      if (el.parentNode) el.remove();
+    }, 4400);
+  }
+
+  function renderFarmHub(lesson, save) {
+    const adoptedList = save.adopted || [];
+    const masteredList = save.masteredChars || [];
+    const totalChars = (lesson.characters || []).length;
+    const totalFeeds = Object.values(save.inventory || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+    const kings = adoptedList.filter((a) => (a.talentLevel || 0) >= 3).length;
+    const trained = adoptedList.filter((a) => (a.talentLevel || 0) >= 1).length;
+    const bg = window.FarmStorage.getBlindGradeState(state.currentGradeId);
+    const gachaPrizes = bg.gachaPrizes || {};
+    const gachaOwned = Object.values(gachaPrizes).filter((n) => n > 0).length;
+    const gachaTotal = window.BlindGames && window.BlindGames.GACHA_PRIZES ? window.BlindGames.GACHA_PRIZES.length : 8;
+    const bestCombo = (save.blindStats && save.blindStats.bestCombo) || 0;
+
+    if (els.hubWorldIcon) els.hubWorldIcon.textContent = lesson.worldIcon || '🏡';
+    if (els.hubLessonHeading) {
+      els.hubLessonHeading.textContent = `第 ${lesson.num} 課〈${lesson.title}〉・${lesson.worldName}`;
+    }
+    if (els.hubStatAdopted) els.hubStatAdopted.textContent = `🐾 已領養 ${adoptedList.length} 隻`;
+    if (els.hubStatMastered) els.hubStatMastered.textContent = `⭐ 熟練 ${masteredList.length} / ${totalChars} 字`;
+    if (els.hubStatGacha) els.hubStatGacha.textContent = `🎁 扭蛋 ${gachaOwned} / ${gachaTotal}`;
+
+    if (els.hubCareAdopted) els.hubCareAdopted.textContent = `🐾 ${adoptedList.length} 隻住戶`;
+    if (els.hubCareMastered) els.hubCareMastered.textContent = `✍️ ${masteredList.length} / ${totalChars} 筆順`;
+    if (els.hubCareFeeds) els.hubCareFeeds.textContent = `🥕 ${totalFeeds} 份飼料`;
+
+    if (els.hubCareAnimalsPreview) {
+      els.hubCareAnimalsPreview.innerHTML = '';
+      (lesson.animals || []).slice(0, 3).forEach((animal) => {
+        const badge = document.createElement('div');
+        badge.className = 'hub-preview-avatar';
+        badge.title = animal.name;
+        badge.innerHTML = renderAnimalSVG(animal.id, 'standing');
+        els.hubCareAnimalsPreview.appendChild(badge);
+      });
+    }
+
+    if (els.hubBlindKings) {
+      els.hubBlindKings.textContent = kings > 0 ? `👑 ${kings} 隻王者` : `✨ ${trained} 隻已變身`;
+    }
+    if (els.hubBlindGacha) els.hubBlindGacha.textContent = `🎰 ${gachaOwned} / ${gachaTotal} 扭蛋`;
+    if (els.hubBlindCombo) els.hubBlindCombo.textContent = `🔥 最高 ${bestCombo} 連勝`;
+  }
+
+  function renderGamesTrophyShelf() {
+    if (!els.gamesGachaShelf || !window.BlindGames || !window.BlindGames.GACHA_PRIZES) return;
+    const bg = window.FarmStorage.getBlindGradeState(state.currentGradeId);
+    const prizesMap = bg.gachaPrizes || {};
+    const allPrizes = window.BlindGames.GACHA_PRIZES;
+    let ownedCount = 0;
+    els.gamesGachaShelf.innerHTML = '';
+    allPrizes.forEach((p) => {
+      const cnt = Number(prizesMap[p.id]) || 0;
+      if (cnt > 0) ownedCount += 1;
+      const slot = document.createElement('div');
+      slot.className = `games-gacha-slot ${cnt > 0 ? 'owned' : ''}`.trim();
+      slot.innerHTML = `
+        <span class="games-gacha-slot-emoji">${p.emoji}</span>
+        <span class="games-gacha-slot-name">${p.name}</span>
+        <span>${cnt > 0 ? `×${cnt}` : '🔒'}</span>
+      `;
+      els.gamesGachaShelf.appendChild(slot);
+    });
+    if (els.gamesGachaCount) {
+      els.gamesGachaCount.textContent = `已收集 ${ownedCount} / ${allPrizes.length} 款`;
+    }
+  }
+
+  function renderFarm() {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const isZy = isLessonZhuyin(lesson);
+    const batch = getAdoptBatchInfo(lesson);
+    renderLessonSelect();
+    renderHeaderAndBg();
+    renderFarmZones();
+    renderAnimalDock();
+    renderFeedDock();
+    renderCareGacha(save);
+    renderBalloonFeedDock();
+    renderBalloonDecorDock();
+    updateFarmBanner();
+
+    renderFarmHub(lesson, save);
+    renderBlindDockStats(lesson, save);
+    renderGamesTrophyShelf();
+    if (window.__PENDING_BALLOON_FLYOVER && state.farmSubView === 'care') {
+      const flyData = window.__PENDING_BALLOON_FLYOVER;
+      window.__PENDING_BALLOON_FLYOVER = false;
+      triggerScenicBalloonFlyover(flyData);
+    }
+    if (els.feedDockCard) els.feedDockCard.classList.remove('guide-highlight');
+    if (els.feedGuideArrow) els.feedGuideArrow.classList.add('hidden');
+    if (els.animalDockCard) els.animalDockCard.classList.remove('guide-highlight');
+    if (els.animalGuideArrow) els.animalGuideArrow.classList.add('hidden');
+  }
+
+  function triggerEatingAnimation(uid, foodEmoji, bubbleText) {
+    const target = els.farmScenicLayer.querySelector(`[data-uid="${uid}"]`);
+    if (!target) return;
+
+    target.classList.remove('eating-happy');
+    void target.offsetWidth;
+    target.classList.add('eating-happy');
+
+    const foodEl = document.createElement('div');
+    foodEl.className = 'eating-food-pop';
+    foodEl.textContent = foodEmoji;
+    target.appendChild(foodEl);
+
+    ['❤️', '✨', '💕'].forEach((sym, i) => {
+      const heart = document.createElement('div');
+      heart.className = 'floating-heart';
+      heart.textContent = sym;
+      heart.style.left = `${18 + i * 24}%`;
+      heart.style.animationDelay = `${i * 0.14}s`;
+      target.appendChild(heart);
+      setTimeout(() => {
+        if (heart.parentNode) heart.remove();
+      }, 1500);
+    });
+
+    setTimeout(() => {
+      if (foodEl.parentNode) foodEl.remove();
+    }, 900);
+
+    showSpriteBubble(uid, bubbleText);
+  }
+
+  function showSpriteBubble(uid, text) {
+    const target = els.farmScenicLayer.querySelector(`[data-uid="${uid}"]`);
+    if (!target) return;
+    const old = target.querySelector('.sprite-bubble');
+    if (old) old.remove();
+
+    const bubble = document.createElement('div');
+    bubble.className = 'sprite-bubble';
+    bubble.textContent = text;
+    target.appendChild(bubble);
+
+    setTimeout(() => {
+      if (bubble.parentNode) bubble.remove();
+    }, 2400);
+  }
+
+  function updateStrokeProgress(done, total) {
+    els.strokeProgressText.textContent = `${done} / ${total} 筆`;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    els.strokeProgressBar.style.width = `${pct}%`;
+  }
+
+  function getPathLength(points) {
+    if (!Array.isArray(points) || points.length < 2) return 0;
+    let total = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      const dx = points[i].x - points[i - 1].x;
+      const dy = points[i].y - points[i - 1].y;
+      total += Math.hypot(dx, dy);
+    }
+    return total;
+  }
+
+  function renderWriteOfflineError(charText) {
+    els.writePhaseBadge.textContent = '📡 沒有網路連線，無法載入筆順';
+    els.writeInstructionBox.className = 'strict-warning write-notice-bar';
+    els.writeInstructionBox.textContent = '⚠️ 目前沒有網路連線，無法載入國字筆順資料！請連上網路後點下方「重新嘗試」。';
+    els.boardTip.className = 'board-tip';
+    els.boardTip.textContent = '⚠️ 筆順資料庫需連線載入，請檢查網路狀態';
+    els.hanziTarget.innerHTML = `
+      <div class="write-offline-error">
+        <div class="write-offline-icon">📡</div>
+        <h3 class="write-offline-title">目前沒有網路連線</h3>
+        <p class="write-offline-desc">無法載入「${charText}」的筆順示範資料。<br>請確認 Wi-Fi 或行動網路已連線後再試一次！</p>
+        <div class="write-offline-actions">
+          <button type="button" id="btn-write-offline-retry" class="primary-cta">🔄 重新嘗試</button>
+          <button type="button" id="btn-write-offline-back" class="ghost-btn">← 回動物樂園</button>
+        </div>
+      </div>
+    `;
+    const retryBtn = document.getElementById('btn-write-offline-retry');
+    const backBtn = document.getElementById('btn-write-offline-back');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        if (window.NetworkGuard && window.NetworkGuard.isOffline()) {
+          window.NetworkGuard.showOfflineError('目前還是沒有網路連線喔！請先連上網路再按重試。', { force: true });
+          return;
+        }
+        startDemoThenWrite();
+      });
+    }
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        renderFarm();
+        showScreen('farm');
+      });
+    }
+    if (window.NetworkGuard) {
+      window.NetworkGuard.showOfflineError('目前沒有網路連線，無法載入筆順示範！請連上網路後再試。', { force: true });
+    }
+  }
+
+  function extractWriteSymbols(target) {
+    if (!target || !target.char) return [];
+    if (target.isZhuyin) {
+      const syms = Array.from(target.char).filter((c) => /[\u3105-\u3129]/.test(c));
+      return syms.length > 0 ? syms : [Array.from(target.char)[0]];
+    }
+    return [target.char];
+  }
+
+  function cleanupDemoWriter() {
+    if (state.demoWriter) {
+      try {
+        if (typeof state.demoWriter.pauseAnimation === 'function') state.demoWriter.pauseAnimation();
+        if (typeof state.demoWriter.cancelQuiz === 'function') state.demoWriter.cancelQuiz();
+      } catch (_) {}
+      state.demoWriter = null;
+    }
+    if (els.hanziDemoTarget) {
+      els.hanziDemoTarget.innerHTML = '';
+    }
+    cleanupFreehandOverlay();
+  }
+
+  function startDemoThenWrite(options = {}) {
+    const isFeedMode = state.writeMode === 'feed';
+    const isDictationMode = state.writeMode === 'adopt-dictation';
+    const target = state.selectedChar;
+    const animal = state.selectedAnimal;
+    const feed = state.writingFeed;
+    if (!target || (!isFeedMode && !animal) || (isFeedMode && !feed)) return;
+
+    state.writeSessionId += 1;
+    const sessionId = state.writeSessionId;
+    state.quizFailed = false;
+
+    const queue = extractWriteSymbols(target);
+    state.writeSymbolQueue = queue;
+    if (options && options.keepSymbolIndex) {
+      const maxIdx = Math.max(0, queue.length - 1);
+      state.writeSymbolIdx = Math.min(Math.max(0, state.writeSymbolIdx || 0), maxIdx);
+    } else {
+      state.writeSymbolIdx = 0;
+    }
+
+    const clueTitle = document.querySelector('.write-hud-char .clue-title');
+    if (clueTitle) {
+      if (isDictationMode) {
+        clueTitle.textContent = '聽考：';
+      } else {
+        clueTitle.textContent = target.isZhuyin
+          ? '要寫的注音：'
+          : (isFeedMode ? '生字：' : '盲寫領養字：');
+      }
+    }
+    const animalLabel = document.querySelector('#screen-write .write-hud-animal .preview-label');
+    if (animalLabel) {
+      animalLabel.textContent = isFeedMode ? '筆順練習' : '正在領養';
+    }
+    if (isFeedMode) {
+      els.writeAnimalAvatar.innerHTML = `<div class="write-feed-icon">${feed.emoji}</div>`;
+      els.writeAnimalName.textContent = feed.name;
+    } else {
+      els.writeAnimalAvatar.innerHTML = renderAnimalSVG(animal.id, 'standing');
+      els.writeAnimalName.textContent = isDictationMode
+        ? animal.name
+        : (target.isZhuyin ? animal.name : `領養 ${animal.name}`);
+    }
+    const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (isDictationMode) {
+      els.writeCharWord.textContent = maskWordForDictation(target.char, target.word);
+      if (els.writeDictationClue) {
+        els.writeDictationClue.classList.remove('hidden');
+        els.writeDictationClue.innerHTML = `<span>注音：<strong>${target.zhuyin || '—'}</strong></span>`;
+      }
+    } else {
+      els.writeCharWord.textContent = target.isZhuyin
+        ? `${target.char}${cleanWord ? `（${cleanWord}）` : ''}`
+        : `${target.char}（${target.word}）`;
+      if (els.writeDictationClue) {
+        els.writeDictationClue.classList.add('hidden');
+        els.writeDictationClue.innerHTML = '';
+      }
+    }
+
+    runWriteSymbolStep(sessionId, options);
+  }
+
+  function cleanupFreehandOverlay() {
+    state.freehandPassActive = false;
+    if (els.hanziTarget && window.HanziTaiwanLoader && window.HanziTaiwanLoader.removeFreehandOverlay) {
+      window.HanziTaiwanLoader.removeFreehandOverlay(els.hanziTarget);
+    }
+    if (els.btnFreehandPass) {
+      els.btnFreehandPass.classList.add('hidden');
+      els.btnFreehandPass.onclick = null;
+    }
+  }
+
+  function mountFreehandOverlay(containerEl, color = '#2E8B74') {
+    if (window.HanziTaiwanLoader && window.HanziTaiwanLoader.mountFreehandOverlay) {
+      return window.HanziTaiwanLoader.mountFreehandOverlay(containerEl, color);
+    }
+    return null;
+  }
+
+  function runWriteSymbolStep(sessionId, options = {}) {
+    if (sessionId !== state.writeSessionId) return;
+    const isFeedMode = state.writeMode === 'feed';
+    const isDictationMode = state.writeMode === 'adopt-dictation';
+    const target = state.selectedChar;
+    const animal = state.selectedAnimal;
+    const feed = state.writingFeed;
+    if (!target || (!isFeedMode && !animal) || (isFeedMode && !feed)) return;
+
+    const isDualFeedWrite = isFeedMode && !target.isZhuyin;
+    const isBlindAdopt = !isFeedMode && !target.isZhuyin;
+    const forceDemo = Boolean(options && options.forceDemo);
+
+    state.quizFailed = false;
+    state.consecutiveWriteMistakes = 0;
+    cleanupFreehandOverlay();
+    els.modalFail.classList.add('hidden');
+    els.modalAdopted.classList.add('hidden');
+    if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
+    if (els.btnChangeChar) {
+      els.btnChangeChar.classList.toggle('hidden', isDictationMode);
+    }
+    if (els.btnRetryWrite) {
+      els.btnRetryWrite.textContent = isDualFeedWrite ? '✍️ 馬上重寫一次' : '👀 再看示範並重寫';
+    }
+    if (els.writeLayout) els.writeLayout.classList.toggle('dual-write-mode', isDualFeedWrite);
+    if (els.writeBoardWrap) els.writeBoardWrap.classList.toggle('dual-write-mode', isDualFeedWrite);
+    if (els.writeDemoPanel) els.writeDemoPanel.classList.toggle('hidden', !isDualFeedWrite);
+    if (els.writePracticeTag) els.writePracticeTag.classList.toggle('hidden', !isDualFeedWrite);
+    showScreen('write');
+
+    if (els.btnWritePeekDemo) {
+      els.btnWritePeekDemo.classList.toggle('hidden', !isBlindAdopt || isDictationMode);
+      els.btnWritePeekDemo.disabled = false;
+      els.btnWritePeekDemo.textContent = '👀 偷看筆順示範 1 次';
+    }
+
+    if (state.writer) {
+      try {
+        state.writer.cancelQuiz();
+      } catch (_) {}
+      state.writer = null;
+    }
+    cleanupDemoWriter();
+    els.hanziTarget.innerHTML = '';
+
+    const queue = state.writeSymbolQueue.length > 0 ? state.writeSymbolQueue : extractWriteSymbols(target);
+    const stepIdx = Math.min(Math.max(0, state.writeSymbolIdx || 0), Math.max(0, queue.length - 1));
+    const currentSym = queue[stepIdx] || target.char;
+    const isMulti = queue.length > 1;
+    const stepSuffix = isMulti ? `（第 ${stepIdx + 1} / ${queue.length} 個符號：${currentSym}）` : '';
+    const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+
+    updateStrokeProgress(0, target.strokes || 2);
+    if (window.HanziTaiwanLoader && typeof window.HanziTaiwanLoader.getCharData === 'function') {
+      window.HanziTaiwanLoader.getCharData(currentSym)
+        .then((d) => {
+          if (sessionId === state.writeSessionId && d && Array.isArray(d.strokes)) {
+            updateStrokeProgress(0, d.strokes.length);
+          }
+        })
+        .catch(() => {});
+    }
+
+    if ((window.NetworkGuard && window.NetworkGuard.isOffline()) || typeof window.HanziWriter === 'undefined' || window.__HANZI_CDN_FAILED) {
+      renderWriteOfflineError(currentSym);
+      return;
+    }
+
+    if (isDualFeedWrite) {
+      els.writePhaseBadge.textContent = `✍️ 筆順學習：${currentSym}（得 ${feed.name}）`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `左看動畫，右寫「${target.char}（${target.word}）」拿 ${feed.name}`;
+      els.hanziTarget.classList.remove('demo-watching');
+    } else if (isDictationMode && !forceDemo) {
+      els.writePhaseBadge.textContent = `🎧 聽考領養：${animal.name}`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對領養 ${animal.name}`;
+      els.hanziTarget.classList.remove('demo-watching');
+    } else if (isBlindAdopt && !forceDemo) {
+      els.writePhaseBadge.textContent = `🧠 盲寫考驗：${currentSym}`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `✍️ 直接寫出「${target.char}（${target.word}）」，寫對領養 ${animal.name}`;
+      els.hanziTarget.classList.remove('demo-watching');
+    } else {
+      els.writePhaseBadge.textContent = isMulti
+        ? `👀 階段一：先看示範筆順${stepSuffix}`
+        : '👀 階段一：先看示範筆順（先不要寫）';
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = target.isZhuyin
+        ? `👀 請先看「${currentSym}」的筆順示範`
+        : '👀 請先看正確筆順，示範完再照著寫';
+      els.hanziTarget.classList.add('demo-watching');
+    }
+    els.boardTip.textContent = '';
+    els.boardTip.className = 'board-tip hidden';
+
+    const getDictationClipKey = (ch, word) => {
+      const toHex = (s) => Array.from(String(s || '')).map((c) => c.codePointAt(0).toString(16)).join('_');
+      const wHex = toHex(word);
+      const cHex = toHex(ch);
+      if (!cHex || !wHex) return '';
+      return `dictation/d_${cHex}_${wHex}`;
+    };
+
+    if (els.btnWriteSpeak) {
+      els.btnWriteSpeak.textContent = (isDictationMode && !forceDemo) ? '🔊 朗讀題目' : '🔊 唸生字';
+    }
+
+    if (target.isZhuyin) {
+      const zhuyinSpeech = stepIdx === 0
+        ? `${target.char}，${cleanWord || target.char}，先看一次筆順示範！`
+        : `下一個注音符號，${currentSym}，先看筆順示範！`;
+      window.FarmSound.speak(zhuyinSpeech);
+    } else if (isDualFeedWrite) {
+      const clipKey = getDictationClipKey(target.char, cleanWord);
+      const speech = `${target.char}，${cleanWord || target.char}，照著底字寫一次就能拿到${feed.name}喔！`;
+      if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
+        window.FarmSound.playVoiceClip(clipKey, speech);
+      } else {
+        window.FarmSound.speak(speech);
+      }
+    } else if (isDictationMode && !forceDemo) {
+      const clipKey = getDictationClipKey(target.char, cleanWord);
+      const dictSpeech = `聽考領養，請寫出，${cleanWord || target.char}，的，${target.char}！`;
+      if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
+        window.FarmSound.playVoiceClip(clipKey, dictSpeech);
+      } else {
+        window.FarmSound.speak(dictSpeech);
+      }
+    } else if (!isBlindAdopt || forceDemo) {
+      window.FarmSound.playVoiceClip('demo-start', '先看一次筆順示範，等一下再換你寫喔！');
+    }
+
+    const wrapRect = els.writeBoardWrap ? els.writeBoardWrap.getBoundingClientRect() : null;
+    const wrapTop = (wrapRect && wrapRect.top > 40 && wrapRect.top < window.innerHeight - 140)
+      ? Math.round(wrapRect.top)
+      : 205;
+    let boardSize;
+    let demoSize = 180;
+    if (isDualFeedWrite) {
+      if (window.innerWidth >= 720) {
+        const availH = Math.max(175, window.innerHeight - wrapTop - 72);
+        const availW = Math.floor(Math.min(window.innerWidth - 40, 1080) * 0.46);
+        boardSize = Math.max(175, Math.min(390, availH, availW));
+        demoSize = Math.max(108, Math.min(195, Math.floor(boardSize * 0.56)));
+      } else {
+        demoSize = Math.max(100, Math.min(128, Math.floor(window.innerWidth * 0.28)));
+        boardSize = Math.max(210, Math.min(window.innerWidth - 52, 290));
+      }
+    } else if (window.innerWidth >= 720) {
+      const availW = Math.floor(Math.min(window.innerWidth - 48, 1120) * 0.54) - 36;
+      const availH = Math.max(185, window.innerHeight - wrapTop - 58);
+      boardSize = Math.max(185, Math.min(availW, availH, 520));
+    } else {
+      boardSize = Math.max(220, Math.min(window.innerWidth - 52, 310));
+    }
+    const drawWidth = Math.max(24, Math.round(boardSize * 0.068));
+    const boardPad = Math.round(boardSize * 0.05);
+
+    if (isDualFeedWrite && els.hanziDemoTarget) {
+      state.demoWriter = HanziWriter.create('hanzi-demo-target', currentSym, {
+        width: demoSize,
+        height: demoSize,
+        padding: Math.round(demoSize * 0.06),
+        charDataLoader: window.HanziTaiwanLoader ? window.HanziTaiwanLoader.load : undefined,
+        showCharacter: false,
+        showOutline: true,
+        outlineColor: '#E5DAC8',
+        strokeColor: '#E67E22',
+        strokeAnimationSpeed: 0.95,
+        delayBetweenStrokes: 260,
+        delayBetweenLoops: 1200,
+        onLoadCharDataError: () => {}
+      });
+      state.demoWriter.loopCharacterAnimation();
+    }
+
+    state.writer = HanziWriter.create('hanzi-target', currentSym, {
+      width: boardSize,
+      height: boardSize,
+      padding: boardPad,
+      charDataLoader: window.HanziTaiwanLoader ? window.HanziTaiwanLoader.load : undefined,
+      showCharacter: false,
+      showOutline: isDualFeedWrite ? true : (!isBlindAdopt || forceDemo),
+      outlineColor: isDualFeedWrite ? '#CFC2AE' : '#E4DACB',
+      strokeColor: '#256D5B',
+      drawingColor: '#2E8B74',
+      drawingWidth: drawWidth,
+      strokeAnimationSpeed: 0.78,
+      delayBetweenStrokes: 400,
+      showHintAfterMisses: isDualFeedWrite ? 2 : 3,
+      highlightOnComplete: true,
+      highlightColor: '#F59E0B',
+      leniency: target.isZhuyin ? 1.8 : 2.8,
+      onLoadCharDataError: () => {
+        if (sessionId !== state.writeSessionId) return;
+        renderWriteOfflineError(currentSym);
+      }
+    });
+
+    if (isDualFeedWrite || (isBlindAdopt && !forceDemo)) {
+      setTimeout(() => {
+        if (sessionId !== state.writeSessionId || !state.writer) return;
+        startBlindQuiz(sessionId);
+      }, 180);
+      return;
+    }
+
+    setTimeout(() => {
+      if (sessionId !== state.writeSessionId || !state.writer) return;
+      state.writer.animateCharacter({
+        onComplete: () => {
+          if (sessionId !== state.writeSessionId) return;
+          if (isBlindAdopt && typeof state.writer.hideOutline === 'function') {
+            try { state.writer.hideOutline(); } catch (_) {}
+          }
+          setTimeout(() => {
+            if (sessionId !== state.writeSessionId) return;
+            startBlindQuiz(sessionId);
+          }, 650);
+        }
+      });
+    }, 450);
+  }
+
+  function peekWriteDemo() {
+    if (!state.writer || state.quizFailed) return;
+    const sessionId = state.writeSessionId;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    if (els.btnWritePeekDemo) {
+      els.btnWritePeekDemo.disabled = true;
+      els.btnWritePeekDemo.textContent = '👀 正在播放筆順示範…';
+    }
+    try { state.writer.cancelQuiz(); } catch (_) {}
+    if (typeof state.writer.showOutline === 'function') {
+      try { state.writer.showOutline(); } catch (_) {}
+    }
+    els.hanziTarget.classList.add('demo-watching');
+    els.writePhaseBadge.textContent = '👀 偷看筆順示範中…看完再盲寫一次！';
+    state.writer.animateCharacter({
+      onComplete: () => {
+        if (sessionId !== state.writeSessionId || !state.writer) return;
+        if (typeof state.writer.hideOutline === 'function') {
+          try { state.writer.hideOutline(); } catch (_) {}
+        }
+        if (els.btnWritePeekDemo) {
+          els.btnWritePeekDemo.disabled = false;
+          els.btnWritePeekDemo.textContent = '👀 再偷看一次筆順';
+        }
+        setTimeout(() => {
+          if (sessionId !== state.writeSessionId) return;
+          startBlindQuiz(sessionId);
+        }, 450);
+      }
+    });
+  }
+
+  function startBlindQuiz(sessionId) {
+    if (sessionId !== state.writeSessionId || !state.writer) return;
+    const isFeedMode = state.writeMode === 'feed';
+    const animal = state.selectedAnimal;
+    const feed = state.writingFeed;
+    const lesson = getLesson();
+    const target = state.selectedChar;
+    const isDualFeedWrite = isFeedMode && target && !target.isZhuyin;
+    const isBlindAdopt = !isFeedMode && target && !target.isZhuyin;
+    const queue = state.writeSymbolQueue.length > 0 ? state.writeSymbolQueue : extractWriteSymbols(target);
+    const stepIdx = Math.min(Math.max(0, state.writeSymbolIdx || 0), Math.max(0, queue.length - 1));
+    const currentSym = queue[stepIdx] || (target && target.char) || '';
+    const isMulti = queue.length > 1;
+    const stepSuffix = isMulti ? `（第 ${stepIdx + 1} / ${queue.length} 個符號：${currentSym}）` : '';
+
+    state.writer.hideCharacter();
+    if (isBlindAdopt && typeof state.writer.hideOutline === 'function') {
+      try { state.writer.hideOutline(); } catch (_) {}
+    }
+    els.hanziTarget.classList.remove('demo-watching');
+    const isDictationMode = state.writeMode === 'adopt-dictation';
+    if (isDictationMode) {
+      els.writePhaseBadge.textContent = `🎧 聽考領養：${animal ? animal.name : ''}`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對領養 ${animal ? animal.name : ''}`;
+    } else if (isDualFeedWrite) {
+      els.writePhaseBadge.textContent = `✍️ 筆順學習：${currentSym}（得 ${feed ? feed.name : '飼料'}）`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `左看動畫，右寫「${target.char}（${target.word}）」拿 ${feed ? feed.name : '飼料'}`;
+    } else if (isBlindAdopt) {
+      els.writePhaseBadge.textContent = `🧠 盲寫領養「${currentSym}」`;
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `✍️ 請直接寫「${target.char}（${target.word}）」`;
+    } else {
+      els.writePhaseBadge.textContent = isMulti
+        ? `✍️ 階段二：換你寫「${currentSym}」囉！${stepSuffix}`
+        : (isFeedMode ? `✍️ 照著框描寫「${currentSym}」拿飼料！` : '✍️ 階段二：換你寫囉！');
+      els.writeInstructionBox.className = 'strict-warning write-notice-bar hidden';
+      els.writeInstructionBox.textContent = '';
+    }
+    els.boardTip.textContent = '';
+    els.boardTip.className = 'board-tip hidden';
+    window.FarmSound.ding();
+    if (!isDictationMode && !isDualFeedWrite) {
+      window.FarmSound.playVoiceClip('your-turn', '換你寫囉！');
+    }
+
+    state.consecutiveWriteMistakes = 0;
+    cleanupFreehandOverlay();
+
+    let completedOnce = false;
+    const handleWriteCharComplete = () => {
+      if (completedOnce || state.quizFailed || sessionId !== state.writeSessionId) return;
+      completedOnce = true;
+      cleanupFreehandOverlay();
+      if (stepIdx + 1 < queue.length) {
+        state.writeSymbolIdx = stepIdx + 1;
+        const nextSym = queue[state.writeSymbolIdx];
+        window.FarmSound.ding();
+        els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+        els.writeInstructionBox.textContent = `🌟 「${currentSym}」筆順正確！接著寫「${nextSym}」！`;
+        setTimeout(() => {
+          if (sessionId !== state.writeSessionId) return;
+          runWriteSymbolStep(sessionId);
+        }, 550);
+        return;
+      }
+
+      window.FarmSound.success();
+      if (isFeedMode) {
+        const batchRes = (typeof window.FarmStorage.recordFeedPurchaseChar === 'function')
+          ? window.FarmStorage.recordFeedPurchaseChar(lesson.id, feed.id, target.char)
+          : { data: { inventory: { [feed.id]: 1 } }, pendingChars: [target.char], pendingCount: 1 };
+        clearCareSelections();
+        state.lastPracticedCharForFeed = target.char;
+        const feedTotal = (batchRes.data && batchRes.data.inventory && batchRes.data.inventory[feed.id]) || 1;
+        setTimeout(() => {
+          if (sessionId !== state.writeSessionId) return;
+          els.adoptedAvatar.innerHTML = `<div class="adopted-feed-emoji">${feed.emoji}</div>`;
+          els.adoptedTitle.textContent = `🎉 獲得「${feed.name} ×1」！`;
+          els.adoptedDesc.textContent = `「${target.char}」寫對了！共有 ${feedTotal} 份${feed.name}`;
+          if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.remove('hidden');
+          if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🥕 回樂園餵動物';
+          els.modalAdopted.classList.remove('hidden');
+          syncAdventureStepper();
+          renderHeaderAndBg();
+          window.FarmSound.speak(`寫對了！獲得${feed.name}一份！`);
+        }, 360);
+        return;
+      }
+
+      if (isDictationMode) {
+        const nextIdx = (state.adoptDictationIdx || 0) + 1;
+        const qTotal = state.adoptDictationQueue.length;
+        if (nextIdx < qTotal) {
+          state.adoptDictationIdx = nextIdx;
+          state.selectedChar = state.adoptDictationQueue[nextIdx];
+          els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+          els.writeInstructionBox.textContent = `🌟 「${target.char}」寫對了！進入下一題`;
+          setTimeout(() => {
+            if (sessionId !== state.writeSessionId) return;
+            startDemoThenWrite({ keepDictationQueue: true });
+          }, 650);
+          return;
+        }
+
+        const batchChars = state.adoptDictationQueue.map((c) => c.char);
+        const save = window.FarmStorage.getLessonState(lesson.id);
+        const existingCount = save.adopted.filter((a) => a.animalId === animal.id).length;
+        const pose = POSES[existingCount % POSES.length];
+
+        if (typeof window.FarmStorage.completeBatchAdoption === 'function') {
+          window.FarmStorage.completeBatchAdoption(lesson.id, {
+            chars: batchChars,
+            animalId: animal.id,
+            pose,
+            consumeFeedId: null
+          });
+        } else {
+          batchChars.forEach((ch) => window.FarmStorage.addAdoption(lesson.id, { char: ch, animalId: animal.id, pose }));
+        }
+
+        let petRewardMsg = '';
+        if (typeof window.FarmStorage.grantWritingPetReward === 'function') {
+          const petRes = window.FarmStorage.grantWritingPetReward(state.currentGradeId, 20, 2);
+          if (petRes) {
+            petRewardMsg = ` 戰寵 +${petRes.expGain} EXP、💎+2`;
+          }
+        }
+        const gateNow = getCurrentLessonGate();
+        const unlockMsg = gateNow.unlocked ? ' 🎊 本課生字全部完成！' : '';
+
+        setTimeout(() => {
+          if (sessionId !== state.writeSessionId) return;
+          els.adoptedAvatar.innerHTML = renderAnimalSVG(animal.id, pose);
+          els.adoptedTitle.textContent = `🎉 領養了${animal.name}！`;
+          els.adoptedDesc.textContent = `「${batchChars.join('、')}」寫對了！${animal.name}住進樂園囉！${petRewardMsg}${unlockMsg}`;
+          if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
+          if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🐾 回樂園看牠';
+          els.modalAdopted.classList.remove('hidden');
+          syncAdventureStepper();
+          renderHeaderAndBg();
+          window.FarmSound.playVoiceClip('adopt-ok', '太棒了！寫對生字，成功領養可愛動物住進樂園囉！');
+        }, 450);
+        return;
+      }
+
+      if (state.lastPracticedCharForFeed === target.char) {
+        state.lastPracticedCharForFeed = null;
+      }
+
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      const existingCount = save.adopted.filter((a) => a.animalId === animal.id).length;
+      const pose = POSES[existingCount % POSES.length];
+      const poseLabel = getPoseLabel(animal, pose);
+
+      window.FarmStorage.addAdoption(lesson.id, {
+        char: target.char,
+        animalId: animal.id,
+        pose
+      });
+
+      let petRewardMsg = '';
+      if (typeof window.FarmStorage.grantWritingPetReward === 'function') {
+        const petRes = window.FarmStorage.grantWritingPetReward(state.currentGradeId, 15, 1);
+        if (petRes) {
+          petRewardMsg = ` ✨ 戰寵同步獲得 +${petRes.expGain} EXP、💎+1（Lv.${petRes.level}）！`;
+        }
+      }
+
+      setTimeout(() => {
+        if (sessionId !== state.writeSessionId) return;
+        els.adoptedAvatar.innerHTML = renderAnimalSVG(animal.id, pose);
+        els.adoptedTitle.textContent = `成功領養了${animal.name}！`;
+        els.adoptedDesc.textContent = `「${target.char}」筆順完全正確！這隻${poseLabel}的${animal.name}已住進「${animal.zoneName}」！${petRewardMsg}`;
+        if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
+        if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🌾 回樂園看牠！';
+        els.modalAdopted.classList.remove('hidden');
+        syncAdventureStepper();
+        renderHeaderAndBg();
+        window.FarmSound.playVoiceClip('adopt-ok', '太棒了！你成功領養了可愛的新動物！牠已經住進圍欄裡了！');
+      }, 450);
+    };
+
+    state.writer.quiz({
+      onCorrectStroke: (strokeData) => {
+        if (state.quizFailed || state.freehandPassActive || sessionId !== state.writeSessionId) return;
+        state.consecutiveWriteMistakes = 0;
+        window.FarmSound.strokeOk();
+        if (els.boardTip) {
+          els.boardTip.textContent = '';
+          els.boardTip.className = 'board-tip hidden';
+        }
+        const total = strokeData.strokeNum + 1 + strokeData.strokesRemaining;
+        updateStrokeProgress(strokeData.strokeNum + 1, total);
+      },
+      onMistake: (strokeData) => {
+        if (state.quizFailed || state.freehandPassActive || sessionId !== state.writeSessionId) return;
+        // Ignore tiny accidental palm/finger taps (< 45 svg units)
+        const pts = strokeData && strokeData.drawnPath && strokeData.drawnPath.points;
+        if (getPathLength(pts) < 45) return;
+
+        state.consecutiveWriteMistakes += 1;
+        if (state.consecutiveWriteMistakes < 10) {
+          window.FarmSound.fail();
+          if (els.boardTip) {
+            els.boardTip.className = 'board-tip err';
+            els.boardTip.textContent = state.consecutiveWriteMistakes >= 3
+              ? `💡 看閃爍提示再寫第 ${strokeData.strokeNum + 1} 筆（連錯 ${state.consecutiveWriteMistakes}/10 次將改為自由寫完通過）`
+              : `⚠️ 第 ${strokeData.strokeNum + 1} 筆不太對，再寫一次這筆！`;
+          }
+          return;
+        }
+
+        // System recognition safeguard: after 10 consecutive mistakes, disable stroke enforcement and let the child finish freely
+        state.freehandPassActive = true;
+        if (state.writer) {
+          try { state.writer.cancelQuiz(); } catch (_) {}
+        }
+        mountFreehandOverlay(els.hanziTarget, '#2E8B74');
+        window.FarmSound.ding();
+        if (els.boardTip) {
+          els.boardTip.className = 'board-tip freehand';
+          els.boardTip.textContent = '✨ 系統筆順可能辨識異常，已取消筆順糾正！自由寫完後點下方「我寫好了・直接通過」即可過關！';
+        }
+        if (els.btnFreehandPass) {
+          els.btnFreehandPass.classList.remove('hidden');
+          els.btnFreehandPass.onclick = () => {
+            if (sessionId !== state.writeSessionId) return;
+            window.FarmSound.unlockVoice();
+            handleWriteCharComplete();
+          };
+        }
+      },
+      onComplete: handleWriteCharComplete
+    });
+  }
+
+  function openDirectBuyFeed(feed) {
+    showScreen('shop');
+    startBuyFeedQuiz(feed);
+  }
+
+  function isLessonZhuyin(lesson) {
+    return Boolean(lesson && Array.isArray(lesson.characters) && lesson.characters.some((c) => c.isZhuyin));
+  }
+
+  function syncShopHeaderLabels(lesson) {
+    const isZy = isLessonZhuyin(lesson);
+    if (els.shopStepBadge) {
+      els.shopStepBadge.textContent = isZy
+        ? '🛒 買飼料考驗：聽小喇叭找對注音詞語，就能免費獲得！'
+        : '🛒 買飼料考驗：答對「部首」和「注音」就能免費獲得！';
+    }
+    if (els.shopCatalogDesc) {
+      els.shopCatalogDesc.innerHTML = isZy
+        ? '每種飼料都對應不同的小動物！點選想買的飼料，聽詞語聲音找出含指定<strong>注音</strong>的圖片詞卡即可帶回背包。'
+        : '每種飼料都對應不同的小動物！點選想買的飼料，答對生字的<strong>部首</strong>與<strong>注音</strong>即可帶回背包。';
+    }
+  }
+
+  function openShopCatalog() {
+    syncShopHeaderLabels(getLesson());
+    els.shopCatalogView.classList.remove('hidden');
+    els.shopQuizView.classList.add('hidden');
+    renderShopGrid();
+    showScreen('shop');
+  }
+
+  function renderShopGrid() {
+    const lesson = getLesson();
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    els.shopGrid.innerHTML = '';
+
+    lesson.feeds.forEach((feed) => {
+      const owned = save.inventory[feed.id] || 0;
+      const card = document.createElement('div');
+      card.className = 'shop-item-card';
+      card.innerHTML = `
+        <div class="shop-item-emoji">${feed.emoji}</div>
+        <div class="shop-item-name">${feed.name}</div>
+        <div class="shop-item-desc">${feed.desc}</div>
+        <div class="shop-item-owned">背包現有：${owned} 份</div>
+        <button type="button" class="primary-cta btn-sm">答題購買</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        window.FarmSound.strokeOk();
+        startBuyFeedQuiz(feed);
+      });
+      els.shopGrid.appendChild(card);
+    });
+  }
+
+  function toHex(ch) {
+    return ch.charCodeAt(0).toString(16).toLowerCase();
+  }
+
+  function getRadicalClipKey(char) {
+    return `quiz/r_${toHex(char)}.mp3`;
+  }
+
+  function getZhuyinClipKey(char, word) {
+    const wordHex = Array.from(word).map(toHex).join('_');
+    return `quiz/z_${toHex(char)}_${wordHex}.mp3`;
+  }
+
+  function startBuyFeedQuiz(feed, forcedChar) {
+    const lesson = getLesson();
+    syncShopHeaderLabels(lesson);
+    state.buyingFeed = feed;
+    state.quizSessionId += 1;
+    const qid = state.quizSessionId;
+    const quizChar = (forcedChar && lesson.characters.find((c) => c.char === forcedChar))
+      || lesson.characters[Math.floor(Math.random() * lesson.characters.length)];
+    state.activeQuizChar = quizChar;
+    state.activeZwOptionWords = [];
+
+    els.shopCatalogView.classList.add('hidden');
+    els.shopQuizView.classList.remove('hidden');
+
+    els.shopQuizFoodEmoji.textContent = feed.emoji;
+    els.shopQuizTitle.textContent = `正在購買：${feed.name}`;
+
+    els.stageRadical.classList.remove('active');
+    els.stageZhuyin.classList.remove('active');
+    if (els.stageZhuyinWords) els.stageZhuyinWords.classList.remove('active');
+    els.stageBought.classList.remove('active');
+
+    if (quizChar.isZhuyin && els.stageZhuyinWords) {
+      const bank = typeof window.getZhuyinWordQuiz === 'function'
+        ? window.getZhuyinWordQuiz(quizChar.char, quizChar.word)
+        : null;
+      const rawOptions = bank
+        ? [
+            { ...bank.correct, isCorrect: true },
+            { ...bank.distractors[0], isCorrect: false },
+            { ...bank.distractors[1], isCorrect: false }
+          ]
+        : [{ word: quizChar.char, emoji: '🌟', bg: '#FEF3C7', zhuyin: quizChar.char, isCorrect: true }];
+      const options = shuffle(rawOptions);
+      state.activeZwOptionWords = options.map((o) => o.word);
+
+      els.shopQuizSubtitle.textContent = `第 ${lesson.num} 課注音練習：聽一聽三個詞語，找出哪一個含有「${quizChar.char}」，就能免費獲得 1 份${feed.name}！`;
+      els.stageZhuyinWords.classList.add('active');
+      if (els.qZwBigSymbol) els.qZwBigSymbol.textContent = quizChar.char;
+      if (els.btnZwSpeakSymbol) {
+        els.btnZwSpeakSymbol.textContent = `🔊 聽「${quizChar.char}」`;
+        els.btnZwSpeakSymbol.onclick = () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.speak(quizChar.char, null, { userInitiated: true });
+        };
+      }
+      if (els.qZwText) {
+        els.qZwText.textContent = `${state.activeZwOptionWords.join('、')}，這三個詞哪一個是「${quizChar.char}」？`;
+      }
+      if (els.zwFeedback) {
+        els.zwFeedback.textContent = '';
+        els.zwFeedback.className = 'quiz-feedback';
+      }
+      if (els.zwOptions) {
+        els.zwOptions.innerHTML = '';
+        options.forEach((opt) => {
+          const card = document.createElement('div');
+          card.className = 'zw-option-card';
+          card.dataset.word = opt.word;
+          card.innerHTML = `
+            <div class="zw-pic-box" style="background:${opt.bg || '#F8FAFC'}">
+              <span class="zw-pic-emoji" role="img" aria-label="${opt.word}">${opt.emoji || '🌟'}</span>
+            </div>
+            <div class="zw-word-row">
+              <span class="zw-word-label">${opt.word}</span>
+              <button type="button" class="zw-speak-btn" aria-label="聽「${opt.word}」發音" title="點我聽「${opt.word}」">🔊</button>
+            </div>
+            <button type="button" class="zw-pick-btn">👆 選這個</button>
+          `;
+
+          const speakBtn = card.querySelector('.zw-speak-btn');
+          const pickBtn = card.querySelector('.zw-pick-btn');
+
+          if (speakBtn) {
+            speakBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              window.FarmSound.unlockVoice();
+              speakBtn.classList.add('speaking');
+              setTimeout(() => speakBtn.classList.remove('speaking'), 700);
+              window.FarmSound.speak(opt.word, null, { userInitiated: true });
+            });
+          }
+
+          const submitPick = () => {
+            if (qid !== state.quizSessionId || card.dataset.locked === '1') return;
+            window.FarmSound.unlockVoice();
+            if (opt.isCorrect) {
+              card.classList.add('correct');
+              els.zwOptions.querySelectorAll('.zw-option-card').forEach((c) => {
+                c.dataset.locked = '1';
+                const p = c.querySelector('.zw-pick-btn');
+                if (p) p.disabled = true;
+              });
+              window.FarmSound.success();
+              if (els.zwFeedback) {
+                els.zwFeedback.textContent = `答對了！「${opt.word}」（${opt.zhuyin}）裡面就是「${quizChar.char}」喔！`;
+                els.zwFeedback.className = 'quiz-feedback ok';
+              }
+              window.FarmStorage.addFeed(lesson.id, feed.id, 1);
+              state.selectedFeedId = feed.id;
+              let transitioned = false;
+              const goBought = () => {
+                if (transitioned) return;
+                transitioned = true;
+                if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+                setTimeout(() => {
+                  if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+                  els.stageZhuyinWords.classList.remove('active');
+                  els.stageBought.classList.add('active');
+                  els.rewardFoodEmoji.textContent = feed.emoji;
+                  els.rewardFoodTitle.textContent = `購買成功！獲得「${feed.name} ×1」`;
+                  window.FarmSound.playVoiceClip('buy-ok', '購買成功！回場景點選動物，就能餵牠吃喔！');
+                }, 250);
+              };
+              window.FarmSound.speak(`答對了！${opt.word}裡面就是${quizChar.char}！`, goBought);
+              setTimeout(goBought, 1800);
+            } else {
+              card.classList.add('wrong');
+              card.dataset.locked = '1';
+              if (pickBtn) pickBtn.disabled = true;
+              window.FarmSound.wrong();
+              if (els.zwFeedback) {
+                els.zwFeedback.textContent = `「${opt.word}」裡面沒有「${quizChar.char}」喔！點詞語旁邊的小喇叭 🔊 再聽聽看！`;
+                els.zwFeedback.className = 'quiz-feedback err';
+              }
+            }
+          };
+
+          card.addEventListener('click', (ev) => {
+            if (ev.target && ev.target.closest('.zw-speak-btn')) return;
+            submitPick();
+          });
+          if (pickBtn) {
+            pickBtn.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              submitPick();
+            });
+          }
+
+          els.zwOptions.appendChild(card);
+        });
+      }
+
+      window.FarmSound.speak(`${state.activeZwOptionWords.join('、')}，這三個詞哪一個有${quizChar.char}？點旁邊小喇叭可以聽喔！`);
+      return;
+    }
+
+    els.shopQuizSubtitle.textContent = `第 ${lesson.num} 課復習：答對「${quizChar.char}（${quizChar.word}）」的部首與注音，就能免費獲得 1 份${feed.name}！`;
+    els.stageRadical.classList.add('active');
+
+    if (els.qRadicalBigChar) els.qRadicalBigChar.textContent = quizChar.char;
+    els.qRadicalText.textContent = '這個字的部首是哪一個？';
+    els.radicalFeedback.textContent = '';
+    els.radicalFeedback.className = 'quiz-feedback';
+    els.radicalOptions.innerHTML = '';
+
+    window.FarmSound.playVoiceClip('quiz-radical', '請問這個國字是什麼部首呢？');
+
+    shuffle(quizChar.radicalOptions).forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (opt === quizChar.radical) {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.ding();
+          btn.classList.add('correct');
+          els.radicalFeedback.textContent = `答對了！「${quizChar.char}」是${quizChar.radical}！`;
+          els.radicalFeedback.className = 'quiz-feedback ok';
+          els.radicalOptions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          window.FarmSound.playVoiceClip(
+            'quiz-radical-ok',
+            '答對了，找對部首囉！接下來考考你這個字的注音！',
+            () => {
+              if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+              setTimeout(() => {
+                if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+                els.stageRadical.classList.remove('active');
+                els.stageZhuyin.classList.add('active');
+                window.FarmSound.playVoiceClip('quiz-zhuyin', '下一題，請問這個字的正確注音是哪一個呢？');
+              }, 250);
+            }
+          );
+        } else {
+          window.FarmSound.wrong();
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          els.radicalFeedback.textContent = '不太對喔，再仔細看看字形屬於哪個部首？';
+          els.radicalFeedback.className = 'quiz-feedback err';
+        }
+      });
+      els.radicalOptions.appendChild(btn);
+    });
+
+    if (els.qZhuyinBigChar) els.qZhuyinBigChar.textContent = quizChar.char;
+    if (els.qZhuyinWordBadge) els.qZhuyinWordBadge.textContent = `詞語：${quizChar.word}`;
+    els.qZhuyinText.textContent = '這個字的正確注音是哪一個？';
+    els.zhuyinFeedback.textContent = '';
+    els.zhuyinFeedback.className = 'quiz-feedback';
+    els.zhuyinOptions.innerHTML = '';
+
+    shuffle(quizChar.zhuyinOptions).forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (opt === quizChar.zhuyin) {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.success();
+          btn.classList.add('correct');
+          els.zhuyinFeedback.textContent = `答對了！是「${quizChar.word}」的「${quizChar.char}」（${quizChar.zhuyin}）！`;
+          els.zhuyinFeedback.className = 'quiz-feedback ok';
+          els.zhuyinOptions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          window.FarmStorage.addFeed(lesson.id, feed.id, 1);
+          state.selectedFeedId = feed.id;
+          window.FarmSound.playVoiceClip(
+            getZhuyinClipKey(quizChar.char, quizChar.word),
+            `答對了，是${quizChar.word}的${quizChar.char}！`,
+            () => {
+              if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+              setTimeout(() => {
+                if (qid !== state.quizSessionId || !els.screens.shop.classList.contains('active')) return;
+                els.stageZhuyin.classList.remove('active');
+                els.stageBought.classList.add('active');
+                els.rewardFoodEmoji.textContent = feed.emoji;
+                els.rewardFoodTitle.textContent = `購買成功！獲得「${feed.name} ×1」`;
+                window.FarmSound.playVoiceClip('buy-ok', '購買成功！回場景點選動物，就能餵牠吃喔！');
+              }, 250);
+            }
+          );
+        } else {
+          window.FarmSound.wrong();
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          els.zhuyinFeedback.textContent = `念念看「${quizChar.word}」，再選一次正確注音喔！`;
+          els.zhuyinFeedback.className = 'quiz-feedback err';
+        }
+      });
+      els.zhuyinOptions.appendChild(btn);
+    });
+  }
+
+  async function enterGrade(bookIdOrLegacy, mode = 'farm') {
+    const resolvedBookId = catalog ? catalog.resolveBookId(bookIdOrLegacy) : bookIdOrLegacy;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+
+    if (els.launchButtons) {
+      els.launchButtons.forEach((b) => { b.disabled = true; });
+    }
+    try {
+      let grade = grades[resolvedBookId];
+      if (window.CurriculumLoader && typeof window.CurriculumLoader.loadBook === 'function') {
+        grade = await window.CurriculumLoader.loadBook(resolvedBookId);
+      }
+      if (!grade) grade = grades.g4;
+      state.currentGradeId = grade.bookId || grade.id;
+      const meta = catalog ? catalog.getBookMeta(state.currentGradeId) : null;
+      if (meta) {
+        state.portalPub = meta.publisherId;
+        state.portalGradeNum = Number(meta.gradeNum);
+        state.portalSem = Number(meta.semester);
+      }
+      state.currentLessonId = window.FarmStorage.getGradeLessonId(state.currentGradeId, grade.defaultLessonId);
+      clearCareSelections();
+      state.lastTestedChar = null;
+      if (window.FarmStorage.setCurrentBook) {
+        window.FarmStorage.setCurrentBook(state.currentGradeId);
+      } else {
+        window.FarmStorage.setCurrentGrade(state.currentGradeId);
+      }
+
+      if (mode === 'battle' && window.PetBattle) {
+        renderFarm();
+        showScreen('battle');
+        await window.PetBattle.open(state.currentGradeId);
+        return;
+      }
+      if (mode === 'alchemy' && window.AlchemyGame) {
+        renderFarm();
+        const chosenNums = state.portalLessonNums && state.portalLessonNums.length > 0
+          ? state.portalLessonNums.slice()
+          : (window.FarmStorage.getSelectedLessonNums ? (window.FarmStorage.getSelectedLessonNums(state.currentGradeId) || [getLesson().num]) : [getLesson().num]);
+        const alchOpts = (window.__pendingAlchemyOpts && typeof window.__pendingAlchemyOpts === 'object')
+          ? window.__pendingAlchemyOpts
+          : { playWelcome: true, lessonNum: getLesson().num, lessonNums: chosenNums };
+        window.__pendingAlchemyOpts = null;
+        window.AlchemyGame.open(state.currentGradeId, alchOpts);
+        showScreen('alchemy');
+        return;
+      }
+      setFarmSubView('care');
+      renderFarm();
+      showScreen('farm');
+      setTimeout(() => {
+        if (getActiveScreenName() === 'farm' && state.farmSubView === 'care') {
+          runEntryVoiceGuide();
+        }
+      }, 150);
+    } catch (err) {
+      console.error('Failed to load curriculum book:', err);
+      if (window.NetworkGuard) {
+        window.NetworkGuard.showOfflineError('載入本冊課程資料時發生問題，請確認連線後再試一次！', { force: true });
+      }
+    } finally {
+      if (els.launchButtons) {
+        els.launchButtons.forEach((b) => { b.disabled = false; });
+      }
+    }
+  }
+
+  function applyLessonSelection(newId) {
+    if (!newId) return;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    window.FarmSound.stopSpeak();
+    state.writeSessionId += 1;
+    state.quizSessionId += 1;
+    if (state.writer) {
+      try { state.writer.cancelQuiz(); } catch (_) {}
+    }
+    cleanupDemoWriter();
+    state.currentLessonId = newId;
+    state.portalLessonChosen = true;
+    state.portalLessonId = newId;
+    const pickedLesson = getLessons().find((l) => l.id === newId);
+    if (pickedLesson && (!state.portalLessonNums || !state.portalLessonNums.includes(Number(pickedLesson.num)))) {
+      state.portalLessonNums = [Number(pickedLesson.num)];
+    }
+    clearCareSelections();
+    state.lastTestedChar = null;
+    window.FarmStorage.setGradeLesson(state.currentGradeId, newId);
+    if (els.lessonSelect) els.lessonSelect.value = newId;
+    clearVoiceGuide();
+    if (isAlchemyActive() && window.AlchemyGame) {
+      renderLessonSelect(true);
+      renderHeaderAndBg(true);
+      window.AlchemyGame.setLesson(getLesson().num);
+      return;
+    }
+    if (els.screens.blind && els.screens.blind.classList.contains('active') && window.BlindGames) {
+      renderLessonSelect(false);
+      renderHeaderAndBg(false);
+      window.BlindGames.setLesson(state.currentGradeId, getLesson());
+      return;
+    }
+    renderFarm();
+    showScreen('farm');
+  }
+
+  function bindEvents() {
+    document.addEventListener('pointerdown', () => {
+      window.FarmSound.unlockVoice();
+    }, { once: true });
+
+    if (els.brandIcon) {
+      els.brandIcon.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        if (!els.topLessonPopover) return;
+        const willOpen = els.topLessonPopover.classList.contains('hidden');
+        if (willOpen) {
+          renderTopLessonPopover(isAlchemyActive());
+          els.topLessonPopover.classList.remove('hidden');
+          els.brandIcon.setAttribute('aria-expanded', 'true');
+        } else {
+          closeTopLessonPopover();
+        }
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!els.topLessonPopover || els.topLessonPopover.classList.contains('hidden')) return;
+      if (e.target !== els.brandIcon && !els.topLessonPopover.contains(e.target)) {
+        closeTopLessonPopover();
+      }
+    });
+
+    const syncPortalMetaChange = () => {
+      const nextBookId = catalog
+        ? catalog.makeBookId(state.portalPub, state.portalGradeNum, state.portalSem)
+        : state.currentGradeId;
+      const remembered = window.FarmStorage.getChosenLessonForBook
+        ? window.FarmStorage.getChosenLessonForBook(nextBookId)
+        : null;
+      const rememberedNums = window.FarmStorage.getSelectedLessonNums
+        ? window.FarmStorage.getSelectedLessonNums(nextBookId)
+        : null;
+      state.portalLessonNums = Array.isArray(rememberedNums) ? rememberedNums.slice() : [];
+      state.portalLessonChosen = Boolean(remembered || state.portalLessonNums.length > 0);
+      state.portalLessonId = remembered || null;
+      if (window.FarmStorage.setSelectedLessonNums) {
+        window.FarmStorage.setSelectedLessonNums(nextBookId, state.portalLessonNums, state.portalLessonId);
+      } else if (window.FarmStorage.setPortalSelection) {
+        window.FarmStorage.setPortalSelection(nextBookId, state.portalLessonId);
+      }
+      renderGradeSelect();
+    };
+
+    if (els.pubButtons) {
+      els.pubButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          state.portalPub = btn.dataset.pub;
+          syncPortalMetaChange();
+        });
+      });
+    }
+    if (els.semButtons) {
+      els.semButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          state.portalSem = Number(btn.dataset.sem) || 1;
+          syncPortalMetaChange();
+        });
+      });
+    }
+    if (els.gradeNumButtons) {
+      els.gradeNumButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          state.portalGradeNum = Number(btn.dataset.gnum) || 4;
+          syncPortalMetaChange();
+        });
+      });
+    }
+    if (els.launchButtons) {
+      els.launchButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!state.portalLessonChosen || !state.portalLessonId) {
+            window.FarmSound.unlockVoice();
+            window.FarmSound.fail();
+            const alertModal = document.getElementById('modal-select-lesson-alert');
+            if (alertModal) alertModal.classList.remove('hidden');
+            return;
+          }
+          const mode = btn.getAttribute('data-launch-mode') || 'farm';
+          const bookId = catalog
+            ? catalog.makeBookId(state.portalPub, state.portalGradeNum, state.portalSem)
+            : state.currentGradeId;
+          enterGrade(bookId, mode);
+        });
+      });
+    }
+
+    function navigateFarmSubView(subView) {
+      window.FarmSound.unlockVoice();
+      window.FarmSound.strokeOk();
+      window.FarmSound.stopSpeak();
+      state.writeSessionId += 1;
+      state.quizSessionId += 1;
+      if (state.writer) state.writer.cancelQuiz();
+      if (window.BlindGames && typeof window.BlindGames.stop === 'function') {
+        window.BlindGames.stop();
+      }
+      setFarmSubView(subView);
+      renderFarm();
+      showScreen('farm');
+    }
+
+    const bindZoneTrigger = (el, subView) => {
+      if (!el) return;
+      el.addEventListener('click', () => navigateFarmSubView(subView));
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          navigateFarmSubView(subView);
+        }
+      });
+    };
+
+    bindZoneTrigger(els.btnEnterZoneCare, 'care');
+    bindZoneTrigger(els.btnEnterZoneGames, 'games');
+    if (els.btnFarmHubTop) els.btnFarmHubTop.addEventListener('click', () => navigateFarmSubView('hub'));
+    if (els.btnCareBackHub) els.btnCareBackHub.addEventListener('click', () => navigateFarmSubView('hub'));
+    if (els.btnGamesBackHub) els.btnGamesBackHub.addEventListener('click', () => navigateFarmSubView('hub'));
+    if (els.btnCareToGames) els.btnCareToGames.addEventListener('click', () => navigateFarmSubView('games'));
+    if (els.btnGamesToCare) els.btnGamesToCare.addEventListener('click', () => navigateFarmSubView('care'));
+
+    document.querySelectorAll('[data-blind-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        const mode = btn.getAttribute('data-blind-mode');
+        if (window.BlindGames) {
+          showScreen('blind');
+          window.BlindGames.open(mode, {
+            gradeId: state.currentGradeId,
+            lesson: getLesson(),
+            onReturnFarm: (targetView = 'games') => {
+              const destView = targetView === 'care' ? 'care' : 'games';
+              setFarmSubView(destView);
+              renderFarm();
+              showScreen('farm');
+            }
+          });
+        }
+      });
+    });
+
+    const openBattleDirect = async () => {
+      if (!window.PetBattle) return;
+      if (!isHydratedBook(grades[state.currentGradeId]) && window.CurriculumLoader && typeof window.CurriculumLoader.loadBook === 'function') {
+        await window.CurriculumLoader.loadBook(state.currentGradeId).catch(() => {});
+      }
+      showScreen('battle');
+      await window.PetBattle.open(state.currentGradeId);
+    };
+
+    const openAlchemyDirect = async () => {
+      if (!window.AlchemyGame) return;
+      if (!isHydratedBook(grades[state.currentGradeId]) && window.CurriculumLoader && typeof window.CurriculumLoader.loadBook === 'function') {
+        await window.CurriculumLoader.loadBook(state.currentGradeId).catch(() => {});
+      }
+      renderHeaderAndBg();
+      const chosenNums = (state.portalLessonNums && state.portalLessonNums.length > 0)
+        ? state.portalLessonNums.slice()
+        : (window.FarmStorage.getSelectedLessonNums ? (window.FarmStorage.getSelectedLessonNums(state.currentGradeId) || [getLesson().num]) : [getLesson().num]);
+      window.AlchemyGame.open(state.currentGradeId, { playWelcome: true, lessonNum: getLesson().num, lessonNums: chosenNums });
+      showScreen('alchemy');
+    };
+
+    if (els.portalLessonSelect) {
+      els.portalLessonSelect.addEventListener('change', (e) => {
+        const chosenId = e.target.value;
+        const bookId = catalog
+          ? catalog.makeBookId(state.portalPub, state.portalGradeNum, state.portalSem)
+          : state.currentGradeId;
+        if (!chosenId) {
+          state.portalLessonChosen = false;
+          state.portalLessonNums = [];
+          state.portalLessonId = null;
+          if (window.FarmStorage.setSelectedLessonNums) {
+            window.FarmStorage.setSelectedLessonNums(bookId, [], null);
+          } else if (window.FarmStorage.setPortalSelection) {
+            window.FarmStorage.setPortalSelection(bookId, null);
+          }
+          renderGradeSelect();
+          return;
+        }
+        const m = String(chosenId).match(/(\d+)$/);
+        const n = m ? Number(m[1]) : null;
+        state.portalLessonChosen = true;
+        state.portalLessonId = chosenId;
+        state.portalLessonNums = n ? [n] : [];
+        if (window.FarmStorage.setSelectedLessonNums) {
+          window.FarmStorage.setSelectedLessonNums(bookId, state.portalLessonNums, chosenId);
+        } else {
+          window.FarmStorage.setGradeLesson(bookId, chosenId);
+        }
+        renderGradeSelect();
+      });
+    }
+    if (els.btnPortalParentBypass) {
+      els.btnPortalParentBypass.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        state.parentBypass = true;
+        renderGradeSelect();
+      });
+    }
+
+    const goHomeScreen = () => {
+      state.writeSessionId += 1;
+      state.quizSessionId += 1;
+      const bMeta = catalog ? catalog.getBookMeta(state.currentGradeId) : null;
+      if (bMeta) {
+        state.portalPub = bMeta.publisherId || state.portalPub;
+        state.portalGradeNum = Number(bMeta.gradeNum) || state.portalGradeNum;
+        state.portalSem = Number(bMeta.semester) || state.portalSem;
+      }
+      const savedNums = window.FarmStorage.getSelectedLessonNums
+        ? window.FarmStorage.getSelectedLessonNums(state.currentGradeId)
+        : null;
+      const remembered = state.currentLessonId || (window.FarmStorage.getChosenLessonForBook
+        ? window.FarmStorage.getChosenLessonForBook(state.currentGradeId)
+        : null);
+      state.portalLessonNums = Array.isArray(savedNums) ? savedNums.slice() : [];
+      state.portalLessonChosen = Boolean(remembered || state.portalLessonNums.length > 0);
+      state.portalLessonId = remembered || null;
+      window.FarmSound.stopSpeak();
+      if (window.AlchemyGame) window.AlchemyGame.stop();
+      if (window.PetBattle && typeof window.PetBattle.stop === 'function') window.PetBattle.stop();
+      if (state.writer) {
+        try { state.writer.cancelQuiz(); } catch (_) {}
+      }
+      cleanupDemoWriter();
+      if (els.modalFail) els.modalFail.classList.add('hidden');
+      if (els.modalAdopted) els.modalAdopted.classList.add('hidden');
+      if (window.VocabStudy && typeof window.VocabStudy.close === 'function') window.VocabStudy.close();
+      closeFlowGateModal();
+      clearVoiceGuide();
+      renderGradeSelect();
+      showScreen('grade');
+    };
+
+    if (els.navIconHome) {
+      els.navIconHome.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        goHomeScreen();
+      });
+    }
+
+    if (els.topLessonPill) {
+      els.topLessonPill.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        window.FarmSound.stopSpeak();
+        const lesson = getLesson();
+        const grade = getGrade();
+        const save = window.FarmStorage.getLessonState(lesson.id);
+        if (window.VocabStudy && typeof window.VocabStudy.open === 'function') {
+          window.VocabStudy.open({
+            lesson,
+            grade,
+            masteredChars: save.masteredChars || []
+          });
+        }
+      });
+    }
+
+    if (els.navStepFarm) {
+      els.navStepFarm.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        openFarmCareToWrite();
+      });
+    }
+
+    if (els.navStepAlchemy) {
+      els.navStepAlchemy.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        window.FarmSound.stopSpeak();
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        if (state.writer) state.writer.cancelQuiz();
+        openAlchemyDirect();
+      });
+    }
+
+    if (els.navStepBattle) {
+      els.navStepBattle.addEventListener('click', async () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        window.FarmSound.stopSpeak();
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        if (state.writer) state.writer.cancelQuiz();
+        await openBattleDirect();
+      });
+    }
+
+    if (els.btnWritePeekDemo) {
+      els.btnWritePeekDemo.addEventListener('click', peekWriteDemo);
+    }
+
+    if (els.btnFlowGatePrimary) {
+      els.btnFlowGatePrimary.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const fn = state.flowGateOnPrimary || openFarmCareToWrite;
+        closeFlowGateModal();
+        fn();
+      });
+    }
+
+    if (els.btnFlowGateClose) {
+      els.btnFlowGateClose.addEventListener('click', () => {
+        window.FarmSound.strokeOk();
+        closeFlowGateModal();
+      });
+    }
+
+    if (els.btnFlowGateParent) {
+      els.btnFlowGateParent.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const fn = state.flowGateOnBypass;
+        closeFlowGateModal();
+        state.parentBypass = true;
+        syncAdventureStepper();
+        if (typeof fn === 'function') fn();
+      });
+    }
+
+    if (els.btnToggleBattle) {
+      els.btnToggleBattle.addEventListener('click', async () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        window.FarmSound.stopSpeak();
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        if (state.writer) state.writer.cancelQuiz();
+        const inBattle = els.screens.battle && els.screens.battle.classList.contains('active');
+        if (inBattle) {
+          setFarmSubView('care');
+          renderFarm();
+          showScreen('farm');
+        } else {
+          await openBattleDirect();
+        }
+      });
+    }
+
+    if (els.btnToggleAlchemy) {
+      els.btnToggleAlchemy.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        window.FarmSound.stopSpeak();
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        if (state.writer) {
+          state.writer.cancelQuiz();
+        }
+        const isAlchemy = els.screens.alchemy && els.screens.alchemy.classList.contains('active');
+        if (isAlchemy) {
+          setFarmSubView('care');
+          renderFarm();
+          showScreen('farm');
+        } else {
+          openAlchemyDirect();
+        }
+      });
+    }
+
+    if (els.btnSwitchGrade) {
+      els.btnSwitchGrade.addEventListener('click', () => {
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        window.FarmSound.stopSpeak();
+        if (window.AlchemyGame) window.AlchemyGame.stop();
+        if (window.PetBattle && typeof window.PetBattle.stop === 'function') window.PetBattle.stop();
+        if (state.writer) {
+          state.writer.cancelQuiz();
+        }
+        els.modalFail.classList.add('hidden');
+        els.modalAdopted.classList.add('hidden');
+        clearVoiceGuide();
+        renderGradeSelect();
+        showScreen('grade');
+      });
+    }
+
+    if (els.hanziTarget) {
+      els.hanziTarget.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    if (els.lessonSelect) {
+      els.lessonSelect.addEventListener('change', (e) => {
+        const newId = e.target.value;
+        if (!newId || newId === state.currentLessonId) return;
+        applyLessonSelection(newId);
+      });
+    }
+
+    if (els.btnVoiceGuide) {
+      els.btnVoiceGuide.addEventListener('click', runVoiceGuide);
+    }
+
+    if (els.btnBannerVoice) {
+      els.btnBannerVoice.addEventListener('click', runVoiceGuide);
+    }
+
+    const syncBgmButtons = (on) => {
+      if (els.btnToggleBgm) {
+        els.btnToggleBgm.textContent = on ? '🎵 背景音樂：開' : '🔇 背景音樂：關';
+        els.btnToggleBgm.title = on ? '關閉背景音樂' : '開啟背景音樂';
+        els.btnToggleBgm.classList.toggle('is-muted', !on);
+      }
+      if (els.btnGradeBgm) {
+        els.btnGradeBgm.textContent = on ? '🎵 背景音樂：開' : '🔇 背景音樂：關';
+        els.btnGradeBgm.classList.toggle('bgm-off', !on);
+      }
+    };
+    syncBgmButtons(window.FarmSound.isBgmEnabled());
+
+    const handleToggleBgm = () => {
+      const on = window.FarmSound.toggleBgm();
+      syncBgmButtons(on);
+      if (on && window.NetworkGuard && window.NetworkGuard.isOffline()) {
+        window.NetworkGuard.showOfflineError('目前沒有網路連線，背景音樂可能無法載入！請檢查網路後再試。', { force: true });
+      }
+    };
+    if (els.btnToggleBgm) els.btnToggleBgm.addEventListener('click', handleToggleBgm);
+    if (els.btnGradeBgm) els.btnGradeBgm.addEventListener('click', handleToggleBgm);
+
+    const syncVoiceButtons = (on) => {
+      const text = on ? '🔊 朗讀：開' : '🔇 朗讀：關';
+      let label = 'Sulafat 溫暖自然語音';
+      if (window.FarmSound && typeof window.FarmSound.getVoiceInfo === 'function') {
+        const info = window.FarmSound.getVoiceInfo();
+        if (info.engine === 'studio-sulafat') {
+          label = `Sulafat 真人感語音（${info.studioCount || 0} 句）`;
+        } else if (info.engine === 'natural-neural') {
+          label = `自然台灣語音：${info.voiceName}`;
+        }
+      }
+      const titleText = on ? `關閉語音朗讀（目前：${label}）` : '語音朗讀已關閉（點此開啟）';
+      if (els.btnToggleVoice) {
+        els.btnToggleVoice.textContent = text;
+        els.btnToggleVoice.title = titleText;
+        els.btnToggleVoice.classList.toggle('voice-off', !on);
+      }
+      if (els.btnGradeVoice) {
+        els.btnGradeVoice.textContent = text;
+        els.btnGradeVoice.title = titleText;
+        els.btnGradeVoice.classList.toggle('voice-off', !on);
+      }
+    };
+    syncVoiceButtons(window.FarmSound.isVoiceEnabled());
+    setTimeout(() => syncVoiceButtons(window.FarmSound.isVoiceEnabled()), 900);
+
+    const handleToggleVoice = () => {
+      const on = window.FarmSound.toggleVoice();
+      syncVoiceButtons(on);
+      if (on) {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.speak('語音朗讀已開啟', null, { userInitiated: true });
+      }
+    };
+    if (els.btnToggleVoice) els.btnToggleVoice.addEventListener('click', handleToggleVoice);
+    if (els.btnGradeVoice) els.btnGradeVoice.addEventListener('click', handleToggleVoice);
+    if (els.btnGoBalloonFood) els.btnGoBalloonFood.addEventListener('click', () => launchBalloonModeFromCare('food'));
+    if (els.btnGoBalloonDecor) els.btnGoBalloonDecor.addEventListener('click', () => launchBalloonModeFromCare('decor'));
+
+    const spinCareGachaAction = () => {
+      const lesson = getLesson();
+      window.FarmSound.unlockVoice();
+      clearVoiceGuide();
+      if (!window.FarmStorage || typeof window.FarmStorage.spinCareGacha !== 'function') return null;
+      const res = window.FarmStorage.spinCareGacha(lesson.id);
+      if (!res || !res.ok || !res.item) return res;
+      window.FarmSound.success();
+      if (els.gachaMachineStage) {
+        els.gachaMachineStage.classList.remove('gacha-spinning');
+        void els.gachaMachineStage.offsetWidth;
+        els.gachaMachineStage.classList.add('gacha-spinning');
+        setTimeout(() => {
+          if (els.gachaMachineStage) els.gachaMachineStage.classList.remove('gacha-spinning');
+        }, 720);
+      }
+      clearCareSelections();
+      renderFarm();
+      if (els.gachaResultBanner) {
+        els.gachaResultBanner.className = 'gacha-result-banner won';
+        els.gachaResultBanner.innerHTML = `🎉 獲得 <strong>${res.item.emoji} ${res.item.name}</strong>`;
+      }
+      return res;
+    };
+
+    if (els.btnCareGachaSpin) {
+      els.btnCareGachaSpin.addEventListener('click', spinCareGachaAction);
+    }
+
+    if (els.btnWriteSpeak) {
+      els.btnWriteSpeak.addEventListener('click', () => {
+        const target = state.selectedChar;
+        if (!target) return;
+        window.FarmSound.unlockVoice();
+        const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+        const toHex = (s) => Array.from(String(s || '')).map((c) => c.codePointAt(0).toString(16)).join('_');
+        const clipKey = cleanWord ? `dictation/d_${toHex(target.char)}_${toHex(cleanWord)}` : '';
+        if (target.isZhuyin) {
+          window.FarmSound.speak(`${target.char}，${cleanWord || target.char}`, null, { userInitiated: true });
+        } else if (state.writeMode === 'adopt-dictation') {
+          const dictSpeech = `請寫出，${cleanWord}，的，${target.char}`;
+          if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
+            window.FarmSound.playVoiceClip(clipKey, dictSpeech, null, { userInitiated: true });
+          } else {
+            window.FarmSound.speak(dictSpeech, null, { userInitiated: true });
+          }
+        } else {
+          const strokeSpeech = `${target.char}，${target.word}，${target.word}的${target.char}`;
+          if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
+            window.FarmSound.playVoiceClip(clipKey, strokeSpeech, null, { userInitiated: true });
+          } else {
+            window.FarmSound.speak(strokeSpeech, null, { userInitiated: true });
+          }
+        }
+      });
+    }
+
+    if (els.btnShopSpeak) {
+      els.btnShopSpeak.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        const qc = state.activeQuizChar;
+        if (els.stageZhuyinWords && els.stageZhuyinWords.classList.contains('active') && qc) {
+          const wordsStr = (state.activeZwOptionWords || []).join('、');
+          window.FarmSound.speak(`${wordsStr}，這三個詞哪一個有${qc.char}？點詞語旁邊的小喇叭可以聽喔！`, null, { userInitiated: true });
+        } else if (els.stageZhuyin && els.stageZhuyin.classList.contains('active')) {
+          window.FarmSound.playVoiceClip('quiz-zhuyin', '請看畫面上的國字和詞語，選出正確的注音喔！', null, { userInitiated: true });
+        } else {
+          const wordHint = qc && qc.word ? `詞語是${qc.word}。` : '';
+          window.FarmSound.playVoiceClip('quiz-radical', `請問這個國字是什麼部首呢？${wordHint}`, null, { userInitiated: true });
+        }
+      });
+    }
+
+    if (els.btnDecorUnequipMode) {
+      els.btnDecorUnequipMode.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        const nextVal = !state.decorUnequipMode;
+        clearCareSelections();
+        state.decorUnequipMode = nextVal;
+        renderFarm();
+      });
+    }
+
+    const syncSoundButton = (on) => {
+      if (!els.btnToggleSound) return;
+      els.btnToggleSound.textContent = on ? '🔔 互動音效：開' : '🔕 互動音效：關';
+      els.btnToggleSound.classList.toggle('is-muted', !on);
+    };
+    syncSoundButton(window.FarmSound.isEnabled());
+
+    if (els.btnToggleSound) {
+      els.btnToggleSound.addEventListener('click', () => {
+        const on = window.FarmSound.toggle();
+        syncSoundButton(on);
+      });
+    }
+
+    if (els.btnResetFarm) {
+      els.btnResetFarm.addEventListener('click', () => {
+        closeGlobalMenu();
+        const lesson = getLesson();
+        if (confirm(`確定要清空「第 ${lesson.num} 課・${lesson.worldName}」的動物與飼料紀錄嗎？`)) {
+          window.FarmStorage.clearLesson(lesson.id);
+          clearCareSelections();
+          state.lastTestedChar = null;
+          delete state.reviewQueues[lesson.id];
+          clearVoiceGuide();
+          renderFarm();
+        }
+      });
+    }
+
+    if (els.btnReplayDemoBox) {
+      els.btnReplayDemoBox.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        if (state.demoWriter && typeof state.demoWriter.loopCharacterAnimation === 'function') {
+          try {
+            if (typeof state.demoWriter.pauseAnimation === 'function') state.demoWriter.pauseAnimation();
+            state.demoWriter.loopCharacterAnimation();
+          } catch (_) {}
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-back]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.writeSessionId += 1;
+        state.quizSessionId += 1;
+        window.FarmSound.stopSpeak();
+        if (state.writer) {
+          try { state.writer.cancelQuiz(); } catch (_) {}
+        }
+        cleanupDemoWriter();
+        const dest = btn.getAttribute('data-back');
+        if (dest === 'farm') {
+          setFarmSubView('care');
+          renderFarm();
+        }
+        showScreen(dest);
+      });
+    });
+
+    els.btnRetryWrite.addEventListener('click', () => {
+      startDemoThenWrite({ keepSymbolIndex: true, forceDemo: state.writeMode !== 'feed' });
+    });
+
+    els.btnChangeChar.addEventListener('click', () => {
+      els.modalFail.classList.add('hidden');
+      const lesson = getLesson();
+      state.selectedChar = state.writeMode === 'feed' ? pickNextFeedChar(lesson) : pickNextCharacter(lesson);
+      startDemoThenWrite();
+    });
+
+    if (els.btnWriteNextFeed) {
+      els.btnWriteNextFeed.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        els.modalAdopted.classList.add('hidden');
+        const lesson = getLesson();
+        const nextFeed = state.writingFeed || (lesson.feeds && lesson.feeds[0]);
+        if (nextFeed) {
+          startWriteForFeed(nextFeed);
+        }
+      });
+    }
+
+    els.btnGoFarmAfterAdopt.addEventListener('click', () => {
+      window.FarmSound.unlockVoice();
+      els.modalAdopted.classList.add('hidden');
+      cleanupDemoWriter();
+      setFarmSubView('care');
+      renderFarm();
+      showScreen('farm');
+    });
+
+    els.btnBackToFarmFeed.addEventListener('click', () => {
+      setFarmSubView('care');
+      renderFarm();
+      showScreen('farm');
+    });
+
+    els.btnBuyMore.addEventListener('click', () => {
+      openShopCatalog();
+    });
+  }
+
+  window.FarmAppSync = {
+    selectLessonByNum(num) {
+      const grade = getGrade();
+      const target = (grade.lessons || []).find((l) => l.num === Number(num));
+      if (!target) return;
+      state.currentLessonId = target.id;
+      state.portalLessonChosen = true;
+      state.portalLessonId = target.id;
+      state.portalLessonNums = [Number(target.num)];
+      clearCareSelections();
+      state.lastTestedChar = null;
+      window.FarmStorage.setGradeLesson(state.currentGradeId, target.id);
+      const inAlch = isAlchemyActive();
+      renderLessonSelect(inAlch);
+      renderHeaderAndBg(inAlch);
+    },
+    refreshHeader() {
+      const inAlch = isAlchemyActive();
+      renderLessonSelect(inAlch);
+      renderHeaderAndBg(inAlch);
+    },
+    refreshTopStepper() {
+      syncAdventureStepper();
+    },
+    openBookMode(bookId, mode = 'farm') {
+      return enterGrade(bookId, mode);
+    },
+    openBattle() {
+      return enterGrade(state.currentGradeId, 'battle');
+    },
+    openAlchemy(arg) {
+      const opts = (arg && typeof arg === 'object')
+        ? { lessonNum: getLesson().num, ...arg }
+        : (typeof arg === 'number' ? { lessonNum: arg } : { playWelcome: true, lessonNum: getLesson().num });
+      window.__pendingAlchemyOpts = opts;
+      return enterGrade(state.currentGradeId, 'alchemy').then(() => {
+        if (arg && typeof arg === 'number' && window.AlchemyGame) {
+          window.AlchemyGame.setLesson(arg);
+        }
+      });
+    },
+    openFarm(subView = 'care') {
+      setFarmSubView(subView);
+      renderFarm();
+      showScreen('farm');
+    },
+    openFarmCareToWrite() {
+      openFarmCareToWrite();
+    },
+    getAdoptBatchInfo() {
+      return getAdoptBatchInfo(getLesson());
+    },
+    spinCareGacha() {
+      const lesson = getLesson();
+      const res = window.FarmStorage.spinCareGacha(lesson.id);
+      renderFarm();
+      return res;
+    },
+    getCurrentBookId() {
+      return state.currentGradeId;
+    },
+    getCurrentLessonId() {
+      return state.currentLessonId;
+    },
+    getCurrentLesson() {
+      return getLesson();
+    },
+    getCurrentLessonGate() {
+      return getCurrentLessonGate();
+    },
+    isParentBypass() {
+      return Boolean(state.parentBypass);
+    },
+    setParentBypass(val) {
+      state.parentBypass = Boolean(val);
+      syncAdventureStepper();
+    },
+    showFlowGateModal(options) {
+      showFlowGateModal(options);
+    },
+    closeFlowGateModal() {
+      closeFlowGateModal();
+    },
+    startWriteForFeed(feedIdOrObj) {
+      const lesson = getLesson();
+      const feed = typeof feedIdOrObj === 'string'
+        ? (lesson.feeds || []).find((f) => f.id === feedIdOrObj) || (lesson.feeds && lesson.feeds[0])
+        : feedIdOrObj;
+      if (feed) startWriteForFeed(feed);
+    },
+    openFeedQuiz(feedId, forcedChar) {
+      const lesson = getLesson();
+      const feed = (lesson.feeds || []).find((f) => f.id === feedId) || (lesson.feeds && lesson.feeds[0]);
+      if (!feed) return;
+      showScreen('shop');
+      startBuyFeedQuiz(feed, forcedChar);
+    },
+    openLessonVocab() {
+      const lesson = getLesson();
+      const grade = getGrade();
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      if (window.VocabStudy && typeof window.VocabStudy.open === 'function') {
+        window.VocabStudy.open({
+          lesson,
+          grade,
+          masteredChars: save.masteredChars || []
+        });
+      }
+    }
+  };
+
+  function renderProfilePills() {
+    if (!window.FarmStorage || typeof window.FarmStorage.getActiveProfile !== 'function') return;
+    const prof = window.FarmStorage.getActiveProfile();
+    const av = window.FarmStorage.getAvatarMeta ? window.FarmStorage.getAvatarMeta(prof.avatarId) : { src: './images/avatars/avatar-neutral-1.png?v=59', alt: '角色頭像' };
+    const homeMenuAv = document.getElementById('home-menu-avatar');
+    const topMenuAv = document.getElementById('top-menu-avatar');
+    const homeAv = document.getElementById('home-profile-avatar');
+    const homeName = document.getElementById('home-profile-name');
+    const topAv = document.getElementById('top-profile-avatar');
+    const topName = document.getElementById('top-profile-name');
+    if (homeMenuAv) { homeMenuAv.src = av.src; homeMenuAv.alt = av.alt; }
+    if (topMenuAv) { topMenuAv.src = av.src; topMenuAv.alt = av.alt; }
+    if (homeAv) { homeAv.src = av.src; homeAv.alt = av.alt; }
+    if (homeName) homeName.textContent = prof.name || '小冒險家';
+    if (topAv) { topAv.src = av.src; topAv.alt = av.alt; }
+    if (topName) topName.textContent = prof.name || '小冒險家';
+  }
+
+  let activeMenuTrigger = null;
+  function closeGlobalMenu() {
+    const pop = document.getElementById('global-menu-popover');
+    if (pop) pop.classList.add('hidden');
+    ['btn-home-menu', 'btn-top-menu'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+    activeMenuTrigger = null;
+  }
+
+  function openGlobalMenu(anchorBtn) {
+    const pop = document.getElementById('global-menu-popover');
+    if (!pop || !anchorBtn) return;
+    const rect = anchorBtn.getBoundingClientRect();
+    const topPos = Math.min(Math.max(8, Math.round(rect.bottom + 8)), Math.max(8, window.innerHeight - 360));
+    const rightPos = Math.max(10, Math.round(window.innerWidth - rect.right));
+    pop.style.top = `${topPos}px`;
+    pop.style.right = `${rightPos}px`;
+    pop.classList.remove('hidden');
+    anchorBtn.setAttribute('aria-expanded', 'true');
+    activeMenuTrigger = anchorBtn;
+  }
+
+  function toggleGlobalMenu(anchorBtn) {
+    const pop = document.getElementById('global-menu-popover');
+    if (!pop || !anchorBtn) return;
+    const isOpen = !pop.classList.contains('hidden');
+    if (isOpen && activeMenuTrigger === anchorBtn) {
+      closeGlobalMenu();
+    } else {
+      closeGlobalMenu();
+      openGlobalMenu(anchorBtn);
+    }
+  }
+
+  let profileDraft = { editAvatarId: 'neutral-1', newAvatarId: 'neutral-1' };
+
+  function renderAvatarChoicesGrid(containerEl, selectedId, onPick) {
+    if (!containerEl || !window.FarmStorage || !Array.isArray(window.FarmStorage.AVATAR_CATALOG)) return;
+    containerEl.innerHTML = '';
+    window.FarmStorage.AVATAR_CATALOG.forEach((av) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `profile-avatar-choice ${av.id === selectedId ? 'selected' : ''}`.trim();
+      btn.dataset.avatarId = av.id;
+      btn.title = av.alt;
+      btn.setAttribute('aria-pressed', String(av.id === selectedId));
+      btn.innerHTML = `<img src="${av.src}" alt="${av.alt}">`;
+      btn.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        onPick(av.id);
+      });
+      containerEl.appendChild(btn);
+    });
+  }
+
+  function renderProfileModalContents() {
+    if (!window.FarmStorage || typeof window.FarmStorage.getProfiles !== 'function') return;
+    const meta = window.FarmStorage.getProfiles();
+    const active = window.FarmStorage.getActiveProfile();
+    const editNameInput = document.getElementById('profile-edit-name');
+    const editAvatarsEl = document.getElementById('profile-edit-avatars');
+    const listGridEl = document.getElementById('profile-list-grid');
+    const newAvatarsEl = document.getElementById('profile-new-avatars');
+
+    if (editNameInput && document.activeElement !== editNameInput) {
+      editNameInput.value = active.name || '小冒險家';
+    }
+    if (!profileDraft.editAvatarId) profileDraft.editAvatarId = active.avatarId;
+    const renderEditGrid = (aid) => {
+      profileDraft.editAvatarId = aid;
+      renderAvatarChoicesGrid(editAvatarsEl, profileDraft.editAvatarId, renderEditGrid);
+    };
+    renderEditGrid(profileDraft.editAvatarId);
+
+    if (newAvatarsEl) {
+      const renderNewGrid = (aid) => {
+        profileDraft.newAvatarId = aid;
+        renderAvatarChoicesGrid(newAvatarsEl, profileDraft.newAvatarId, renderNewGrid);
+      };
+      renderNewGrid(profileDraft.newAvatarId);
+    }
+
+    if (listGridEl) {
+      listGridEl.innerHTML = '';
+      meta.profiles.forEach((p) => {
+        const av = window.FarmStorage.getAvatarMeta(p.avatarId);
+        const isAct = p.id === meta.activeId;
+        const row = document.createElement('div');
+        row.className = `profile-roster-card ${isAct ? 'is-active' : ''}`.trim();
+        row.dataset.profileId = p.id;
+        row.innerHTML = `
+          <img class="profile-roster-avatar" src="${av.src}" alt="${av.alt}">
+          <div class="profile-roster-info">
+            <div class="profile-roster-name">${p.name}${isAct ? ' <span class="profile-active-tag">目前使用中</span>' : ''}</div>
+            <div class="profile-roster-time">上次存檔：${new Date(p.lastSavedAt || p.createdAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })}</div>
+          </div>
+          <div class="profile-roster-actions">
+            ${isAct ? '' : '<button type="button" class="profile-switch-btn">切換</button>'}
+            ${meta.profiles.length > 1 ? '<button type="button" class="profile-delete-btn" title="刪除此角色">🗑️</button>' : ''}
+          </div>
+        `;
+        const switchBtn = row.querySelector('.profile-switch-btn');
+        if (switchBtn) {
+          switchBtn.addEventListener('click', () => {
+            window.FarmSound.unlockVoice();
+            window.FarmSound.success();
+            window.FarmStorage.switchProfile(p.id);
+            applyProfileSwitch();
+            const m = document.getElementById('modal-profiles');
+            if (m) m.classList.add('hidden');
+          });
+        }
+        const delBtn = row.querySelector('.profile-delete-btn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => {
+            if (!confirm(`確定要刪除角色「${p.name}」的存檔嗎？`)) return;
+            window.FarmStorage.deleteProfile(p.id);
+            profileDraft.editAvatarId = window.FarmStorage.getActiveProfile().avatarId;
+            applyProfileSwitch();
+            renderProfileModalContents();
+          });
+        }
+        listGridEl.appendChild(row);
+      });
+    }
+  }
+
+  function openProfileModal() {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    const active = window.FarmStorage.getActiveProfile();
+    profileDraft.editAvatarId = active.avatarId;
+    profileDraft.newAvatarId = window.FarmStorage.pickRandomNeutralAvatarId();
+    const newNameInput = document.getElementById('profile-new-name');
+    if (newNameInput) newNameInput.value = '';
+    const editNameInput = document.getElementById('profile-edit-name');
+    if (editNameInput) editNameInput.value = active.name || '小冒險家';
+    renderProfileModalContents();
+    const modal = document.getElementById('modal-profiles');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function applyProfileSwitch() {
+    window.FarmSound.stopSpeak();
+    if (window.AlchemyGame && typeof window.AlchemyGame.stop === 'function') window.AlchemyGame.stop();
+    if (window.PetBattle && typeof window.PetBattle.stop === 'function') window.PetBattle.stop();
+    if (window.VocabStudy && typeof window.VocabStudy.close === 'function') window.VocabStudy.close();
+    state.parentBypass = false;
+    clearCareSelections();
+    const savedProfPortal = window.FarmStorage.getPortalSelection ? window.FarmStorage.getPortalSelection() : null;
+    const bid = (savedProfPortal && savedProfPortal.bookId) || (window.FarmStorage.getCurrentBookId ? window.FarmStorage.getCurrentBookId() : 'kangxuan-g4-s1');
+    const bMeta = catalog ? catalog.getBookMeta(bid) : { publisherId: 'kangxuan', gradeNum: 4, semester: 1 };
+    state.currentGradeId = bid;
+    state.portalPub = (bMeta && bMeta.publisherId) || 'kangxuan';
+    state.portalGradeNum = (bMeta && Number(bMeta.gradeNum)) || 4;
+    state.portalSem = (bMeta && Number(bMeta.semester)) || 1;
+    state.portalLessonChosen = Boolean(savedProfPortal && (savedProfPortal.lessonId || (Array.isArray(savedProfPortal.lessonNums) && savedProfPortal.lessonNums.length > 0)));
+    state.portalLessonId = (savedProfPortal && savedProfPortal.lessonId) || null;
+    state.portalLessonNums = (savedProfPortal && Array.isArray(savedProfPortal.lessonNums) && savedProfPortal.lessonNums.length > 0)
+      ? savedProfPortal.lessonNums.slice()
+      : (window.FarmStorage.getSelectedLessonNums ? (window.FarmStorage.getSelectedLessonNums(bid) || []) : []);
+    const gObj = grades[state.currentGradeId] || grades.g4;
+    state.currentLessonId = window.FarmStorage.getGradeLessonId(state.currentGradeId, gObj ? gObj.defaultLessonId : 'l7');
+    renderProfilePills();
+    renderGradeSelect();
+    showScreen('grade');
+  }
+
+  function handleManualSave() {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.success();
+    const res = window.FarmStorage.manualSave();
+    renderProfilePills();
+    const modal = document.getElementById('modal-save-game');
+    const statusEl = document.getElementById('save-modal-status');
+    const timeEl = document.getElementById('save-modal-time');
+    const sumEl = document.getElementById('save-modal-summary');
+    const alch = window.FarmStorage.getAlchemyState(state.currentGradeId);
+    const dex = window.FarmStorage.getMonsterDex ? window.FarmStorage.getMonsterDex() : {};
+    if (statusEl) statusEl.textContent = `✅ 已為「${res.profileName}」安全儲存所有冒險進度！`;
+    if (timeEl) timeEl.textContent = `存檔時間：${new Date(res.savedAt).toLocaleString('zh-TW')}`;
+    if (sumEl) {
+      const petCount = Object.keys((alch && alch.pets) || {}).length;
+      const dexCount = Object.keys(dex || {}).length;
+      sumEl.textContent = `🐾 目前擁有魔法寵物 ${petCount} 隻 ・ 📖 怪獸圖鑑 ${dexCount}/100`;
+    }
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function handleExportBackup() {
+    const json = window.FarmStorage.exportBackupJson();
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `魔法寵物樂園備份_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function openExitModal() {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    const res = window.FarmStorage.manualSave();
+    const descEl = document.getElementById('exit-modal-desc');
+    if (descEl) {
+      descEl.textContent = `系統已自動將「${res.profileName}」的生字、動物樂園、魔法寵物與怪獸圖鑑全部存好，可以安心休息喔！`;
+    }
+    const modal = document.getElementById('modal-exit-game');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function confirmExitGame() {
+    const res = window.FarmStorage.manualSave();
+    const prof = window.FarmStorage.getActiveProfile();
+    const av = window.FarmStorage.getAvatarMeta(prof.avatarId);
+    window.FarmSound.stopSpeak();
+    if (window.AlchemyGame && typeof window.AlchemyGame.stop === 'function') window.AlchemyGame.stop();
+    if (window.PetBattle && typeof window.PetBattle.stop === 'function') window.PetBattle.stop();
+    const exitModal = document.getElementById('modal-exit-game');
+    if (exitModal) exitModal.classList.add('hidden');
+    const cover = document.getElementById('exit-goodbye-screen');
+    const avEl = document.getElementById('exit-goodbye-avatar');
+    const titleEl = document.getElementById('exit-goodbye-title');
+    if (avEl) { avEl.src = av.src; avEl.alt = av.alt; }
+    if (titleEl) titleEl.textContent = `🌙 晚安！已為「${res.profileName}」安全存好所有冒險進度`;
+    if (cover) cover.classList.remove('hidden');
+  }
+
+  if (window.AlchemyGame && typeof window.AlchemyGame.init === 'function') {
+    window.AlchemyGame.init();
+  }
+  if (window.PetBattle && typeof window.PetBattle.init === 'function') {
+    window.PetBattle.init();
+  }
+  bindEvents();
+
+  // Bind Multi-Child Profile Switcher, Manual Save/Backup, and Exit Game buttons
+  const bindById = (id, ev, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener(ev, fn);
+  };
+  bindById('btn-home-voice-guide', 'click', () => runGlobalVoiceGuide(true));
+  bindById('btn-arena-voice-guide', 'click', () => runGlobalVoiceGuide(true));
+  bindById('btn-close-voice-caption', 'click', () => {
+    window.FarmSound.stopSpeak();
+    hideGlobalVoiceCaption();
+  });
+
+  bindById('btn-home-menu', 'click', (e) => {
+    e.stopPropagation();
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    toggleGlobalMenu(e.currentTarget);
+  });
+  bindById('btn-top-menu', 'click', (e) => {
+    e.stopPropagation();
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    toggleGlobalMenu(e.currentTarget);
+  });
+  bindById('btn-global-menu-close', 'click', closeGlobalMenu);
+  document.addEventListener('click', (e) => {
+    const pop = document.getElementById('global-menu-popover');
+    if (!pop || pop.classList.contains('hidden')) return;
+    if (pop.contains(e.target)) return;
+    const hBtn = document.getElementById('btn-home-menu');
+    const tBtn = document.getElementById('btn-top-menu');
+    if ((hBtn && hBtn.contains(e.target)) || (tBtn && tBtn.contains(e.target))) return;
+    closeGlobalMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeGlobalMenu();
+  });
+
+  bindById('btn-home-profile', 'click', () => { closeGlobalMenu(); openProfileModal(); });
+  bindById('btn-top-profile', 'click', () => { closeGlobalMenu(); openProfileModal(); });
+  const closeProfileModal = () => {
+    const m = document.getElementById('modal-profiles');
+    if (m) m.classList.add('hidden');
+  };
+  bindById('btn-profile-close', 'click', closeProfileModal);
+  const profileModalEl = document.getElementById('modal-profiles');
+  if (profileModalEl) {
+    profileModalEl.addEventListener('click', (e) => {
+      if (e.target === profileModalEl) closeProfileModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && profileModalEl && !profileModalEl.classList.contains('hidden')) {
+      closeProfileModal();
+    }
+  });
+  bindById('btn-profile-save-edit', 'click', () => {
+    const active = window.FarmStorage.getActiveProfile();
+    const nameInput = document.getElementById('profile-edit-name');
+    const updated = window.FarmStorage.updateProfile(active.id, {
+      name: nameInput ? nameInput.value : active.name,
+      avatarId: profileDraft.editAvatarId
+    });
+    if (updated) {
+      window.FarmSound.success();
+      renderProfilePills();
+      renderProfileModalContents();
+    }
+  });
+  bindById('btn-profile-create', 'click', () => {
+    const newNameInput = document.getElementById('profile-new-name');
+    window.FarmStorage.createProfile({
+      name: newNameInput ? newNameInput.value : '',
+      avatarId: profileDraft.newAvatarId,
+      autoSwitch: true
+    });
+    window.FarmSound.success();
+    applyProfileSwitch();
+    const m = document.getElementById('modal-profiles');
+    if (m) m.classList.add('hidden');
+  });
+
+  bindById('btn-home-save', 'click', () => { closeGlobalMenu(); handleManualSave(); });
+  bindById('btn-top-save', 'click', () => { closeGlobalMenu(); handleManualSave(); });
+  bindById('btn-save-close', 'click', () => {
+    const m = document.getElementById('modal-save-game');
+    if (m) m.classList.add('hidden');
+  });
+  bindById('btn-save-export', 'click', handleExportBackup);
+  bindById('btn-save-import', 'click', () => {
+    const inp = document.getElementById('input-save-import');
+    if (inp) inp.click();
+  });
+  bindById('input-save-import', 'change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = window.FarmStorage.importBackupJson(String(reader.result || ''));
+      if (res.ok) {
+        window.FarmSound.success();
+        applyProfileSwitch();
+        const m = document.getElementById('modal-save-game');
+        if (m) m.classList.add('hidden');
+        alert(`✅ 成功還原 ${res.profileCount} 位角色的冒險存檔！`);
+      } else {
+        alert(res.error || '還原失敗');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  bindById('btn-select-lesson-alert-ok', 'click', () => {
+    const m = document.getElementById('modal-select-lesson-alert');
+    if (m) m.classList.add('hidden');
+    const pickerEl = els.portalLessonPicker || els.portalRangeFrom;
+    if (pickerEl) {
+      pickerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      pickerEl.classList.remove('pulse-remind');
+      void pickerEl.offsetWidth;
+      pickerEl.classList.add('pulse-remind');
+      setTimeout(() => pickerEl && pickerEl.classList.remove('pulse-remind'), 1200);
+    }
+  });
+  bindById('btn-home-exit', 'click', () => { closeGlobalMenu(); openExitModal(); });
+  bindById('btn-top-exit', 'click', () => { closeGlobalMenu(); openExitModal(); });
+  bindById('btn-exit-confirm', 'click', confirmExitGame);
+  bindById('btn-exit-home', 'click', () => {
+    const m = document.getElementById('modal-exit-game');
+    if (m) m.classList.add('hidden');
+    window.FarmStorage.manualSave();
+    const bMeta = catalog ? catalog.getBookMeta(state.currentGradeId) : null;
+    if (bMeta) {
+      state.portalPub = bMeta.publisherId || state.portalPub;
+      state.portalGradeNum = Number(bMeta.gradeNum) || state.portalGradeNum;
+      state.portalSem = Number(bMeta.semester) || state.portalSem;
+    }
+    const savedNums = window.FarmStorage.getSelectedLessonNums
+      ? window.FarmStorage.getSelectedLessonNums(state.currentGradeId)
+      : null;
+    const remembered = state.currentLessonId || (window.FarmStorage.getChosenLessonForBook
+      ? window.FarmStorage.getChosenLessonForBook(state.currentGradeId)
+      : null);
+    state.portalLessonNums = Array.isArray(savedNums) ? savedNums.slice() : [];
+    state.portalLessonChosen = Boolean(remembered || state.portalLessonNums.length > 0);
+    state.portalLessonId = remembered || null;
+    renderGradeSelect();
+    showScreen('grade');
+  });
+  bindById('btn-exit-cancel', 'click', () => {
+    const m = document.getElementById('modal-exit-game');
+    if (m) m.classList.add('hidden');
+  });
+  bindById('btn-exit-resume', 'click', () => {
+    const c = document.getElementById('exit-goodbye-screen');
+    if (c) c.classList.add('hidden');
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    renderProfilePills();
+    renderGradeSelect();
+  });
+
+  renderProfilePills();
+  renderGradeSelect();
+  showScreen('grade');
+})();

@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#A8E6CF">
+  <title>魔法寵物養成動物保衛戰・國小 1～6 年級國語 AI 遊戲家教（康軒／翰林／南一）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css?v=69">
+  <link rel="stylesheet" href="./css/alchemy.css?v=61">
+  <link rel="stylesheet" href="./css/battle.css?v=61">
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
+</head>
+<body>
+  <div id="offline-status-banner" class="offline-banner hidden" role="alert">📡 目前沒有網路連線（離線中）：筆順示範、未快取語音與背景音樂需要連網才能正常載入。</div>
+  <div id="network-toast" class="network-toast hidden" role="alert" aria-live="assertive"></div>
+  <div id="app" class="app-shell">
+    <!-- ================= TOP BAR (CONTEXTUAL 3-ICON NAV) ================= -->
+    <header id="top-bar" class="top-bar hidden">
+      <nav id="contextual-nav-icons" class="contextual-nav-icons" aria-label="關卡快速切換">
+        <button type="button" id="nav-icon-home" class="nav-icon-btn nav-home" data-nav-dest="home" title="回到首頁（換課次・年級・版本）">
+          <img class="nav-icon-img" src="./images/grade/icon-home.png?v=55" alt="首頁">
+          <span class="nav-icon-text">
+            <strong>首頁</strong>
+            <small class="nav-icon-sub">換年級版本</small>
+          </span>
+        </button>
+        <button type="button" id="nav-icon-farm" class="nav-icon-btn nav-farm" data-nav-dest="farm" title="前往打造動物樂園">
+          <img class="nav-icon-img" src="./images/grade/icon-farm.png?v=58" alt="打造動物樂園">
+          <span class="nav-icon-text">
+            <strong>打造動物樂園</strong>
+            <small id="nav-farm-badge" class="nav-icon-badge">0/18 字</small>
+          </span>
+        </button>
+        <button type="button" id="nav-icon-alchemy" class="nav-icon-btn nav-alchemy" data-nav-dest="alchemy" title="前往魔法寵物養成">
+          <img class="nav-icon-img" src="./images/grade/icon-pet.png?v=55" alt="魔法寵物養成">
+          <span class="nav-icon-text">
+            <strong>魔法寵物養成</strong>
+            <small id="nav-alchemy-badge" class="nav-icon-badge">✨ 養成</small>
+          </span>
+        </button>
+        <button type="button" id="nav-icon-battle" class="nav-icon-btn nav-battle" data-nav-dest="battle" title="前往保衛樂園打怪">
+          <img class="nav-icon-img" src="./images/grade/icon-battle.png?v=55" alt="保衛樂園打怪">
+          <span class="nav-icon-text">
+            <strong>保衛樂園打怪</strong>
+            <small id="nav-battle-badge" class="nav-icon-badge">⚔️ 可出戰</small>
+          </span>
+        </button>
+      </nav>
+      <div class="top-utility-tools">
+        <button type="button" id="top-lesson-pill" class="top-lesson-pill" title="點選查看本課生字、注音、部首、造詞與延伸成語">第 7 課・0/18 字 <span class="lesson-view-tag">(查看教學)</span></button>
+        <button type="button" id="btn-voice-guide" class="voice-guide-pill-btn" title="聽本頁操作語音引導">🗣️ 語音引導</button>
+        <button type="button" id="btn-top-menu" class="corner-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="開啟角色與設定選單" title="角色、朗讀、音樂、存檔與離開">
+          <img id="top-menu-avatar" class="corner-menu-avatar" src="./images/avatars/avatar-neutral-1.png?v=59" alt="選單">
+          <span class="corner-menu-badge" aria-hidden="true">☰</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= TOP-RIGHT UNIFIED UTILITY MENU ================= -->
+    <div id="global-menu-popover" class="global-menu-popover hidden" role="menu" aria-label="角色與系統選單">
+      <div class="global-menu-head">
+        <span class="global-menu-title">⚙️ 角色與設定</span>
+        <button type="button" id="btn-global-menu-close" class="global-menu-close" aria-label="關閉選單">✕</button>
+      </div>
+      <button type="button" id="btn-top-profile" class="global-menu-item profile-row" role="menuitem">
+        <img id="top-profile-avatar" class="profile-pill-avatar" src="./images/avatars/avatar-neutral-1.png?v=59" alt="角色頭像">
+        <span class="global-menu-item-text">
+          <strong id="top-profile-name">小冒險家</strong>
+          <small>切換角色・頭像</small>
+        </span>
+        <span class="global-menu-arrow">›</span>
+      </button>
+      <div class="global-menu-divider"></div>
+      <button type="button" id="btn-toggle-voice" class="global-menu-item voice-toggle-pill" role="menuitem">🔊 朗讀：開</button>
+      <button type="button" id="btn-toggle-bgm" class="global-menu-item" role="menuitem">🎵 背景音樂：開</button>
+      <button type="button" id="btn-toggle-sound" class="global-menu-item" role="menuitem">🔔 互動音效：開</button>
+      <div class="global-menu-divider"></div>
+      <button type="button" id="btn-top-save" class="global-menu-item save-row" role="menuitem">💾 存檔與備份</button>
+      <button type="button" id="btn-reset-farm" class="global-menu-item reset-row farm-only-top" role="menuitem">🗑️ 清空本課紀錄</button>
+      <button type="button" id="btn-top-exit" class="global-menu-item exit-row" role="menuitem">🚪 離開遊戲</button>
+    </div>
+
+    <!-- ================= GLOBAL VOICE GUIDE CAPTION ================= -->
+    <div id="global-voice-caption" class="global-voice-caption hidden" role="status" aria-live="polite">
+      <span id="global-voice-caption-text"></span>
+      <button type="button" id="btn-close-voice-caption" class="global-voice-caption-close" aria-label="關閉語音字幕">✕</button>
+    </div>
+
+    <!-- ================= SCREEN 0: PUBLISHER x GRADE x SEMESTER LANDING ================= -->
+    <section id="screen-grade" class="screen active" aria-label="選擇年級與課本版本">
+      <div class="grade-landing">
+        <div class="grade-hero">
+          <div class="grade-top-utility-row">
+            <button type="button" id="btn-home-voice-guide" class="voice-guide-pill-btn" title="聽本頁操作語音引導">🗣️ 語音引導</button>
+            <button type="button" id="btn-home-menu" class="corner-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="開啟角色與設定選單" title="角色、朗讀、音樂、存檔與離開">
+              <img id="home-menu-avatar" class="corner-menu-avatar" src="./images/avatars/avatar-neutral-1.png?v=59" alt="選單">
+              <span class="corner-menu-badge" aria-hidden="true">☰</span>
+            </button>
+          </div>
+          <h1 class="grade-hero-title">魔法寵物養成動物保衛戰</h1>
+        </div>
+
+        <div class="curriculum-portal-card portal-split-layout">
+          <!-- Left Panel: Publisher / Semester / Grade Selectors -->
+          <div class="portal-left-panel">
+            <div class="portal-step-box">
+              <div class="portal-step-label">1️⃣ 課本版本</div>
+              <div id="selector-publishers" class="portal-pill-row" role="tablist" aria-label="選擇課本版本">
+                <button type="button" class="portal-pub-btn" data-pub="kangxuan">📘 康軒版</button>
+                <button type="button" class="portal-pub-btn" data-pub="hanlin">📗 翰林版</button>
+                <button type="button" class="portal-pub-btn" data-pub="nanyi">📙 南一版</button>
+              </div>
+            </div>
+
+            <div class="portal-step-box">
+              <div class="portal-step-label">2️⃣ 學期</div>
+              <div id="selector-semesters" class="portal-pill-row" role="tablist" aria-label="選擇學期">
+                <button type="button" class="portal-sem-btn" data-sem="1">🌸 上學期</button>
+                <button type="button" class="portal-sem-btn" data-sem="2">🌻 下學期</button>
+              </div>
+            </div>
+
+            <div class="portal-step-box portal-grade-box">
+              <div class="portal-step-label">3️⃣ 年級</div>
+              <div id="selector-grades" class="portal-grade-grid" role="tablist" aria-label="選擇年級">
+                <button type="button" class="portal-grade-btn" data-gnum="1"><strong>一年級</strong><span>ㄅㄆㄇ＋識字</span></button>
+                <button type="button" class="portal-grade-btn" data-gnum="2"><strong>二年級</strong><span>韻文・多音字</span></button>
+                <button type="button" class="portal-grade-btn" data-gnum="3"><strong>三年級</strong><span>形近・短文</span></button>
+                <button type="button" class="portal-grade-btn" data-gnum="4"><strong>四年級</strong><span>多義・修辭</span></button>
+                <button type="button" class="portal-grade-btn" data-gnum="5"><strong>五年級</strong><span>思辨・成語</span></button>
+                <button type="button" class="portal-grade-btn" data-gnum="6"><strong>六年級</strong><span>古詩・段考</span></button>
+              </div>
+            </div>
+
+            <div id="selected-book-card" class="selected-book-card compact-book-card">
+              <div class="book-card-header">
+                <div>
+                  <div class="book-badges-row">
+                    <span id="book-badge-main" class="grade-badge">康軒版・四上 第 1～12 課</span>
+                    <span id="book-badge-zhuyin" class="zhuyin-primer-badge hidden">🔤 含ㄅㄆㄇ注音首冊！</span>
+                  </div>
+                  <h2 id="book-card-title" class="grade-card-title">康軒版・國小四年級上學期國語</h2>
+                  <p id="book-card-stage-desc" class="book-stage-desc">人文與科普長文・一字多義・排比與摹寫修辭</p>
+                </div>
+                <div id="book-card-animals" class="grade-animal-trio" aria-hidden="true"></div>
+              </div>
+              <div class="book-progress-strip">
+                <span id="book-progress-farm" class="grade-progress-pill">⭐ 樂園已學 0 / 120 字・🐾 領養 0 隻</span>
+                <span id="book-progress-battle" class="grade-progress-pill battle">🐾 魔法寵物 0 隻（待收服）</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Unified Multi-Lesson Picker + Adventure Modes -->
+          <div class="portal-right-modes">
+            <div id="portal-lesson-picker" class="portal-lesson-picker">
+              <div class="portal-lesson-picker-head">
+                <label class="portal-step-label" for="portal-range-from">📚 選擇課次（可複選）</label>
+                <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">請先選課</span>
+              </div>
+              <div id="portal-lesson-presets" class="portal-lesson-presets" role="group" aria-label="快速課次範圍">
+                <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 (1～6 課)</button>
+                <button type="button" class="portal-preset-btn" data-portal-preset="final">📕 期末 (7～12 課)</button>
+                <button type="button" class="portal-preset-btn" data-portal-preset="all">✨ 全部課次</button>
+              </div>
+              <div id="portal-range-row" class="portal-range-row">
+                <label class="portal-range-label">從
+                  <select id="portal-range-from" class="portal-range-select" aria-label="起始課次"></select>
+                </label>
+                <label class="portal-range-label">到
+                  <select id="portal-range-to" class="portal-range-select" aria-label="結束課次"></select>
+                </label>
+              </div>
+              <div id="portal-lesson-checks" class="portal-lesson-checks" role="group" aria-label="逐課勾選"></div>
+              <select id="portal-lesson-select" class="hidden" aria-hidden="true"></select>
+            </div>
+
+            <div class="portal-modes-heading">
+              <span class="portal-modes-pill">🎮 冒險關卡</span>
+            </div>
+
+            <div class="portal-mode-icons-list">
+              <button type="button" id="btn-launch-farm" class="portal-mode-icon-card mode-farm portal-launch-btn" data-launch-mode="farm">
+                <div class="portal-mode-icon-thumb">
+                  <img src="./images/grade/icon-farm.png?v=58" alt="打造動物樂園">
+                </div>
+                <div class="portal-mode-icon-body">
+                  <div class="portal-mode-title-row">
+                    <h3>打造動物樂園</h3>
+                    <span id="portal-farm-status" class="portal-mode-badge unlocked">✅ 開始</span>
+                  </div>
+                  <p>寫筆順拿飼料，聽考 1 字領養動物</p>
+                </div>
+                <span class="portal-mode-arrow">→</span>
+              </button>
+
+              <button type="button" id="btn-launch-alchemy" class="portal-mode-icon-card mode-alchemy portal-launch-btn" data-launch-mode="alchemy">
+                <div class="portal-mode-icon-thumb">
+                  <img src="./images/grade/icon-pet.png?v=55" alt="魔法寵物養成">
+                </div>
+                <div class="portal-mode-icon-body">
+                  <div class="portal-mode-title-row">
+                    <h3>魔法寵物養成</h3>
+                    <span id="portal-alchemy-lock" class="portal-mode-badge unlocked">✅ 開始</span>
+                  </div>
+                  <p>魔藥、寶石、元素與成語養成戰寵</p>
+                </div>
+                <span class="portal-mode-arrow">→</span>
+              </button>
+
+              <button type="button" id="btn-launch-battle" class="portal-mode-icon-card mode-battle portal-launch-btn" data-launch-mode="battle">
+                <div class="portal-mode-icon-thumb">
+                  <img src="./images/grade/icon-battle.png?v=55" alt="保衛樂園打怪">
+                </div>
+                <div class="portal-mode-icon-body">
+                  <div class="portal-mode-title-row">
+                    <h3>保衛樂園打怪</h3>
+                    <span id="portal-battle-lock" class="portal-mode-badge unlocked">✅ 開始</span>
+                  </div>
+                  <p>出戰打敗 100 種怪獸、收集圖鑑</p>
+                </div>
+                <span class="portal-mode-arrow">→</span>
+              </button>
+
+              <div id="portal-locked-hint" class="portal-locked-hint hidden">
+                <p id="portal-locked-hint-text">👆 請先勾選課次範圍</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 1: SCENIC WORLD CARE WORKBENCH ================= -->
+    <section id="screen-farm" class="screen" aria-label="打造動物樂園">
+      <div id="farm-view-care" class="farm-subview farm-view-care">
+        <div class="farm-home-stack">
+          <!-- Top: Full-Width Storybook Illustrated World Scene -->
+          <div class="farm-scene" id="farm-scene">
+            <img id="farm-bg-img" class="farm-bg-img" src="./images/farm-bg.png?v=14" alt="童話動物世界背景">
+
+            <div class="farm-top-hud">
+              <div class="farm-banner" id="farm-banner">
+                🏡 <strong>打造動物樂園</strong>
+              </div>
+            </div>
+
+            <div id="voice-caption" class="voice-caption hidden" aria-live="polite"></div>
+
+            <!-- Scenic Habitat Layer: Animals in their natural regions (no zone text!) -->
+            <div id="farm-scenic-layer" class="farm-scenic-layer">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Care Workbench: Left = Feed Dock + Animal Dock below it, Right = Gacha Machine + Prizes below it -->
+          <div class="care-workbench-grid">
+            <div class="care-left-stack">
+              <!-- Top-Left: Feed Icons Dock (Stroke Learning Zone, +1 Feed per Stroke) -->
+              <div class="feed-dock" id="feed-dock-card" aria-label="飼料採購與筆順學習區">
+                <div id="feed-guide-arrow" class="guide-arrow-callout hidden" aria-live="polite">
+                  <div class="guide-callout-pill">
+                    <span>💡 先寫筆順拿飼料，再聽考領養動物</span>
+                  </div>
+                  <svg class="big-down-arrow" viewBox="0 0 64 48" width="50" height="36" aria-hidden="true">
+                    <path d="M22,4 H42 V24 H56 L32,45 L8,24 H22 Z" fill="#FF6B2B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+
+                <div class="dock-header-row feed-dock-head">
+                  <span class="dock-heading">🥕 飼料區（筆順學習區）</span>
+                  <span id="feed-batch-progress" class="feed-batch-progress">寫 1 字＝1 份飼料</span>
+                </div>
+                <p id="feed-tray-hint" class="dock-sub">先寫筆順拿飼料，點飼料再點動物餵食</p>
+                <div id="feed-batch-chars" class="feed-batch-chars hidden"></div>
+                <div id="feed-dock-list" class="feed-dock-list"></div>
+              </div>
+
+              <!-- Bottom-Left: Animal Adoption Dock (Listening Dictation Zone, Always Unlocked) -->
+              <div class="animal-dock" id="animal-dock-card">
+                <div id="animal-guide-arrow" class="guide-arrow-callout hidden" aria-live="polite">
+                  <div class="guide-callout-pill">
+                    <span>🐾 點動物聽考 1 字即可領養</span>
+                  </div>
+                  <svg class="big-down-arrow" viewBox="0 0 64 48" width="50" height="36" aria-hidden="true">
+                    <path d="M22,4 H42 V24 H56 L32,45 L8,24 H22 Z" fill="#FF6B2B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+
+                <div class="dock-header-row">
+                  <span id="animal-dock-heading" class="dock-heading">🐾 領養動物區（聽考生字區）</span>
+                </div>
+                <p id="animal-dock-sub" class="dock-sub">點動物寫對 1 字即可領養</p>
+                <div id="animal-dock-list" class="animal-dock-list"></div>
+              </div>
+            </div>
+
+            <!-- Right Column: Gacha Machine + Won Decors & Extra Treats Below -->
+            <div class="gacha-station-card" id="gacha-station-card" aria-label="歡樂扭蛋機">
+              <div class="dock-header-row gacha-station-head">
+                <span class="dock-heading">🎁 歡樂扭蛋機</span>
+                <span id="gacha-coin-badge" class="gacha-coin-badge has-coins hidden"></span>
+              </div>
+
+              <div id="gacha-machine-stage" class="gacha-machine-stage">
+                <img id="gacha-machine-img" class="gacha-machine-img" src="./images/farm/gacha-machine.png?v=54" alt="歡樂扭蛋機">
+              </div>
+
+              <button type="button" id="btn-care-gacha-spin" class="primary-cta gacha-spin-btn">🎰 轉動扭蛋機</button>
+              <div id="gacha-result-banner" class="gacha-result-banner hidden" aria-live="polite"></div>
+
+              <div class="gacha-prizes-shelf">
+                <div class="gacha-prize-group">
+                  <div class="gacha-shelf-title">🍰 點心（❤️+2）</div>
+                  <p id="balloon-feed-hint" class="dock-sub gacha-shelf-hint hidden"></p>
+                  <div id="balloon-feed-list" class="balloon-item-list"></div>
+                </div>
+
+                <div class="gacha-prize-group">
+                  <div class="dock-header-row">
+                    <span class="gacha-shelf-title">🎀 動物裝飾</span>
+                    <button type="button" id="btn-decor-unequip-mode" class="decor-unequip-mode-btn hidden">✋ 取下裝飾</button>
+                  </div>
+                  <p id="balloon-decor-hint" class="dock-sub gacha-shelf-hint hidden"></p>
+                  <div id="balloon-decor-list" class="balloon-item-list"></div>
+                  <div id="balloon-decor-worn-list" class="balloon-worn-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 2: DEMO + BLIND WRITE (MAXIMIZED CANVAS) ================= -->
+    <section id="screen-write" class="screen" aria-label="系統示範與盲寫筆順">
+      <div class="screen-nav write-nav">
+        <button type="button" class="back-btn" data-back="farm">← 回動物樂園</button>
+        <span class="step-badge" id="write-phase-badge">👀 階段一：請先看系統示範筆順</span>
+      </div>
+
+      <div class="write-layout">
+        <!-- Compact Top HUD Bar so the handwriting board dominates the screen -->
+        <div class="write-hud-bar">
+          <div class="write-hud-animal">
+            <div id="write-animal-avatar" class="preview-avatar-sm"></div>
+            <div>
+              <div class="preview-label">正在領養</div>
+              <div id="write-animal-name" class="preview-name">小白兔</div>
+            </div>
+          </div>
+
+          <div class="write-hud-char">
+            <span class="clue-title">要寫的國字：</span>
+            <span id="write-char-word" class="clue-word-inline">未（未來）</span>
+            <div id="write-dictation-clue" class="write-dictation-clue hidden"></div>
+            <button type="button" id="btn-write-speak" class="write-speak-btn" title="唸出這個生字和詞語">🔊 唸生字</button>
+            <button type="button" id="btn-write-peek-demo" class="write-speak-btn peek hidden" title="偷看一次正確筆順示範">👀 偷看筆順示範 1 次</button>
+          </div>
+
+          <div class="write-hud-progress">
+            <div class="progress-label">
+              <span>筆畫進度</span>
+              <span id="stroke-progress-text">0 / 5 筆</span>
+            </div>
+            <div class="progress-track">
+              <div id="stroke-progress-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="write-instruction-box" class="demo-notice write-notice-bar">
+          👀 系統示範筆順中
+        </div>
+
+        <!-- Giant Centered Handwriting Board (Single or Dual Demo+Write) -->
+        <div class="write-board-wrap" id="write-board-wrap">
+          <div class="write-boards-row" id="write-boards-row">
+            <div id="write-demo-panel" class="write-demo-panel hidden" aria-label="筆順動畫示範格">
+              <div class="write-panel-tag demo-tag">👀 筆順動畫</div>
+              <div class="mi-grid-box demo-grid-box">
+                <div id="hanzi-demo-target" class="hanzi-demo-target" aria-label="筆順示範動畫"></div>
+              </div>
+              <button type="button" id="btn-replay-demo-box" class="replay-demo-btn">🔄 重播筆順</button>
+            </div>
+
+            <div id="write-practice-panel" class="write-practice-panel" aria-label="手寫練習格">
+              <div id="write-practice-tag" class="write-panel-tag practice-tag hidden">✍️ 照底字寫</div>
+              <div class="mi-grid-box">
+                <div id="hanzi-target" class="hanzi-target" aria-label="生字手寫板"></div>
+              </div>
+            </div>
+          </div>
+          <p id="board-tip" class="board-tip hidden"></p>
+          <button type="button" id="btn-freehand-pass" class="primary-cta freehand-pass-btn hidden">✅ 我寫好了・直接通過</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3: FEED SHOP & QUIZ ================= -->
+    <section id="screen-shop" class="screen" aria-label="動物飼料商店">
+      <div class="screen-nav">
+        <button type="button" class="back-btn" data-back="farm">← 回照顧動物區</button>
+        <span id="shop-step-badge" class="step-badge">🛒 買飼料考驗：答對「部首」和「注音」就能免費獲得！</span>
+      </div>
+
+      <div id="shop-catalog-view" class="shop-catalog-view hidden">
+        <div class="shop-intro">
+          <h2>🌾 選擇你想購買的飼料</h2>
+          <p id="shop-catalog-desc">每種飼料都對應不同的小動物！點選想買的飼料，答對生字的<strong>部首</strong>與<strong>注音</strong>即可帶回背包。</p>
+        </div>
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+
+      <div id="shop-quiz-view" class="quiz-card">
+        <div class="quiz-celebration">
+          <span id="shop-quiz-food-emoji" class="celebrate-emoji">🥕</span>
+          <div class="quiz-celebration-meta">
+            <h2 id="shop-quiz-title">正在購買：紅蘿蔔</h2>
+            <p id="shop-quiz-subtitle">請答對以下「部首」與「注音」兩題，即可獲得 1 份紅蘿蔔！</p>
+          </div>
+          <button type="button" id="btn-shop-speak" class="shop-speak-btn" title="朗讀目前題目">🔊 朗讀題目</button>
+        </div>
+
+        <div id="quiz-stage-radical" class="quiz-stage active">
+          <div class="question-pill">第 1 題・部首考驗</div>
+          <div class="quiz-char-showcase">
+            <div id="q-radical-big-char" class="quiz-big-char-card">未</div>
+          </div>
+          <h3 id="q-radical-text" class="question-title">這個字的部首是哪一個？</h3>
+          <div id="radical-options" class="options-grid"></div>
+          <p id="radical-feedback" class="quiz-feedback" aria-live="polite"></p>
+        </div>
+
+        <div id="quiz-stage-zhuyin" class="quiz-stage">
+          <div class="question-pill">第 2 題・注音考驗</div>
+          <div class="quiz-char-showcase">
+            <div id="q-zhuyin-big-char" class="quiz-big-char-card">未</div>
+            <div id="q-zhuyin-word-badge" class="quiz-word-badge">詞語：未來</div>
+          </div>
+          <h3 id="q-zhuyin-text" class="question-title">這個字的正確注音是哪一個？</h3>
+          <div id="zhuyin-options" class="options-grid"></div>
+          <p id="zhuyin-feedback" class="quiz-feedback" aria-live="polite"></p>
+        </div>
+
+        <div id="quiz-stage-zhuyin-words" class="quiz-stage">
+          <div class="question-pill">🔤 聽聲音找詞語考驗（點詞語旁小喇叭 🔊 可聽念法！）</div>
+          <div class="quiz-char-showcase zhuyin-word-showcase">
+            <div id="q-zw-big-symbol" class="quiz-big-char-card">ㄋ</div>
+            <button type="button" id="btn-zw-speak-symbol" class="write-speak-btn">🔊 聽「ㄋ」</button>
+          </div>
+          <h3 id="q-zw-text" class="question-title">流水、料理、牛肉，這三個詞哪一個是「ㄋ」？</h3>
+          <div id="zw-options" class="zw-options-grid"></div>
+          <p id="zw-feedback" class="quiz-feedback" aria-live="polite"></p>
+        </div>
+
+        <div id="quiz-stage-bought" class="quiz-stage feed-stage">
+          <div class="food-reward-box">
+            <div id="reward-food-emoji" class="reward-food-emoji">🥕</div>
+            <h3 id="reward-food-title">購買成功！獲得「紅蘿蔔 ×1」</h3>
+            <p>已放進你的飼料區，回場景點擊動物就能餵食囉！</p>
+            <div class="modal-actions">
+              <button type="button" id="btn-back-to-farm-feed" class="primary-cta">回場景餵食動物！</button>
+              <button type="button" id="btn-buy-more" class="ghost-btn">看看全部飼料</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 3B: PURE BLANK-GRID BLIND DICTATION GAMES ================= -->
+    <section id="screen-blind" class="screen" aria-label="空白格純盲寫遊戲屋">
+      <div class="screen-nav blind-nav">
+        <button type="button" class="back-btn" id="btn-blind-back-farm">← 回寫生字挑戰屋</button>
+        <span class="step-badge" id="blind-mode-badge">🎪 動物才藝變身秀・純空白格盲寫</span>
+        <div class="blind-mode-pills">
+          <button type="button" class="blind-switch-pill" data-blind-switch="talent">🎪 才藝變身</button>
+          <button type="button" class="blind-switch-pill" data-blind-switch="gacha">🎁 聽寫扭蛋</button>
+          <button type="button" class="blind-switch-pill" data-blind-switch="balloon">🎈 熱氣球快遞</button>
+        </div>
+      </div>
+
+      <div class="blind-shell">
+        <!-- Dynamic Mode Stage Header -->
+        <div id="blind-stage-header" class="blind-stage-header">
+          <!-- Mode 1: Animal Talent Trainer Header -->
+          <div id="blind-header-talent" class="blind-mode-panel">
+            <div class="blind-talent-hero">
+              <div id="blind-talent-avatar" class="blind-talent-avatar"></div>
+              <div class="blind-talent-meta">
+                <div class="blind-talent-title-row">
+                  <strong id="blind-talent-name">小白兔</strong>
+                  <span id="blind-talent-tier-badge" class="blind-tier-pill">Lv.0 待訓練</span>
+                </div>
+                <p id="blind-talent-next-desc" class="blind-stage-sub">用純空白格寫對 1 個生字，即可解鎖 🎀 蝴蝶結並升上 Lv.1！</p>
+              </div>
+            </div>
+            <div id="blind-talent-roster" class="blind-talent-roster"></div>
+          </div>
+
+          <!-- Mode 3: Golden Dictation Gacha Header -->
+          <div id="blind-header-gacha" class="blind-mode-panel hidden">
+            <div class="blind-gacha-top">
+              <button type="button" class="blind-gacha-machine" id="blind-gacha-machine" title="集滿 3 顆金星星點我轉扭蛋">
+                <span class="gacha-dome">🔮</span>
+                <span class="gacha-label">黃金扭蛋機</span>
+                <span id="blind-gacha-machine-badge" class="gacha-machine-badge">集滿 3 ★ 開轉</span>
+              </button>
+              <div class="blind-gacha-progress">
+                <div class="blind-gacha-stars" id="blind-gacha-stars">
+                  <span class="gacha-star">☆</span>
+                  <span class="gacha-star">☆</span>
+                  <span class="gacha-star">☆</span>
+                </div>
+                <p id="blind-gacha-hint" class="blind-stage-sub">連續寫對 3 個空白格生字，即可轉動黃金扭蛋機！（目前 0 / 3）</p>
+              </div>
+            </div>
+            <div id="blind-gacha-shelf" class="blind-gacha-shelf"></div>
+          </div>
+
+          <!-- Mode 5: Hot-Air Balloon Delivery Header -->
+          <div id="blind-header-balloon" class="blind-mode-panel hidden">
+            <div class="blind-balloon-sky" id="blind-balloon-sky">
+              <div class="sky-cloud cloud-a">☁️</div>
+              <div class="sky-cloud cloud-b">☁️</div>
+              <button type="button" class="balloon-craft" id="blind-balloon-craft" title="寫對生字解開密碼，熱氣球立刻起飛空投禮物給動物！">🎈📦</button>
+              <div id="blind-balloon-drop" class="balloon-drop hidden">🎁</div>
+              <div class="sky-target-island" id="blind-balloon-target-island">🏡🐾</div>
+            </div>
+            <div class="balloon-mode-filter-row" role="group" aria-label="選擇熱氣球想領取的禮物種類">
+              <button type="button" class="balloon-filter-btn active" data-balloon-filter="any">🎁 全部隨機</button>
+              <button type="button" class="balloon-filter-btn" data-balloon-filter="decor">🎀 專拿動物裝飾</button>
+              <button type="button" class="balloon-filter-btn" data-balloon-filter="food">🍰 專拿點心飼料</button>
+            </div>
+            <div class="blind-balloon-stats">
+              <span class="balloon-stat-pill target" id="blind-balloon-target-label">🎁 下一趟送給：準備收件中</span>
+              <span class="balloon-stat-pill combo" id="blind-balloon-combo">🔥 目前連勝：0 連擊</span>
+              <span class="balloon-stat-pill best" id="blind-balloon-best">🏆 本課最佳：0 連擊</span>
+              <span class="balloon-stat-pill total" id="blind-balloon-total">📦 已空投：0 份禮物</span>
+            </div>
+            <div id="blind-balloon-gifts-shelf" class="blind-balloon-gifts-shelf" aria-label="熱氣球已送出禮物清單"></div>
+          </div>
+        </div>
+
+        <!-- Main Pure Blank-Grid Dictation Arena (NO outline, NO peek!) -->
+        <div id="blind-arena-card" class="blind-arena-card">
+          <div class="blind-clue-col">
+            <div class="blind-pure-pill">✍️ 純空白格聽寫（不會寫可先學再補考）</div>
+            <div id="blind-makeup-row" class="blind-makeup-row hidden">
+              <span id="blind-makeup-badge" class="blind-makeup-badge hidden">📝 補考題！剛剛看過示範，這次憑記憶寫出來！</span>
+              <span id="blind-makeup-counter" class="blind-makeup-counter hidden">📋 待補考：0 字</span>
+            </div>
+            <div class="blind-zhuyin-box">
+              <span class="blind-clue-label">注音線索</span>
+              <div id="blind-clue-zhuyin" class="blind-clue-zhuyin">ㄨㄟˋ</div>
+            </div>
+            <div class="blind-word-box">
+              <span class="blind-clue-label">詞語填空</span>
+              <div id="blind-clue-word" class="blind-clue-word"><span class="blind-char-box">？</span>來</div>
+            </div>
+            <div class="blind-meta-chips">
+              <span id="blind-clue-radical" class="blind-meta-chip">部首：木部</span>
+              <span id="blind-stroke-progress" class="blind-meta-chip stroke">筆畫：0 / 5 筆</span>
+            </div>
+            <button type="button" id="btn-blind-speak" class="blind-speak-btn">🔊 再聽一次唸字</button>
+          </div>
+
+          <div class="blind-grid-col">
+            <div class="blind-mi-grid-box" id="blind-mi-grid-box">
+              <div id="blind-hanzi-target" class="hanzi-target blind-hanzi-target" aria-label="純空白格生字手寫區"></div>
+            </div>
+            <div id="blind-feedback-bar" class="blind-feedback-bar">請聽讀音與詞語線索，憑記憶在空白格子裡寫出正確國字！</div>
+            <div class="blind-action-row">
+              <button type="button" id="btn-blind-clear" class="ghost-btn">🧹 清空重寫這字</button>
+              <button type="button" id="btn-blind-dont-know" class="dont-know-btn">❓ 不會寫・看怎麼寫</button>
+              <button type="button" id="btn-blind-skip" class="ghost-btn">🔀 換下一題</button>
+              <button type="button" id="btn-blind-replay-demo" class="ghost-btn hidden">🔁 再看一次怎麼寫</button>
+              <button type="button" id="btn-blind-skip-makeup" class="primary-cta hidden">➡️ 記住了！先做別題（本字稍後補考）</button>
+              <button type="button" id="btn-blind-freehand-pass" class="primary-cta hidden">✅ 寫好了・直接通過</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reward Card (Reveals completed char + celebration) -->
+        <div id="blind-reward-card" class="blind-reward-card hidden">
+          <div id="blind-gacha-stage" class="blind-gacha-stage hidden"></div>
+          <div id="blind-reward-visual" class="blind-reward-visual">🎉</div>
+          <h3 id="blind-reward-title" class="blind-reward-title">空白格盲寫成功！</h3>
+          <p id="blind-reward-desc" class="blind-reward-desc">寫出了正確的國字！</p>
+          <div id="blind-gacha-spin-wrap" class="blind-gacha-spin-wrap hidden">
+            <button type="button" id="btn-blind-spin-gacha" class="primary-cta gacha-spin-cta">🎰 按下轉動黃金扭蛋機！</button>
+          </div>
+          <div id="blind-reward-actions" class="modal-actions">
+            <button type="button" id="btn-blind-next" class="primary-cta">➡️ 繼續下一題</button>
+            <button type="button" id="btn-blind-go-farm" class="ghost-btn">🏡 回照顧動物區看成果</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 4: MAGIC PET SANCTUARY & WORD ALCHEMY ================= -->
+    <section id="screen-alchemy" class="screen" aria-label="魔法寵物養成">
+      <!-- Hub View: Large Tablet-First Illustrated Quest Board -->
+      <div id="alchemy-hub" class="alchemy-hub">
+        <div class="pet-hub-board">
+          <!-- Compact Trainer Profile & Pet Cottage CTA -->
+          <div class="hub-top-strip">
+            <div class="hub-trainer-left">
+              <div id="hub-companion-avatar" class="wizard-avatar-frame">
+                <img class="wizard-avatar-img" src="./images/wizard-avatar.png?v=23" alt="小魔法師與魔法寵物" draggable="false">
+              </div>
+              <div class="hub-title-block">
+                <div class="hub-badge-row">
+                  <span class="alchemy-banner-badge">✨ <span id="alchemy-grade-label">二年級・第 7 課</span></span>
+                  <span id="alchemy-wizard-title" class="wizard-title-badge">🌱 見習寵物訓練家</span>
+                </div>
+                <h2 class="spellbook-title">🐾 魔法寵物養成冒險大廳</h2>
+                <div id="alchemy-titles-strip" class="wizard-titles-strip">完成成語冒險即可收服魔法寵物</div>
+              </div>
+            </div>
+
+            <div class="hub-trainer-right">
+              <div class="wizard-summary-pills">
+                <span id="wiz-sum-pets" class="wiz-sum-pill wiz-pet">🐾 0/10</span>
+                <span id="wiz-sum-potions" class="wiz-sum-pill wiz-p">🧪 0/12</span>
+                <span id="wiz-sum-gems" class="wiz-sum-pill wiz-g">💎 0/12</span>
+                <span id="wiz-sum-spells" class="wiz-sum-pill wiz-s">✨ 0/12</span>
+                <span class="wiz-sum-pill wiz-crystal" title="已收集的魔力水晶">💠 <span id="alchemy-crystal-count">0</span></span>
+              </div>
+              <div class="hub-cta-tools">
+                <button type="button" id="btn-open-pet-sanctuary" class="hub-pet-house-cta">🏠 寵物小屋 →</button>
+                <button type="button" id="btn-alchemy-reset" class="alchemy-reset-btn" title="清空目前年級的魔法寵物與道具紀錄">🗑️</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2x2 Large Illustrated Quest Cards (TL: Potion, TR: Ore, BL: Fusion, BR: Idiom) -->
+          <div class="hub-quest-grid">
+            <button type="button" class="quest-mode-card mode-potion" data-alchemy-mode="potion">
+              <div class="quest-card-overlay">
+                <div class="quest-card-top">
+                  <span class="quest-card-tag">🧪 玩法一・同字異音</span>
+                  <span class="quest-card-prog" id="alchemy-prog-potion">第7課・0 / 2 瓶</span>
+                </div>
+                <h3>變形魔藥溫度控制</h3>
+                <p>辨識破音字，調配魔藥升等</p>
+                <div class="quest-card-footer">
+                  <span class="quest-card-go">開始熬藥 →</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="quest-mode-card mode-ore" data-alchemy-mode="ore">
+              <div class="quest-card-overlay">
+                <div class="quest-card-top">
+                  <span class="quest-card-tag">💎 玩法二・同音異字</span>
+                  <span class="quest-card-prog" id="alchemy-prog-ore">第7課・0 / 2 顆</span>
+                </div>
+                <h3>真假幻影礦石</h3>
+                <p>區分同音形近字，鍛造寶石</p>
+                <div class="quest-card-footer">
+                  <span class="quest-card-go">鍛造寶石 →</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="quest-mode-card mode-fusion" data-alchemy-mode="fusion">
+              <div class="quest-card-overlay">
+                <div class="quest-card-top">
+                  <span class="quest-card-tag">🔮 玩法三・聲旁轉換</span>
+                  <span class="quest-card-prog" id="alchemy-prog-fusion">第7課・0 / 3 字</span>
+                </div>
+                <h3>魔法元素</h3>
+                <p>部首加聲旁，習得元素魔法</p>
+                <div class="quest-card-footer">
+                  <span class="quest-card-go">啟動法陣 →</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" class="quest-mode-card mode-idiom" data-alchemy-mode="idiom">
+              <div class="quest-card-overlay">
+                <div class="quest-card-top">
+                  <span id="quest-card-idiom-tag" class="quest-card-tag">📜 主線試煉・成語典故</span>
+                  <span class="quest-card-prog" id="alchemy-prog-idiom">第7課・0 / 16 題</span>
+                </div>
+                <h3 id="quest-card-idiom-title">生字成語冒險</h3>
+                <p id="quest-card-idiom-desc">成語典故試煉，孵出魔法寵物</p>
+                <div class="quest-card-footer">
+                  <span class="quest-card-go">孵蛋冒險 →</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 1: Transform Potion (Hero-Center Stage) -->
+      <div id="alchemy-play-potion" class="alchemy-stage hidden">
+        <div class="alchemy-rpg-stage">
+          <!-- Left Drawer -->
+          <aside class="rpg-left-drawer">
+            <button type="button" class="drawer-back-hub-btn" data-alchemy-back="hub">← 返回大廳</button>
+            <div class="drawer-head">
+              <div class="drawer-title">🧪 魔藥收藏櫃</div>
+              <div class="drawer-crystal">💎 <strong id="potion-crystal-num">0</strong></div>
+            </div>
+            <div class="drawer-stage-pill" id="potion-progress-pill">🧪 魔藥 第 1 / 8 題</div>
+            <button type="button" id="btn-potion-speak" class="drawer-speak-btn">🔊 再唸一次題目</button>
+            <div class="drawer-gems-label">已調配的功能魔藥</div>
+            <div id="potion-drawer-potions" class="drawer-gems-grid"></div>
+          </aside>
+
+          <!-- Center Hero Stage -->
+          <main class="rpg-center-stage">
+            <div class="quest-center-shell">
+              <div class="quest-hero-card">
+                <div class="quest-hero-top">
+                  <span class="quest-mode-badge">🧪 魔法委託題目</span>
+                  <span class="scroll-meta" id="potion-lesson-tag">二上 第7課</span>
+                  <span class="mistake-review-pill hidden" id="potion-mistake-badge"></span>
+                  <button type="button" id="btn-potion-speak-hero" class="quest-speak-btn">🔊 朗讀題目</button>
+                </div>
+                <p class="scroll-sentence" id="potion-sentence">魔法書裡藏著許多 <span class="blank-slot">？</span> 妙的咒語！</p>
+              </div>
+
+              <div id="potion-step1-arena" class="step1-arena potion-centerpiece">
+                <div id="potion-raw-orb" class="raw-char-orb" title="拖曳我到下方魔藥瓶">奇</div>
+                <div id="potion-bottles-grid" class="potion-bottles-grid"></div>
+              </div>
+
+              <div id="potion-compare-arena" class="compare-arena hidden"></div>
+
+              <div id="potion-bonus-panel" class="potion-bonus-panel hidden">
+                <div class="bonus-head-row">
+                  <div id="potion-bonus-badge" class="bonus-badge">🧪 造詞小知識考驗（＋1 💎）</div>
+                  <button type="button" id="btn-potion-bonus-speak" class="alchemy-speak-mini">🔊 聽考題</button>
+                </div>
+                <h3 id="potion-bonus-question" class="bonus-question">哪一個造詞裡的「奇」念 ㄐㄧ 呢？</h3>
+                <div id="potion-bonus-options" class="bonus-options-grid"></div>
+              </div>
+
+              <div class="quest-bottom-stack">
+                <div id="potion-feedback-box" class="alchemy-feedback hidden"></div>
+                <div id="potion-title-banner" class="alchemy-title-banner hidden"></div>
+                <div class="quest-win-row">
+                  <div id="potion-gem-award" class="alchemy-gem-award hidden"></div>
+                  <button type="button" id="btn-potion-next" class="primary-cta rpg-next-btn hidden">下一瓶魔藥 →</button>
+                </div>
+                <div id="potion-speech-bubble" class="alchemist-speech-bubble">
+                  拖曳魔晶球或點擊正確讀音藥瓶
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <!-- Mode 2: Phantom Ore Cauldron (Hero-Center Stage) -->
+      <div id="alchemy-play-ore" class="alchemy-stage hidden">
+        <div class="alchemy-rpg-stage">
+          <aside class="rpg-left-drawer">
+            <button type="button" class="drawer-back-hub-btn" data-alchemy-back="hub">← 返回大廳</button>
+            <div class="drawer-head">
+              <div class="drawer-title">🎒 寶石百寶袋</div>
+              <div class="drawer-crystal">💎 <strong id="ore-crystal-num">0</strong></div>
+            </div>
+            <div class="drawer-stage-pill" id="ore-progress-pill">🏺 礦石 第 1 / 14 題</div>
+            <button type="button" id="btn-ore-speak" class="drawer-speak-btn">🔊 再唸一次題目</button>
+            <div class="drawer-gems-label">已收集的寶石</div>
+            <div id="ore-drawer-gems" class="drawer-gems-grid"></div>
+          </aside>
+
+          <main class="rpg-center-stage">
+            <div class="quest-center-shell">
+              <div class="quest-hero-card ore-hero">
+                <div class="quest-hero-top">
+                  <span class="quest-mode-badge">🏺 神秘礦石題目</span>
+                  <span class="scroll-meta" id="ore-lesson-tag">二上 第7課</span>
+                  <span class="ore-zhuyin-tag" id="ore-zhuyin-tag">🔊 讀音：ㄉㄞˋ</span>
+                  <span class="mistake-review-pill hidden" id="ore-mistake-badge"></span>
+                  <button type="button" id="btn-ore-speak-hero" class="quest-speak-btn">🔊 朗讀題目</button>
+                </div>
+                <p class="scroll-sentence" id="ore-sentence">隊長 <span class="blank-slot">？</span> 領大家出發尋找寶藏！</p>
+              </div>
+
+              <div id="ore-step1-arena" class="step1-arena ore-centerpiece">
+                <div id="ore-cauldron-zone" class="cauldron-zone">
+                  <div class="cauldron-smoke-layer" id="ore-smoke-layer" aria-hidden="true">💨💨💨</div>
+                  <div class="cauldron-spark-layer" id="ore-spark-layer" aria-hidden="true">✨💎✨</div>
+                  <div id="ore-cauldron-art" class="cauldron-art"></div>
+                  <div id="ore-cauldron-status" class="cauldron-status-pill">拖曳或點擊礦石</div>
+                </div>
+                <div id="ore-gems-grid" class="ore-gems-grid"></div>
+              </div>
+
+              <div id="ore-compare-arena" class="compare-arena hidden"></div>
+
+              <div id="ore-radical-quiz-panel" class="potion-bonus-panel ore-step2-panel hidden">
+                <div class="bonus-head-row">
+                  <div class="bonus-badge ore-step2-badge">📜 破解筆記・部首聯想</div>
+                  <button type="button" id="btn-ore-step2-speak" class="alchemy-speak-mini">🔊 聽考題</button>
+                </div>
+                <h3 id="ore-step2-question" class="bonus-question">破解筆記考驗…</h3>
+                <div id="ore-step2-options" class="bonus-options-grid"></div>
+              </div>
+
+              <div class="quest-bottom-stack">
+                <div id="ore-feedback-box" class="alchemy-feedback hidden"></div>
+                <div id="ore-title-banner" class="alchemy-title-banner hidden"></div>
+                <div class="quest-win-row">
+                  <div id="ore-gem-award" class="alchemy-gem-award hidden"></div>
+                  <button type="button" id="btn-ore-next" class="primary-cta rpg-next-btn hidden">煉製下一顆礦石 →</button>
+                </div>
+                <div id="ore-speech-bubble" class="alchemist-speech-bubble">
+                  點選正確同音礦石投入大鍋
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <!-- Mode 3: Element Fusion Circle (Hero-Center Stage) -->
+      <div id="alchemy-play-fusion" class="alchemy-stage hidden">
+        <div class="alchemy-rpg-stage">
+          <aside class="rpg-left-drawer">
+            <button type="button" class="drawer-back-hub-btn" data-alchemy-back="hub">← 返回大廳</button>
+            <div class="drawer-head">
+              <div class="drawer-title">✨ 魔法技能書</div>
+              <div class="drawer-crystal">💎 <strong id="fusion-crystal-num">0</strong></div>
+            </div>
+            <div class="drawer-stage-pill" id="fusion-progress-pill">🔮 融合 第 1 / 3 題</div>
+            <button type="button" id="btn-fusion-speak" class="drawer-speak-btn">🔊 再唸一次任務</button>
+            <div class="drawer-gems-label">已習得的元素魔法</div>
+            <div id="fusion-drawer-spells" class="drawer-gems-grid"></div>
+          </aside>
+
+          <main class="rpg-center-stage">
+            <div class="quest-center-shell">
+              <div id="fusion-circle-tabs" class="fusion-circle-tabs"></div>
+
+              <div class="quest-hero-card fusion-hero">
+                <div class="quest-hero-top">
+                  <span class="quest-mode-badge">🔮 星象融合任務</span>
+                  <span class="scroll-meta" id="fusion-lesson-tag">二上 第11課</span>
+                  <span class="mistake-review-pill hidden" id="fusion-mistake-badge"></span>
+                  <button type="button" id="btn-fusion-speak-hero" class="quest-speak-btn">🔊 朗讀任務</button>
+                </div>
+                <p class="scroll-sentence" id="fusion-mission-text">召喚一位喜歡在花園裡開心玩耍的小「____子」！</p>
+              </div>
+
+              <div id="fusion-step1-arena" class="step1-arena fusion-centerpiece">
+                <div id="fusion-circle-ring" class="fusion-circle-ring">
+                  <div id="fusion-arcane-bg" class="fusion-arcane-bg" aria-hidden="true"></div>
+                  <div id="fusion-layout-hint" class="fusion-layout-hint">左右結構・部首在左 ＋ 聲旁在右</div>
+                  <div class="fusion-equation" id="fusion-equation">
+                    <div id="fusion-radical-slot" class="fusion-radical-slot">＋部首</div>
+                    <span class="fusion-plus">＋</span>
+                    <div id="fusion-stem-stone" class="fusion-stem-stone">亥</div>
+                  </div>
+                  <div id="fusion-result-badge" class="fusion-result-badge hidden">＝ 孩（ㄏㄞˊ・孩子）</div>
+                </div>
+                <div id="fusion-runes-grid" class="fusion-runes-grid"></div>
+              </div>
+
+              <div id="fusion-compare-arena" class="compare-arena hidden"></div>
+
+              <div class="quest-bottom-stack">
+                <div id="fusion-feedback-box" class="alchemy-feedback hidden"></div>
+                <div id="fusion-title-banner" class="alchemy-title-banner hidden"></div>
+                <div class="quest-win-row">
+                  <div id="fusion-gem-award" class="alchemy-gem-award hidden"></div>
+                  <button type="button" id="btn-fusion-next" class="primary-cta rpg-next-btn hidden">下一個融合任務 →</button>
+                </div>
+                <div id="fusion-speech-bubble" class="alchemist-speech-bubble">
+                  拖曳或點擊正確部首符文
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <!-- Mode 4: Per-Lesson Idiom Origin & Meaning Trial (Rewards Magic Pet) -->
+      <div id="alchemy-play-idiom" class="alchemy-stage hidden">
+        <div class="alchemy-rpg-stage">
+          <aside class="rpg-left-drawer">
+            <button type="button" class="drawer-back-hub-btn" data-alchemy-back="hub">← 返回大廳</button>
+            <div class="drawer-head">
+              <div id="idiom-drawer-title" class="drawer-title">📜 成語典故試煉</div>
+              <div class="drawer-crystal">💎 <strong id="idiom-crystal-num">0</strong></div>
+            </div>
+            <div class="drawer-stage-pill" id="idiom-progress-pill">📜 第7課・已破 0 / 4 題</div>
+            <button type="button" id="btn-idiom-speak" class="drawer-speak-btn">🔊 再唸一次題目</button>
+            <div class="drawer-gems-label">本課通關寵物獎勵</div>
+            <div id="idiom-pet-preview" class="idiom-pet-preview"></div>
+          </aside>
+
+          <main class="rpg-center-stage">
+            <div class="quest-center-shell">
+              <div class="quest-hero-card idiom-hero">
+                <div class="quest-hero-top">
+                  <span id="idiom-mode-badge" class="quest-mode-badge idiom-badge">📜 生字成語典故考驗</span>
+                  <span class="scroll-meta" id="idiom-lesson-tag">四上 第7課</span>
+                  <span class="idiom-variant-pill" id="idiom-variant-badge">📖 典故猜成語</span>
+                  <span class="idiom-char-pill" id="idiom-char-badge">本課生字：【未】</span>
+                  <span class="mistake-review-pill hidden" id="idiom-mistake-badge"></span>
+                  <button type="button" id="btn-idiom-speak-hero" class="quest-speak-btn">🔊 朗讀題目</button>
+                </div>
+                <p class="scroll-sentence" id="idiom-question-text">趁著還沒下雨就先把鳥巢修補堅固，是指哪一個成語？</p>
+              </div>
+
+              <div id="idiom-options-grid" class="idiom-options-grid"></div>
+
+              <div id="idiom-story-card" class="idiom-story-card hidden">
+                <div class="idiom-story-head">
+                  <span id="idiom-story-word" class="idiom-story-word">未雨綢繆</span>
+                  <span id="idiom-story-zhuyin" class="idiom-story-zhuyin">ㄨㄟˋ ㄩˇ ㄔㄡˊ ㄇㄡˊ</span>
+                  <button type="button" id="btn-idiom-story-speak" class="quest-speak-btn idiom-story-speak-btn" title="朗讀成語含義、例句與典故">🔊 朗讀成語典故</button>
+                </div>
+                <div class="idiom-story-row"><strong>💡 代表含義：</strong><span id="idiom-story-meaning"></span></div>
+                <div class="idiom-story-row"><strong>📝 生活例句：</strong><span id="idiom-story-example"></span></div>
+                <div class="idiom-story-row"><strong id="idiom-story-origin-label">📖 成語典故：</strong><span id="idiom-story-origin"></span></div>
+              </div>
+
+              <div class="quest-bottom-stack">
+                <div id="idiom-feedback-box" class="alchemy-feedback hidden"></div>
+                <div id="idiom-title-banner" class="alchemy-title-banner hidden"></div>
+                <div class="quest-win-row">
+                  <div id="idiom-pet-award" class="alchemy-gem-award pet-award hidden"></div>
+                  <button type="button" id="btn-idiom-next" class="primary-cta rpg-next-btn hidden">下一題成語 →</button>
+                  <button type="button" id="btn-idiom-go-hub" class="alchemy-hub-top-btn hidden">🐾 去寵物大廳練等</button>
+                </div>
+                <div id="idiom-speech-bubble" class="alchemist-speech-bubble">
+                  選出正確的成語
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+
+      <!-- Dedicated Full-Screen Magic Pet Management Cottage View -->
+      <div id="alchemy-view-pets" class="alchemy-stage pet-mgmt-stage hidden" aria-label="魔法寵物管理小屋">
+        <div class="pet-mgmt-layout">
+          <div class="pet-mgmt-left">
+            <div class="pet-mgmt-header-row">
+              <div>
+                <div class="pet-mgmt-badge">🐾 寵物小屋</div>
+                <h2 class="pet-mgmt-title">我的魔法夥伴小屋</h2>
+              </div>
+              <button type="button" id="btn-pet-page-back" class="alchemy-hub-top-btn">← 返回大廳</button>
+            </div>
+
+            <div class="pet-page-hero-wrap">
+              <div id="pet-page-hero" class="pet-page-hero"></div>
+              <div id="pet-page-fx" class="pet-page-fx hidden" aria-live="polite"></div>
+              <div class="pet-page-hero-actions">
+                <button type="button" id="btn-pet-touch" class="pet-touch-btn">🤚 撫摸夥伴</button>
+                <button type="button" id="btn-pet-go-battle" class="pet-touch-btn battle-cta">⚔️ 出門打怪 →</button>
+                <button type="button" id="btn-pet-go-idiom" class="pet-touch-btn secondary hidden">🥚 去成語冒險收服新寵物 →</button>
+              </div>
+            </div>
+
+            <div class="pet-page-roster-head">
+              <span>📖 寵物名單</span>
+              <span id="pet-page-roster-count" class="pet-roster-count-pill">0 / 10</span>
+            </div>
+            <div id="pet-page-roster" class="pet-page-roster"></div>
+          </div>
+
+          <div class="pet-mgmt-right">
+            <div class="pet-wb-top-bar">
+              <div>
+                <h3 class="pet-wb-heading">🎒 魔法道具育成工作台</h3>
+                <p id="pet-page-status" class="pet-page-status">餵食道具讓寵物升級進化</p>
+              </div>
+              <div class="alchemy-crystal-pill" title="已收集的魔力水晶">
+                <span>💎</span>
+                <span id="pet-page-crystal-count">0</span>
+              </div>
+            </div>
+
+            <div class="pet-wb-tabs" role="tablist" aria-label="魔法寵物餵養類別">
+              <button type="button" id="tab-pet-wb-potions" class="pet-wb-tab active" role="tab">🧪 喝魔藥 (+35)</button>
+              <button type="button" id="tab-pet-wb-gems" class="pet-wb-tab" role="tab">💎 吃寶石 (+30) &amp; 配戴</button>
+              <button type="button" id="tab-pet-wb-spells" class="pet-wb-tab" role="tab">✨ 吸魔法 (+40)</button>
+            </div>
+
+            <div id="pet-page-workbench-grid" class="pet-wb-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SCREEN 5: RPG PET MONSTER BATTLE ================= -->
+    <section id="screen-battle" class="screen" aria-label="寵物出門打怪冒險">
+      <div id="battle-view-lobby" class="battle-shell">
+        <div class="battle-squad-banner">
+          <div class="battle-squad-deck-head">
+            <div class="battle-squad-deck-title-wrap">
+              <div class="battle-squad-eyebrow">✨ 出戰準備</div>
+              <h2 class="battle-squad-deck-title">🐾 選擇出戰夥伴</h2>
+            </div>
+            <div class="battle-squad-head-right">
+              <div class="battle-squad-meta">
+                <span id="battle-book-pill" class="battle-book-pill">📘 康軒四上・冒險地圖</span>
+                <span id="battle-overall-stats" class="battle-overall-stats">🏆 通關 0/4・⚔️ 勝場 0</span>
+              </div>
+              <button type="button" id="btn-battle-go-alchemy" class="battle-upgrade-cta">🧪 回魔法寵物養成喝魔藥・穿戴寶石</button>
+            </div>
+          </div>
+
+          <div id="battle-pet-trio" class="battle-pet-trio" aria-label="三大主力魔法寵物選擇"></div>
+          <div id="battle-pet-extra-selector" class="battle-pet-selector hidden" aria-label="更多魔法寵物選擇"></div>
+          <div id="battle-squad-pet-card" class="battle-squad-pet-card"></div>
+        </div>
+
+        <div class="battle-mode-tabs" role="tablist" aria-label="打怪關卡分類">
+          <button type="button" class="battle-tab-btn active" data-battle-tab="adventure" role="tab">🗺️ 冒險地圖</button>
+          <button type="button" class="battle-tab-btn" data-battle-tab="dex" role="tab">📖 怪獸圖鑑 <span id="battle-dex-count-pill" class="battle-dex-pill">0/100</span></button>
+          <button type="button" class="battle-tab-btn" data-battle-tab="monsters" role="tab">🎯 弱項專攻怪物區</button>
+          <button type="button" class="battle-tab-btn" data-battle-tab="revenge" role="tab">📝 錯題復仇戰 <span id="battle-wrong-count-pill" class="battle-wrong-pill">0</span></button>
+        </div>
+
+        <!-- Tab 1: 4-Stage Adventure Map -->
+        <div id="battle-panel-adventure" class="battle-tab-panel">
+          <div class="battle-term-section adventure-clean">
+            <div class="battle-term-head">
+              <h3>🗺️ 冒險地圖</h3>
+              <span id="battle-active-scope-pill" class="battle-term-sub">打贏即可收錄怪獸圖鑑</span>
+            </div>
+            <div id="battle-adventure-grid" class="battle-stages-grid"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 100-Monster Bestiary -->
+        <div id="battle-panel-dex" class="battle-tab-panel hidden">
+          <div class="battle-dex-header">
+            <div>
+              <h3>📖 魔法怪獸圖鑑（共 100 種）</h3>
+              <p id="battle-dex-progress-text" class="battle-dex-progress-text">已收錄 0 / 100 種</p>
+            </div>
+            <div class="battle-dex-bar-track">
+              <div id="battle-dex-progress-fill" class="battle-dex-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div id="battle-dex-filters" class="battle-dex-filters"></div>
+          <div id="battle-dex-grid" class="battle-dex-grid"></div>
+        </div>
+
+        <!-- Tab 3: 6 Weak-Spot Monster Categories -->
+        <div id="battle-panel-monsters" class="battle-tab-panel hidden">
+          <div class="battle-monsters-intro">選擇題型專攻練習，打贏同樣收錄圖鑑</div>
+          <div id="battle-weakspot-grid" class="battle-weakspot-grid"></div>
+        </div>
+
+        <!-- Tab 4: Revenge Notebook -->
+        <div id="battle-panel-revenge" class="battle-tab-panel hidden">
+          <div id="battle-revenge-area" class="battle-revenge-area"></div>
+        </div>
+      </div>
+
+      <!-- Arena View -->
+      <div id="battle-view-arena" class="battle-arena-shell hidden">
+        <div class="battle-arena-topbar">
+          <button type="button" id="btn-battle-retreat" class="ghost-btn">← 返回冒險地圖</button>
+          <div class="battle-arena-title-wrap">
+            <span id="battle-stage-tag" class="battle-stage-tag">期中第 1 關</span>
+            <span id="battle-q-progress" class="battle-q-progress">第 1 / 6 題</span>
+          </div>
+          <div class="battle-arena-right-tools">
+            <button type="button" id="btn-arena-voice-guide" class="voice-guide-pill-btn arena-guide-btn" title="聽戰鬥語音引導">🗣️ 語音引導</button>
+            <span id="battle-combo-badge" class="battle-combo-badge">🔥 0 連擊</span>
+          </div>
+        </div>
+
+        <div class="battle-stage-duel">
+          <div id="battle-farm-herd" class="battle-farm-herd" aria-label="保衛中的樂園動物"></div>
+          <div class="battle-actor pet-side" id="battle-pet-combatant">
+            <div class="actor-hud">
+              <div class="combatant-name-row">
+                <strong id="battle-pet-name">星塵小狐</strong>
+                <span id="battle-pet-lv-tag" class="combat-lv-pill">Lv.1</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="battle-pet-hp-trail" class="hp-bar-trail"></div>
+                <div id="battle-pet-hp-fill" class="hp-bar-fill pet"></div>
+              </div>
+              <div id="battle-pet-hp-text" class="hp-text">HP 100 / 100</div>
+              <div id="battle-pet-buff-tag" class="pet-buff-tag hidden">⚡ 攻擊力 ×1.8 加成中！</div>
+            </div>
+            <div id="battle-pet-dmg-pop" class="actor-dmg-pop hidden"></div>
+            <div class="actor-figure">
+              <div class="actor-aura-ring pet-aura"></div>
+              <div class="actor-ground-shadow"></div>
+              <div id="battle-pet-sprite" class="combatant-sprite"></div>
+              <div id="battle-pet-impact" class="actor-impact-fx"></div>
+            </div>
+          </div>
+
+          <div class="battle-vfx-stage">
+            <div id="battle-herd-banner" class="battle-herd-banner">🐾 守護 <strong id="battle-herd-count">0</strong> 隻動物（答錯少 1 隻）</div>
+            <div id="battle-fx-layer" class="battle-fx-layer hidden">⚔️</div>
+            <div id="battle-projectile" class="battle-projectile hidden"><span class="proj-tail"></span><span class="proj-core"></span></div>
+            <div id="battle-damage-float" class="battle-damage-float hidden"></div>
+          </div>
+
+          <div class="battle-actor monster-side" id="battle-monster-combatant">
+            <div class="actor-hud">
+              <div class="combatant-name-row">
+                <strong id="battle-monster-name">錯字史萊姆</strong>
+                <span id="battle-monster-type-tag" class="monster-type-pill">改錯字</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="battle-monster-hp-trail" class="hp-bar-trail"></div>
+                <div id="battle-monster-hp-fill" class="hp-bar-fill monster"></div>
+              </div>
+              <div id="battle-monster-hp-text" class="hp-text">HP 150 / 150</div>
+            </div>
+            <div id="battle-monster-dmg-pop" class="actor-dmg-pop hidden"></div>
+            <div class="actor-figure">
+              <div class="actor-aura-ring monster-aura"></div>
+              <div class="actor-ground-shadow"></div>
+              <div id="battle-monster-sprite" class="combatant-sprite monster"></div>
+              <div id="battle-monster-impact" class="actor-impact-fx"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Combat Potions Belt -->
+        <div id="battle-potion-belt" class="battle-potion-belt"></div>
+
+        <!-- Question + Optional Reading Passage -->
+        <div class="battle-question-card">
+          <div id="battle-passage-box" class="battle-passage-box hidden">
+            <div class="passage-head-row">
+              <div class="passage-badge">📖 閱讀短文</div>
+              <button type="button" id="btn-battle-speak-passage" class="quest-speak-btn">🔊 朗讀短文</button>
+            </div>
+            <h4 id="battle-passage-title" class="passage-title"></h4>
+            <p id="battle-passage-body" class="passage-body"></p>
+          </div>
+
+          <div class="battle-q-header">
+            <span id="battle-q-type-pill" class="q-type-pill">改錯字</span>
+            <span id="battle-q-lesson-pill" class="q-lesson-pill hidden"></span>
+            <button type="button" id="btn-battle-speak-q" class="quest-speak-btn">🔊 朗讀題目</button>
+          </div>
+          <div id="battle-pic-clue" class="battle-pic-clue hidden">
+            <span id="battle-pic-emoji" class="battle-pic-emoji" role="img" aria-label="題目圖片提示">🍎</span>
+            <button type="button" id="btn-battle-speak-pic" class="quest-speak-btn">🔊 聽圖片唸法</button>
+          </div>
+          <p id="battle-q-prompt" class="battle-q-prompt"></p>
+          <div id="battle-options-grid" class="battle-options-grid"></div>
+
+          <!-- AI Mandarin Tutor Feedback Box -->
+          <div id="battle-tutor-box" class="battle-tutor-box hidden">
+            <div class="tutor-head">
+              <span id="battle-tutor-badge" class="tutor-badge">🧑‍🏫 國語小家教解析</span>
+              <button type="button" id="btn-battle-speak-exp" class="quest-speak-btn">🔊 唸解析</button>
+            </div>
+            <p id="battle-tutor-exp" class="tutor-exp-text"></p>
+            <div class="tutor-actions">
+              <button type="button" id="btn-battle-next-q" class="primary-cta">➡️ 繼續攻擊下一題</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result View -->
+      <div id="battle-view-result" class="battle-result-shell hidden">
+        <div class="battle-result-card">
+          <div id="battle-result-stars" class="battle-result-stars">⭐⭐⭐</div>
+          <h2 id="battle-result-title" class="battle-result-title">🎉 挑戰勝利！</h2>
+          <p id="battle-result-subtitle" class="battle-result-subtitle"></p>
+          <div id="battle-result-rewards" class="battle-result-rewards"></div>
+          <div id="battle-result-monster-card" class="battle-result-monster-card hidden"></div>
+          <div id="battle-result-breakdown" class="battle-result-breakdown"></div>
+          <div id="battle-result-eaten" class="battle-result-eaten hidden"></div>
+          <div class="modal-actions">
+            <button type="button" id="btn-battle-result-retry" class="ghost-btn">🔄 再挑戰一次</button>
+            <button type="button" id="btn-battle-result-lobby" class="primary-cta">🗺️ 回冒險地圖</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= FAIL MODAL ================= -->
+  <div id="modal-fail" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+    <div class="modal-card fail-card">
+      <div class="modal-emoji">💨</div>
+      <h2 id="fail-title">沒關係，再試一次！</h2>
+      <p id="fail-message">第 1 筆的筆順不太對喔，我們再看一次示範！</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-retry-write" class="primary-cta">👀 再看示範並重寫</button>
+        <button type="button" id="btn-change-char" class="ghost-btn">🔀 系統換下一題</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADOPT SUCCESS MODAL ================= -->
+  <div id="modal-adopted" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card success-card">
+      <div id="adopted-avatar" class="modal-avatar"></div>
+      <h2 id="adopted-title">領養成功！</h2>
+      <p id="adopted-desc">小白兔已經來到樂園囉！</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-write-next-feed" class="ghost-btn hidden">✍️ 再寫 1 字拿飼料</button>
+        <button type="button" id="btn-go-farm-after-adopt" class="primary-cta">🌾 去場景看牠！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FLOW GATE MODAL ================= -->
+  <div id="modal-flow-gate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="flow-gate-title">
+    <div class="modal-card flow-gate-card">
+      <div id="flow-gate-emoji" class="flow-gate-emoji">🔒</div>
+      <h2 id="flow-gate-title">先回動物樂園寫完生字喔！</h2>
+      <p id="flow-gate-desc">寫完本課所有生字即可解鎖！</p>
+      <div id="flow-gate-progress" class="flow-gate-progress">
+        <div id="flow-gate-progress-text" class="flow-gate-progress-text">0 / 0 字</div>
+        <div class="flow-gate-progress-track">
+          <div id="flow-gate-progress-fill" class="flow-gate-progress-fill" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="modal-actions flow-gate-actions">
+        <button type="button" id="btn-flow-gate-primary" class="primary-cta">🏡 回動物樂園寫生字</button>
+        <button type="button" id="btn-flow-gate-close" class="ghost-btn">先看看就好</button>
+      </div>
+      <button type="button" id="btn-flow-gate-parent" class="flow-gate-parent-btn">🔓 家長略過限制</button>
+    </div>
+  </div>
+
+  <!-- ================= LESSON VOCABULARY & IDIOM STUDY MODAL ================= -->
+  <div id="modal-lesson-vocab" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vocab-modal-title">
+    <div class="vocab-modal-card">
+      <div class="vocab-modal-header">
+        <div class="vocab-modal-title-wrap">
+          <h2 id="vocab-modal-title" class="vocab-modal-title">📖 本課生字詳解</h2>
+          <span id="vocab-modal-progress" class="vocab-modal-progress">0 / 18 字</span>
+        </div>
+        <div class="vocab-modal-head-actions">
+          <button type="button" id="btn-vocab-ruby-toggle" class="vocab-ruby-toggle-btn" aria-pressed="true">ㄅㄆㄇ 注音輔助：開</button>
+          <button type="button" id="btn-vocab-close" class="vocab-close-btn" aria-label="關閉生字詳解">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="vocab-modal-toolbar">
+        <div id="vocab-filter-tabs" class="vocab-filter-tabs" role="tablist" aria-label="篩選生字狀態">
+          <button type="button" class="vocab-filter-tab active" data-vocab-filter="all">全部</button>
+          <button type="button" class="vocab-filter-tab" data-vocab-filter="unmastered">未熟練</button>
+          <button type="button" class="vocab-filter-tab" data-vocab-filter="mastered">已熟練</button>
+        </div>
+        <div id="vocab-char-strip" class="vocab-char-strip" aria-label="快速跳轉生字"></div>
+      </div>
+      <div id="vocab-card-list" class="vocab-card-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= FAMILY MULTI-CHILD PROFILE MODAL ================= -->
+  <div id="modal-profiles" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card profile-modal-card">
+      <div class="vocab-modal-header profile-modal-header">
+        <div class="vocab-modal-title-wrap">
+          <h2 id="profile-modal-title" class="vocab-modal-title">👨‍👩‍👧‍👦 切換與建立冒險角色</h2>
+          <span class="vocab-modal-progress">每位小朋友獨立存檔</span>
+        </div>
+        <button type="button" id="btn-profile-close" class="profile-close-x-btn" aria-label="關閉切換角色視窗" title="關閉">✕</button>
+      </div>
+
+      <div class="profile-section-card">
+        <div class="profile-section-head">✏️ 目前角色</div>
+        <div class="profile-edit-row">
+          <input type="text" id="profile-edit-name" class="profile-name-input" maxlength="16" placeholder="輸入名字">
+          <button type="button" id="btn-profile-save-edit" class="primary-cta profile-save-edit-btn">💾 儲存修改</button>
+        </div>
+        <div id="profile-edit-avatars" class="profile-avatar-grid" aria-label="選擇頭像"></div>
+      </div>
+
+      <div class="profile-section-card">
+        <div class="profile-section-head">🔄 切換角色</div>
+        <div id="profile-list-grid" class="profile-list-grid"></div>
+      </div>
+
+      <div class="profile-section-card profile-add-card">
+        <div class="profile-section-head">➕ 新增角色</div>
+        <div class="profile-edit-row">
+          <input type="text" id="profile-new-name" class="profile-name-input" maxlength="16" placeholder="輸入新角色名字">
+          <button type="button" id="btn-profile-create" class="primary-cta profile-create-btn">✨ 新增並開始玩</button>
+        </div>
+        <div id="profile-new-avatars" class="profile-avatar-grid" aria-label="挑選新角色頭像"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SAVE & BACKUP MODAL ================= -->
+  <div id="modal-save-game" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-card save-modal-card">
+      <div class="modal-head-badge">💾</div>
+      <h2 id="save-modal-title" class="save-modal-title">存檔成功！</h2>
+      <p id="save-modal-status" class="save-modal-status">已儲存進度！</p>
+      <div id="save-modal-time" class="save-modal-time">存檔時間：剛剛</div>
+      <div id="save-modal-summary" class="save-modal-summary"></div>
+      <div class="save-backup-box">
+        <p class="save-backup-hint">💡 跨裝置備份與還原：</p>
+        <div class="save-backup-actions">
+          <button type="button" id="btn-save-export" class="ghost-btn">📥 下載備份檔 (.json)</button>
+          <button type="button" id="btn-save-import" class="ghost-btn">📤 匯入備份檔</button>
+          <input type="file" id="input-save-import" accept=".json" class="hidden">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-save-close" class="primary-cta">👍 繼續冒險</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EXIT GAME CONFIRM MODAL ================= -->
+  <div id="modal-exit-game" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="exit-modal-title">
+    <div class="modal-card exit-modal-card">
+      <div class="modal-head-badge">🌙</div>
+      <h2 id="exit-modal-title">要存檔並休息了嗎？</h2>
+      <p id="exit-modal-desc">會自動儲存所有進度，下次可接著玩！</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-exit-confirm" class="primary-cta">🌙 確認離開並休息</button>
+        <button type="button" id="btn-exit-home" class="ghost-btn">🏠 先回首頁</button>
+        <button type="button" id="btn-exit-cancel" class="ghost-btn">🎮 繼續冒險</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HOMEPAGE LESSON REQUIRED REMINDER MODAL ================= -->
+  <div id="modal-select-lesson-alert" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="select-lesson-alert-title">
+    <div class="modal-card save-modal-card">
+      <div class="modal-head-badge">📖</div>
+      <h2 id="select-lesson-alert-title">請先選擇課次喔！</h2>
+      <p id="select-lesson-alert-desc">請先在上方選單選擇課次，再開始冒險！</p>
+      <div class="modal-actions">
+        <button type="button" id="btn-select-lesson-alert-ok" class="primary-cta">👆 馬上去選課次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RESTING / GOODBYE COVER ================= -->
+  <div id="exit-goodbye-screen" class="exit-goodbye-screen hidden" role="dialog" aria-modal="true">
+    <div class="exit-goodbye-card">
+      <img id="exit-goodbye-avatar" class="exit-goodbye-avatar" src="./images/avatars/avatar-neutral-1.png?v=59" alt="角色頭像">
+      <h2 id="exit-goodbye-title">🌙 晚安！已為「小冒險家」存好進度</h2>
+      <p id="exit-goodbye-desc">現在可以安心關閉視窗，下次打開接著玩！</p>
+      <button type="button" id="btn-exit-resume" class="primary-cta exit-resume-btn">✨ 回到遊戲</button>
+    </div>
+  </div>
+
+  <script src="./js/curriculum-catalog.js?v=48"></script>
+  <script src="./js/data.js?v=66"></script>
+  <script src="./js/data-grade2.js?v=48"></script>
+  <script src="./js/alchemy-data.js?v=40"></script>
+  <script src="./js/alchemy-expand-g4.js?v=40"></script>
+  <script src="./js/alchemy-expand-g2.js?v=40"></script>
+  <script src="./js/idiom-data.js?v=40"></script>
+  <script src="./js/alchemy-bank-v23.js?v=40"></script>
+  <script src="./js/alchemy-g2-l7-v28.js?v=40"></script>
+  <script src="./js/alchemy-idiom-variants-v33.js?v=43"></script>
+  <script src="./js/alchemy-compare-v29.js?v=40"></script>
+  <script src="./js/alchemy-fusion-v31.js?v=40"></script>
+  <script src="./js/curriculum-loader.js?v=61"></script>
+  <script src="./js/alchemy-svg.js?v=40"></script>
+  <script src="./js/animals-svg.js?v=40"></script>
+  <script src="./js/animals-svg-extra.js?v=40"></script>
+  <script src="./js/network.js?v=40"></script>
+  <script src="./js/studio-voices-manifest.js?v=69"></script>
+  <script src="./js/sound.js?v=69"></script>
+  <script src="./js/storage.js?v=69"></script>
+  <script src="./js/hanzi-tw-loader.js?v=68"></script>
+  <script src="./js/blind-games.js?v=70"></script>
+  <script src="./js/zhuyin-ruby.js?v=49"></script>
+  <script src="./js/monster-dex.js?v=60"></script>
+  <script src="./js/alchemy.js?v=70"></script>
+  <script src="./js/battle.js?v=70"></script>
+  <script src="./js/zhuyin-word-quiz.js?v=42"></script>
+  <script src="./js/vocab-study.js?v=57"></script>
+  <script src="./js/app.js?v=70"></script>
+</body>
+</html>
