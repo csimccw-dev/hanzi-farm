@@ -189,9 +189,9 @@ window.VocabStudy = (() => {
     '搶': {
       extraWords: ['搶先', '爭搶', '搶答'],
       wordMeaning: '【搶救】趕緊把握寶貴時間去救援或協助。',
-      idiom: '爭先搶後',
-      idiomZhuyin: 'ㄓㄥ ㄒㄧㄢ ㄑㄧㄤˇ ㄏㄡˋ',
-      idiomMeaning: '每個人都想跑在最前面，形容大家競相爭取的熱鬧樣子。'
+      idiom: '',
+      idiomZhuyin: '',
+      idiomMeaning: ''
     },
     '材': {
       extraWords: ['材料', '木材', '身材'],
@@ -703,12 +703,11 @@ window.VocabStudy = (() => {
     }
 
     if (!idiom) {
-      const sampleWord = word || ch;
-      idiom = `${ch}語延伸：${sampleWord}`;
-      idiomZhuyin = charObj.zhuyin || '';
-      idiomNote = '（本字較少獨立出現於四字成語，建議搭配本課造詞記憶）';
-      idiomMeaning = `「${ch}」（${charObj.radical || ''}）在課文詞語「${sampleWord}」中最常出現，多唸幾次並記住部首更容易學會喔！`;
-      needsAsyncWordLookup = true;
+      idiom = '';
+      idiomZhuyin = '';
+      idiomNote = '';
+      idiomMeaning = '';
+      if (word) needsAsyncWordLookup = true;
     }
 
     return {
@@ -732,8 +731,11 @@ window.VocabStudy = (() => {
   const uiState = {
     isOpen: false,
     lesson: null,
+    lessons: [],
     grade: null,
     masteredSet: new Set(),
+    masteredByLesson: {},
+    lessonFilter: 'all', // 'all' | lessonId
     filter: 'all', // 'all' | 'unmastered' | 'mastered'
     useRuby: true,
     activeChar: '',
@@ -767,25 +769,70 @@ window.VocabStudy = (() => {
     window.FarmSound.unlockVoice();
     const parts = [
       `生字 ${detail.char}，注音 ${detail.zhuyin}，部首 ${detail.radical}。`,
-      `造詞 ${detail.word}，${detail.wordMeaning.replace(/【[^】]+】/g, '')}`,
-      `延伸成語 ${detail.idiom}，意思是：${detail.idiomMeaning}`
+      `造詞 ${detail.word}，${detail.wordMeaning.replace(/【[^】]+】/g, '')}`
     ];
+    if (detail.idiom) {
+      parts.push(`延伸成語 ${detail.idiom}，意思是：${detail.idiomMeaning}`);
+    }
     window.FarmSound.speak(parts.join(' '), null, { userInitiated: true });
+  }
+
+  function formatLessonRangeTitle(lessonList, prefix) {
+    if (!Array.isArray(lessonList) || lessonList.length === 0) return '';
+    if (lessonList.length === 1) {
+      const l = lessonList[0];
+      return `📖 ${prefix}第 ${l.num} 課〈${l.title}〉生字詳解`;
+    }
+    const nums = lessonList.map((l) => Number(l.num)).sort((a, b) => a - b);
+    let contiguous = true;
+    for (let i = 1; i < nums.length; i += 1) {
+      if (nums[i] !== nums[i - 1] + 1) { contiguous = false; break; }
+    }
+    const label = contiguous
+      ? `第 ${nums[0]}～${nums[nums.length - 1]} 課`
+      : `第 ${nums.join('、')} 課`;
+    return `📖 ${prefix}${label} 生字詳解（共 ${lessonList.length} 課）`;
+  }
+
+  function isCharMasteredForItem(cObj) {
+    if (!cObj || !cObj.char) return false;
+    const lid = cObj._lessonId;
+    if (lid && uiState.masteredByLesson && Array.isArray(uiState.masteredByLesson[lid])) {
+      return uiState.masteredByLesson[lid].includes(cObj.char);
+    }
+    return uiState.masteredSet.has(cObj.char);
   }
 
   function renderModalContent() {
     const refs = getRefs();
-    const lesson = uiState.lesson;
-    if (!refs.modal || !lesson) return;
+    const lessonList = (Array.isArray(uiState.lessons) && uiState.lessons.length > 0)
+      ? uiState.lessons
+      : (uiState.lesson ? [uiState.lesson] : []);
+    if (!refs.modal || lessonList.length === 0) return;
 
-    const chars = Array.isArray(lesson.characters) ? lesson.characters : [];
-    const total = chars.length;
-    const masteredCnt = chars.filter((c) => uiState.masteredSet.has(c.char)).length;
+    const allChars = [];
+    lessonList.forEach((les) => {
+      (Array.isArray(les.characters) ? les.characters : []).forEach((cObj) => {
+        allChars.push({
+          ...cObj,
+          _lessonId: les.id,
+          _lessonNum: les.num,
+          _lessonTitle: les.title
+        });
+      });
+    });
+
+    const filteredByLesson = (uiState.lessonFilter !== 'all' && lessonList.length > 1)
+      ? allChars.filter((c) => c._lessonId === uiState.lessonFilter)
+      : allChars;
+
+    const total = filteredByLesson.length;
+    const masteredCnt = filteredByLesson.filter((c) => isCharMasteredForItem(c)).length;
     const unmasteredCnt = Math.max(0, total - masteredCnt);
 
     if (refs.title) {
       const prefix = uiState.grade && uiState.grade.shortPrefix ? `${uiState.grade.shortPrefix}・` : '';
-      refs.title.textContent = `📖 ${prefix}第 ${lesson.num} 課〈${lesson.title}〉生字詳解`;
+      refs.title.textContent = formatLessonRangeTitle(lessonList, prefix);
     }
     if (refs.progress) {
       refs.progress.textContent = `✅ 已熟練 ${masteredCnt} / ${total} 字`;
@@ -793,6 +840,44 @@ window.VocabStudy = (() => {
     }
 
     syncRubyButton();
+
+    // Multi-lesson filter bar (when 2+ lessons selected)
+    let lessonBar = document.getElementById('vocab-lesson-tabs');
+    if (lessonList.length > 1 && refs.filterTabs && refs.filterTabs.parentNode) {
+      if (!lessonBar) {
+        lessonBar = document.createElement('div');
+        lessonBar.id = 'vocab-lesson-tabs';
+        lessonBar.className = 'vocab-lesson-tabs';
+        refs.filterTabs.parentNode.insertBefore(lessonBar, refs.filterTabs);
+      }
+      lessonBar.classList.remove('hidden');
+      lessonBar.innerHTML = '';
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `vocab-lesson-tab ${uiState.lessonFilter === 'all' ? 'active' : ''}`.trim();
+      allBtn.textContent = `全部 (${lessonList.length}課・${allChars.length}字)`;
+      allBtn.addEventListener('click', () => {
+        if (window.FarmSound) window.FarmSound.strokeOk();
+        uiState.lessonFilter = 'all';
+        renderModalContent();
+      });
+      lessonBar.appendChild(allBtn);
+      lessonList.forEach((les) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `vocab-lesson-tab ${uiState.lessonFilter === les.id ? 'active' : ''}`.trim();
+        b.textContent = `第 ${les.num} 課 (${(les.characters || []).length})`;
+        b.addEventListener('click', () => {
+          if (window.FarmSound) window.FarmSound.strokeOk();
+          uiState.lessonFilter = les.id;
+          renderModalContent();
+        });
+        lessonBar.appendChild(b);
+      });
+    } else if (lessonBar) {
+      lessonBar.classList.add('hidden');
+      lessonBar.innerHTML = '';
+    }
 
     if (refs.filterTabs) {
       refs.filterTabs.querySelectorAll('.vocab-filter-tab').forEach((btn) => {
@@ -804,16 +889,18 @@ window.VocabStudy = (() => {
       });
     }
 
+    const chars = filteredByLesson;
+
     // Quick-jump character chips
     if (refs.charStrip) {
       refs.charStrip.innerHTML = '';
       chars.forEach((cObj, idx) => {
-        const isDone = uiState.masteredSet.has(cObj.char);
+        const isDone = isCharMasteredForItem(cObj);
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = `vocab-jump-chip ${isDone ? 'mastered' : 'unmastered'} ${uiState.activeChar === cObj.char ? 'active' : ''}`.trim();
         chip.textContent = `${cObj.char} ${isDone ? '✓' : ''}`.trim();
-        chip.title = `${cObj.char}（${cObj.word || ''}）`;
+        chip.title = `第${cObj._lessonNum}課 ${cObj.char}（${cObj.word || ''}）`;
         chip.addEventListener('click', () => {
           if (window.FarmSound) window.FarmSound.strokeOk();
           uiState.activeChar = cObj.char;
@@ -844,7 +931,7 @@ window.VocabStudy = (() => {
     const token = uiState.renderToken;
 
     const visibleItems = chars
-      .map((cObj, idx) => ({ cObj, idx, isDone: uiState.masteredSet.has(cObj.char) }))
+      .map((cObj, idx) => ({ cObj, idx, isDone: isCharMasteredForItem(cObj) }))
       .filter((item) => {
         if (uiState.filter === 'unmastered') return !item.isDone;
         if (uiState.filter === 'mastered') return item.isDone;
@@ -875,16 +962,34 @@ window.VocabStudy = (() => {
         ? `<div class="vocab-idiom-note">${renderRichText(detail.idiomNote, detail.char, uiState.useRuby)}</div>`
         : '';
 
+      const idiomSectionHtml = detail.idiom
+        ? `
+          <div class="vocab-section idiom-section">
+            <div class="vocab-section-title">🌟 延伸生字成語與意思</div>
+            <div class="vocab-idiom-headline">
+              <span>${renderRichText(detail.idiom, detail.char, uiState.useRuby)}</span>
+              ${detail.idiomZhuyin ? `<span class="vocab-idiom-zy">（${escapeHtml(detail.idiomZhuyin)}）</span>` : ''}
+            </div>
+            ${idiomNoteHtml}
+            <p class="vocab-meaning-text" data-role="idiom-meaning">${renderRichText(detail.idiomMeaning, detail.char, uiState.useRuby)}</p>
+          </div>`
+        : '';
+
+      const lessonMetaPill = (lessonList.length > 1 && cObj._lessonNum)
+        ? `<span class="vocab-meta-pill lesson-pill">第 ${escapeHtml(String(cObj._lessonNum))} 課</span>`
+        : '';
+
       card.innerHTML = `
         <div class="vocab-card-left">
           <div class="vocab-char-tile" aria-label="生字 ${escapeHtml(detail.char)}">
             <span class="vocab-hero-char">${escapeHtml(detail.char)}</span>
           </div>
           <div class="vocab-status-pill ${isDone ? 'done' : 'todo'}">${isDone ? '✅ 已熟練' : '📝 待練習'}</div>
-          <button type="button" class="vocab-speak-card-btn" title="唸出這個生字、造詞與成語">🔊 唸給我聽</button>
+          <button type="button" class="vocab-speak-card-btn" title="唸出這個生字與造詞">🔊 唸給我聽</button>
         </div>
         <div class="vocab-card-right">
           <div class="vocab-meta-pills">
+            ${lessonMetaPill}
             <span class="vocab-meta-pill zy-pill">注音：<strong>${escapeHtml(detail.zhuyin)}</strong></span>
             <span class="vocab-meta-pill rad-pill">部首：<strong>${escapeHtml(detail.radical)}</strong></span>
             <span class="vocab-meta-pill stroke-pill">${escapeHtml(String(detail.strokes))} 畫</span>
@@ -896,16 +1001,7 @@ window.VocabStudy = (() => {
             ${extraPillsHtml}
             <p class="vocab-meaning-text" data-role="word-meaning">${renderRichText(detail.wordMeaning, detail.char, uiState.useRuby)}</p>
           </div>
-
-          <div class="vocab-section idiom-section">
-            <div class="vocab-section-title">🌟 延伸生字成語與意思</div>
-            <div class="vocab-idiom-headline">
-              <span>${renderRichText(detail.idiom, detail.char, uiState.useRuby)}</span>
-              ${detail.idiomZhuyin ? `<span class="vocab-idiom-zy">（${escapeHtml(detail.idiomZhuyin)}）</span>` : ''}
-            </div>
-            ${idiomNoteHtml}
-            <p class="vocab-meaning-text" data-role="idiom-meaning">${renderRichText(detail.idiomMeaning, detail.char, uiState.useRuby)}</p>
-          </div>
+          ${idiomSectionHtml}
         </div>
       `;
 
@@ -969,13 +1065,19 @@ window.VocabStudy = (() => {
     });
   }
 
-  function open({ lesson, grade, masteredChars = [] } = {}) {
+  function open({ lesson, lessons, grade, masteredChars = [], masteredByLesson = {} } = {}) {
     bindModalEvents();
     const refs = getRefs();
-    if (!refs.modal || !lesson) return;
-    uiState.lesson = lesson;
+    const list = (Array.isArray(lessons) && lessons.length > 0)
+      ? lessons
+      : (lesson ? [lesson] : []);
+    if (!refs.modal || list.length === 0) return;
+    uiState.lesson = list[0];
+    uiState.lessons = list;
     uiState.grade = grade || null;
     uiState.masteredSet = new Set(Array.isArray(masteredChars) ? masteredChars : []);
+    uiState.masteredByLesson = masteredByLesson || {};
+    uiState.lessonFilter = 'all';
     uiState.filter = 'all';
     uiState.activeChar = '';
     const gNum = grade && grade.gradeNum ? Number(grade.gradeNum) : 2;

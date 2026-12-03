@@ -299,10 +299,74 @@ window.FarmStorage = (() => {
     return out;
   }
 
+  function syncSharedPetsIntoRoot(root, priorityGradeKey = null) {
+    if (!root || typeof root !== 'object') return {};
+    root.alchemy = normalizeAlchemyRoot(root.alchemy);
+    if (!root.sharedPets || typeof root.sharedPets !== 'object') root.sharedPets = {};
+    const shared = root.sharedPets;
+    const mergePet = (pid, src) => {
+      if (!src || typeof src !== 'object') return;
+      const cur = shared[pid];
+      if (!cur) {
+        shared[pid] = { ...src };
+        shared[pid].level = getPetLevelInfo(shared[pid].exp).level;
+        return;
+      }
+      const nextExp = Math.max(Number(cur.exp) || 0, Number(src.exp) || 0);
+      const mergedSpells = Array.from(new Set([...(cur.absorbedSpells || []), ...(src.absorbedSpells || [])]));
+      const mergedGems = Array.from(new Set([...(cur.gemExpEarned || []), ...(src.gemExpEarned || [])]));
+      shared[pid] = {
+        level: getPetLevelInfo(nextExp).level,
+        exp: nextExp,
+        equippedGem: src.equippedGem || cur.equippedGem || null,
+        gemExpEarned: mergedGems,
+        absorbedSpells: mergedSpells,
+        potionsDrunk: Math.max(Number(cur.potionsDrunk) || 0, Number(src.potionsDrunk) || 0),
+        gemsEaten: Math.max(Number(cur.gemsEaten) || 0, Number(src.gemsEaten) || 0),
+        spellsAbsorbedCount: Math.max(Number(cur.spellsAbsorbedCount) || 0, Number(src.spellsAbsorbedCount) || 0)
+      };
+    };
+    Object.keys(root.alchemy).forEach((k) => {
+      if (k === priorityGradeKey) return;
+      const bPets = (root.alchemy[k] && root.alchemy[k].pets) || {};
+      Object.keys(bPets).forEach((pid) => mergePet(pid, bPets[pid]));
+    });
+    if (priorityGradeKey && root.alchemy[priorityGradeKey] && root.alchemy[priorityGradeKey].pets) {
+      const pPets = root.alchemy[priorityGradeKey].pets;
+      Object.keys(pPets).forEach((pid) => mergePet(pid, pPets[pid]));
+    }
+    const priAlch = priorityGradeKey ? root.alchemy[priorityGradeKey] : null;
+    if (priAlch && priAlch.activePetId && shared[priAlch.activePetId]) {
+      root.sharedActivePetId = priAlch.activePetId;
+    } else if (!root.sharedActivePetId || !shared[root.sharedActivePetId]) {
+      root.sharedActivePetId = Object.keys(shared)[0] || null;
+    }
+    Object.keys(root.alchemy).forEach((k) => {
+      const bucket = root.alchemy[k];
+      Object.keys(shared).forEach((pid) => {
+        bucket.pets[pid] = { ...shared[pid] };
+      });
+      if (!bucket.activePetId || !bucket.pets[bucket.activePetId]) {
+        bucket.activePetId = root.sharedActivePetId;
+      }
+    });
+    return shared;
+  }
+
+  function getAllOwnedPets() {
+    const root = loadRoot();
+    const shared = syncSharedPetsIntoRoot(root);
+    return {
+      pets: shared,
+      activePetId: root.sharedActivePetId || Object.keys(shared)[0] || null
+    };
+  }
+
   function ensureAlchemyBucket(root, gradeOrBookId) {
     const g = resolveKey(gradeOrBookId);
     root.alchemy = normalizeAlchemyRoot(root.alchemy);
     if (!root.alchemy[g]) root.alchemy[g] = emptyAlchemyGrade();
+    syncSharedPetsIntoRoot(root, g);
     return { g, alch: root.alchemy[g] };
   }
 
@@ -323,6 +387,8 @@ window.FarmStorage = (() => {
       chosenLessonNumsByBook: {},
       lastLessonByGrade: { g2: 'g2-l7', g4: 'l7' },
       lessons: {},
+      sharedPets: {},
+      sharedActivePetId: null,
       alchemy: normalizeAlchemyRoot(null),
       blindByGrade: normalizeBlindRoot(null),
       battleByBook: normalizeBattleRoot(null),
@@ -956,8 +1022,8 @@ window.FarmStorage = (() => {
 
   function getAlchemyState(gradeId) {
     const root = loadRoot();
-    const g = resolveKey(gradeId);
-    return normalizeAlchemyGrade(root.alchemy && root.alchemy[g]);
+    const { alch } = ensureAlchemyBucket(root, gradeId);
+    return normalizeAlchemyGrade(alch);
   }
 
   function recordAlchemyMistake(gradeId, itemId) {
@@ -1046,15 +1112,19 @@ window.FarmStorage = (() => {
     if (!alch.activePetId) {
       alch.activePetId = petId;
     }
+    syncSharedPetsIntoRoot(root, resolveKey(gradeId));
     saveRoot(root);
     return true;
   }
 
   function setActiveMagicPet(gradeId, petId) {
     const root = loadRoot();
+    const g = resolveKey(gradeId);
     const { alch } = ensureAlchemyBucket(root, gradeId);
     if (!alch.pets[petId]) return alch;
     alch.activePetId = petId;
+    root.sharedActivePetId = petId;
+    syncSharedPetsIntoRoot(root, g);
     saveRoot(root);
     return alch;
   }
@@ -1071,6 +1141,7 @@ window.FarmStorage = (() => {
     pet.exp = (pet.exp || 0) + 35;
     const newLevel = getPetLevelInfo(pet.exp).level;
     pet.level = newLevel;
+    syncSharedPetsIntoRoot(root, resolveKey(gradeId));
     saveRoot(root);
     return { ok: true, expGained: 35, oldLevel, newLevel, leveledUp: newLevel > oldLevel, pet };
   }
@@ -1090,6 +1161,7 @@ window.FarmStorage = (() => {
     }
     const newLevel = getPetLevelInfo(pet.exp).level;
     pet.level = newLevel;
+    syncSharedPetsIntoRoot(root, resolveKey(gradeId));
     saveRoot(root);
     return { ok: true, expGained, oldLevel, newLevel, leveledUp: newLevel > oldLevel, pet };
   }
@@ -1106,6 +1178,7 @@ window.FarmStorage = (() => {
     pet.exp = (pet.exp || 0) + 30;
     const newLevel = getPetLevelInfo(pet.exp).level;
     pet.level = newLevel;
+    syncSharedPetsIntoRoot(root, resolveKey(gradeId));
     saveRoot(root);
     return { ok: true, expGained: 30, oldLevel, newLevel, leveledUp: newLevel > oldLevel, pet };
   }
@@ -1125,6 +1198,7 @@ window.FarmStorage = (() => {
     pet.exp = (pet.exp || 0) + 40;
     const newLevel = getPetLevelInfo(pet.exp).level;
     pet.level = newLevel;
+    syncSharedPetsIntoRoot(root, resolveKey(gradeId));
     saveRoot(root);
     return { ok: true, alreadyAbsorbed: false, expGained: 40, oldLevel, newLevel, leveledUp: newLevel > oldLevel, pet };
   }
@@ -1357,11 +1431,13 @@ window.FarmStorage = (() => {
         spellsAbsorbedCount: 0
       };
       alch.activePetId = defaultPetId;
+      syncSharedPetsIntoRoot(root, resolveKey(bookId));
       saveRoot(root);
       return { unlocked: true, petId: defaultPetId, alch };
     }
     if (!alch.activePetId || !alch.pets[alch.activePetId]) {
       alch.activePetId = existingIds[0];
+      syncSharedPetsIntoRoot(root, resolveKey(bookId));
       saveRoot(root);
     }
     return { unlocked: false, petId: alch.activePetId, alch };
@@ -1385,6 +1461,8 @@ window.FarmStorage = (() => {
       newlyUnlocked = true;
     }
     alch.activePetId = petId;
+    root.sharedActivePetId = petId;
+    syncSharedPetsIntoRoot(root, resolveKey(bookId));
     saveRoot(root);
     return { unlocked: newlyUnlocked, petId, alch };
   }
@@ -1429,6 +1507,7 @@ window.FarmStorage = (() => {
       }
     }
 
+    syncSharedPetsIntoRoot(root, resolveKey(bookId));
     saveRoot(root);
     return { battle, alch, petLevelInfo };
   }
@@ -1699,6 +1778,7 @@ window.FarmStorage = (() => {
     setAlchemyLastVariant,
     awardAlchemyTitle,
     getPetLevelInfo,
+    getAllOwnedPets,
     unlockMagicPet,
     setActiveMagicPet,
     drinkPotionForPet,

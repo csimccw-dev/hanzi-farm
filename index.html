@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=69">
-  <link rel="stylesheet" href="./css/alchemy.css?v=61">
-  <link rel="stylesheet" href="./css/battle.css?v=61">
+  <link rel="stylesheet" href="./css/styles.css?v=71">
+  <link rel="stylesheet" href="./css/alchemy.css?v=71">
+  <link rel="stylesheet" href="./css/battle.css?v=71">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
 <body>
@@ -20,11 +20,11 @@
     <!-- ================= TOP BAR (CONTEXTUAL 3-ICON NAV) ================= -->
     <header id="top-bar" class="top-bar hidden">
       <nav id="contextual-nav-icons" class="contextual-nav-icons" aria-label="關卡快速切換">
-        <button type="button" id="nav-icon-home" class="nav-icon-btn nav-home" data-nav-dest="home" title="回到首頁（換課次・年級・版本）">
+        <button type="button" id="nav-icon-home" class="nav-icon-btn nav-home" data-nav-dest="home" title="回到首頁（換年級・版本・課次）">
           <img class="nav-icon-img" src="./images/grade/icon-home.png?v=55" alt="首頁">
           <span class="nav-icon-text">
             <strong>首頁</strong>
-            <small class="nav-icon-sub">換年級版本</small>
+            <small class="nav-icon-sub">換年級版本及課次</small>
           </span>
         </button>
         <button type="button" id="nav-icon-farm" class="nav-icon-btn nav-farm" data-nav-dest="farm" title="前往打造動物樂園">
@@ -135,31 +135,10 @@
               </div>
             </div>
 
-            <div id="selected-book-card" class="selected-book-card compact-book-card">
-              <div class="book-card-header">
-                <div>
-                  <div class="book-badges-row">
-                    <span id="book-badge-main" class="grade-badge">康軒版・四上 第 1～12 課</span>
-                    <span id="book-badge-zhuyin" class="zhuyin-primer-badge hidden">🔤 含ㄅㄆㄇ注音首冊！</span>
-                  </div>
-                  <h2 id="book-card-title" class="grade-card-title">康軒版・國小四年級上學期國語</h2>
-                  <p id="book-card-stage-desc" class="book-stage-desc">人文與科普長文・一字多義・排比與摹寫修辭</p>
-                </div>
-                <div id="book-card-animals" class="grade-animal-trio" aria-hidden="true"></div>
-              </div>
-              <div class="book-progress-strip">
-                <span id="book-progress-farm" class="grade-progress-pill">⭐ 樂園已學 0 / 120 字・🐾 領養 0 隻</span>
-                <span id="book-progress-battle" class="grade-progress-pill battle">🐾 魔法寵物 0 隻（待收服）</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Panel: Unified Multi-Lesson Picker + Adventure Modes -->
-          <div class="portal-right-modes">
             <div id="portal-lesson-picker" class="portal-lesson-picker">
               <div class="portal-lesson-picker-head">
-                <label class="portal-step-label" for="portal-range-from">📚 選擇課次（可複選）</label>
-                <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">請先選課</span>
+                <label class="portal-step-label" for="portal-range-from">4️⃣ 選擇課次（可複選）</label>
+                <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">第 1 課</span>
               </div>
               <div id="portal-lesson-presets" class="portal-lesson-presets" role="group" aria-label="快速課次範圍">
                 <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 (1～6 課)</button>
@@ -177,7 +156,10 @@
               <div id="portal-lesson-checks" class="portal-lesson-checks" role="group" aria-label="逐課勾選"></div>
               <select id="portal-lesson-select" class="hidden" aria-hidden="true"></select>
             </div>
+          </div>
 
+          <!-- Right Panel: Adventure Modes + Magic Pet Dex -->
+          <div class="portal-right-modes">
             <div class="portal-modes-heading">
               <span class="portal-modes-pill">🎮 冒險關卡</span>
             </div>
@@ -225,9 +207,19 @@
                 <span class="portal-mode-arrow">→</span>
               </button>
 
-              <div id="portal-locked-hint" class="portal-locked-hint hidden">
-                <p id="portal-locked-hint-text">👆 請先勾選課次範圍</p>
-              </div>
+              <button type="button" id="btn-open-pet-dex" class="portal-mode-icon-card mode-petdex">
+                <div class="portal-mode-icon-thumb">
+                  <img src="./images/pets/sakurafawn.png?v=40" alt="魔法寵物蒐集圖鑑">
+                </div>
+                <div class="portal-mode-icon-body">
+                  <div class="portal-mode-title-row">
+                    <h3>魔法寵物蒐集圖鑑</h3>
+                    <span id="portal-petdex-badge" class="portal-mode-badge unlocked">📖 0/10 隻</span>
+                  </div>
+                  <p>1～6 年級專屬夥伴・進化路線・自由收集</p>
+                </div>
+                <span class="portal-mode-arrow">→</span>
+              </button>
             </div>
           </div>
         </div>
@@ -610,7 +602,7 @@
           <div class="hub-top-strip">
             <div class="hub-trainer-left">
               <div id="hub-companion-avatar" class="wizard-avatar-frame">
-                <img class="wizard-avatar-img" src="./images/wizard-avatar.png?v=23" alt="小魔法師與魔法寵物" draggable="false">
+                <img class="wizard-avatar-img" src="./images/avatars/avatar-neutral-1.png?v=59" alt="冒險魔法師頭像" draggable="false">
               </div>
               <div class="hub-title-block">
                 <div class="hub-badge-row">
@@ -631,6 +623,7 @@
                 <span class="wiz-sum-pill wiz-crystal" title="已收集的魔力水晶">💠 <span id="alchemy-crystal-count">0</span></span>
               </div>
               <div class="hub-cta-tools">
+                <button type="button" id="btn-alchemy-open-pet-dex" class="hub-pet-dex-cta">📖 寵物圖鑑</button>
                 <button type="button" id="btn-open-pet-sanctuary" class="hub-pet-house-cta">🏠 寵物小屋 →</button>
                 <button type="button" id="btn-alchemy-reset" class="alchemy-reset-btn" title="清空目前年級的魔法寵物與道具紀錄">🗑️</button>
               </div>
@@ -1011,7 +1004,10 @@
                 <span id="battle-book-pill" class="battle-book-pill">📘 康軒四上・冒險地圖</span>
                 <span id="battle-overall-stats" class="battle-overall-stats">🏆 通關 0/4・⚔️ 勝場 0</span>
               </div>
-              <button type="button" id="btn-battle-go-alchemy" class="battle-upgrade-cta">🧪 回魔法寵物養成喝魔藥・穿戴寶石</button>
+              <div class="battle-squad-actions-row">
+                <button type="button" id="btn-battle-open-pet-dex" class="battle-pet-dex-cta">🐾 1～6年級寵物圖鑑</button>
+                <button type="button" id="btn-battle-go-alchemy" class="battle-upgrade-cta">🧪 回魔法寵物養成喝魔藥・穿戴寶石</button>
+              </div>
             </div>
           </div>
 
@@ -1346,6 +1342,30 @@
     </div>
   </div>
 
+  <!-- ================= MAGIC PET COLLECTION DEX MODAL (1-6 GRADES & EVOLUTIONS) ================= -->
+  <div id="modal-pet-dex" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pet-dex-modal-title">
+    <div class="modal-card pet-dex-modal-card">
+      <div class="vocab-modal-head">
+        <div class="vocab-modal-title-wrap">
+          <h2 id="pet-dex-modal-title" class="vocab-modal-title">🐾 魔法寵物蒐集圖鑑（1～6 年級進化全收錄）</h2>
+          <span id="pet-dex-progress-pill" class="vocab-modal-progress">✨ 已收集 0 / 10 隻</span>
+        </div>
+        <button type="button" id="btn-pet-dex-close" class="profile-close-x-btn" aria-label="關閉魔法寵物蒐集圖鑑" title="關閉">✕</button>
+      </div>
+      <p class="pet-dex-subtitle">跨年級完整保留所有夥伴！升年級時原本養大的寵物會繼續陪你出戰，還能收集新年級專屬進化夥伴。</p>
+      <div id="pet-dex-grade-tabs" class="pet-dex-grade-tabs" role="tablist" aria-label="依年級篩選魔法寵物">
+        <button type="button" class="pet-dex-grade-tab active" data-pet-grade="all">✨ 全部 (1～6年級)</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="1">🌱 一年級</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="2">🫧 二年級</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="3">🌙 三年級</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="4">⭐ 四年級</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="5">❄️ 五年級</button>
+        <button type="button" class="pet-dex-grade-tab" data-pet-grade="6">🦄 六年級</button>
+      </div>
+      <div id="pet-dex-grid" class="pet-dex-grid"></div>
+    </div>
+  </div>
+
   <!-- ================= RESTING / GOODBYE COVER ================= -->
   <div id="exit-goodbye-screen" class="exit-goodbye-screen hidden" role="dialog" aria-modal="true">
     <div class="exit-goodbye-card">
@@ -1369,21 +1389,21 @@
   <script src="./js/alchemy-compare-v29.js?v=40"></script>
   <script src="./js/alchemy-fusion-v31.js?v=40"></script>
   <script src="./js/curriculum-loader.js?v=61"></script>
-  <script src="./js/alchemy-svg.js?v=40"></script>
+  <script src="./js/alchemy-svg.js?v=71"></script>
   <script src="./js/animals-svg.js?v=40"></script>
   <script src="./js/animals-svg-extra.js?v=40"></script>
   <script src="./js/network.js?v=40"></script>
   <script src="./js/studio-voices-manifest.js?v=69"></script>
   <script src="./js/sound.js?v=69"></script>
-  <script src="./js/storage.js?v=69"></script>
+  <script src="./js/storage.js?v=71"></script>
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
   <script src="./js/blind-games.js?v=70"></script>
   <script src="./js/zhuyin-ruby.js?v=49"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/alchemy.js?v=70"></script>
-  <script src="./js/battle.js?v=70"></script>
+  <script src="./js/alchemy.js?v=71"></script>
+  <script src="./js/battle.js?v=71"></script>
   <script src="./js/zhuyin-word-quiz.js?v=42"></script>
-  <script src="./js/vocab-study.js?v=57"></script>
-  <script src="./js/app.js?v=70"></script>
+  <script src="./js/vocab-study.js?v=71"></script>
+  <script src="./js/app.js?v=71"></script>
 </body>
 </html>

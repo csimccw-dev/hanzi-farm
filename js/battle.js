@@ -797,15 +797,20 @@ window.PetBattle = (() => {
         card.type = 'button';
         card.className = `battle-pet-trio-card ${isActive ? 'is-active' : ''} ${isUnlocked ? 'is-unlocked' : 'is-starter'}`.trim();
         card.dataset.petId = pid;
+        const evoMeta = (SVG && typeof SVG.getPetEvolution === 'function' && isUnlocked)
+          ? SVG.getPetEvolution(pid, stats.lv)
+          : null;
+        const displayName = evoMeta ? evoMeta.current.name : meta.name;
+        card.dataset.petElement = meta.element || '星火';
         card.innerHTML = `
           <div class="trio-card-top">
             <span class="trio-elem-pill">${escapeHtml(meta.element || '魔法')}系</span>
             <span class="trio-status-pill">${isActive ? '✅ 出戰中' : (isUnlocked ? `Lv.${stats.lv}` : '🎁 免費領養')}</span>
           </div>
           <div class="trio-art-wrap">
-            <img src="./images/pets/${pid}.png?v=40" alt="${escapeHtml(meta.name)}">
+            <img src="./images/pets/${pid}.png?v=40" alt="${escapeHtml(displayName)}">
           </div>
-          <div class="trio-pet-name">${escapeHtml(meta.name)}</div>
+          <div class="trio-pet-name">${escapeHtml(displayName)}</div>
           <div class="trio-pet-stats">${isUnlocked ? `❤️ ${stats.maxHp} ・ ⚔️ ${stats.atk}` : '點選立即免費加入並出戰'}</div>
           <div class="trio-select-cta">${isActive ? '⚔️ 準備迎戰！' : (isUnlocked ? '👆 點選派牠出戰' : '✨ 召喚並派牠出戰')}</div>
         `;
@@ -1336,9 +1341,51 @@ window.PetBattle = (() => {
     }
     const isPronOrTypoCat = curQ.category === 'typo' || curQ.category === 'phonetic';
 
+    const buildInlineTypoPrompt = () => {
+      if (curQ.category !== 'typo' || !Array.isArray(curQ.options) || curQ.options.length < 2) return null;
+      const singleOpts = curQ.options.map((o) => String(o || '').trim());
+      if (!singleOpts.every((o) => /^[\u4e00-\u9fff]$/.test(o))) return null;
+      const rawPrompt = String(curQ.prompt || '').replace(/『([\u4e00-\u9fff])』/g, '$1');
+      const quoteStart = rawPrompt.indexOf('「');
+      const colonIdx = rawPrompt.indexOf('：');
+      const splitAt = quoteStart >= 0 ? quoteStart : (colonIdx >= 0 ? colonIdx + 1 : 0);
+      const leadText = splitAt > 0 ? rawPrompt.slice(0, splitAt) : '';
+      const bodyText = splitAt > 0 ? rawPrompt.slice(splitAt) : rawPrompt;
+      const bodyChars = Array.from(bodyText);
+      const posToOpt = new Map();
+      const usedPositions = new Set();
+      for (let oi = 0; oi < singleOpts.length; oi += 1) {
+        const targetChar = singleOpts[oi];
+        const foundPos = bodyChars.findIndex((c, pos) => c === targetChar && !usedPositions.has(pos));
+        if (foundPos < 0) return null;
+        usedPositions.add(foundPos);
+        posToOpt.set(foundPos, oi);
+      }
+      const bodyHtml = bodyChars.map((ch, pos) => {
+        if (!posToOpt.has(pos)) return escapeHtml(ch);
+        const optIdx = posToOpt.get(pos);
+        return `<button type="button" class="typo-inline-char-btn" data-opt-index="${optIdx}" aria-label="選字 ${escapeHtml(ch)}">${escapeHtml(ch)}</button>`;
+      }).join('');
+      return `
+        <div class="typo-inline-badge">🔍 請直接點選句子中圈起來的錯別字！</div>
+        ${leadText ? `<div class="typo-inline-lead">${escapeHtml(leadText.replace(/[：:]\s*$/, ''))}</div>` : ''}
+        <div class="typo-inline-sentence">${bodyHtml}</div>
+      `;
+    };
+
+    const inlineTypoHtml = buildInlineTypoPrompt();
+
     if (els.qPrompt) {
-      els.qPrompt.classList.toggle('has-zy-ruby', lowGrade);
-      els.qPrompt.innerHTML = rubyHtml(curQ.prompt, { skipQuoted: isPronOrTypoCat });
+      els.qPrompt.classList.toggle('has-zy-ruby', lowGrade && !inlineTypoHtml);
+      els.qPrompt.classList.toggle('is-typo-inline', Boolean(inlineTypoHtml));
+      if (inlineTypoHtml) {
+        els.qPrompt.innerHTML = inlineTypoHtml;
+        els.qPrompt.querySelectorAll('.typo-inline-char-btn').forEach((btn) => {
+          btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.optIndex), btn));
+        });
+      } else {
+        els.qPrompt.innerHTML = rubyHtml(curQ.prompt, { skipQuoted: isPronOrTypoCat });
+      }
     }
     if (els.tutorBox) els.tutorBox.classList.add('hidden');
 
@@ -1349,38 +1396,41 @@ window.PetBattle = (() => {
 
     if (els.optionsGrid) {
       els.optionsGrid.innerHTML = '';
+      els.optionsGrid.classList.toggle('hidden', Boolean(inlineTypoHtml));
       const labels = ['A', 'B', 'C', 'D'];
-      (curQ.options || []).forEach((optText, idx) => {
-        const row = document.createElement('div');
-        row.className = showOptAudio ? 'battle-opt-row has-audio' : 'battle-opt-row';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'battle-opt-btn';
-        btn.dataset.optIndex = String(idx);
-        const useOptRuby = lowGrade && !isPronOrTypoCat;
-        const optBodyHtml = useOptRuby ? rubyHtml(optText) : escapeHtml(optText);
-        btn.innerHTML = `<span class="opt-alpha">${labels[idx] || (idx + 1)}</span><span class="opt-body ${useOptRuby ? 'has-zy-ruby' : ''}">${optBodyHtml}</span>`;
-        btn.addEventListener('click', () => handleAnswer(idx, btn));
-        row.appendChild(btn);
+      if (!inlineTypoHtml) {
+        (curQ.options || []).forEach((optText, idx) => {
+          const row = document.createElement('div');
+          row.className = showOptAudio ? 'battle-opt-row has-audio' : 'battle-opt-row';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'battle-opt-btn';
+          btn.dataset.optIndex = String(idx);
+          const useOptRuby = lowGrade && !isPronOrTypoCat;
+          const optBodyHtml = useOptRuby ? rubyHtml(optText) : escapeHtml(optText);
+          btn.innerHTML = `<span class="opt-alpha">${labels[idx] || (idx + 1)}</span><span class="opt-body ${useOptRuby ? 'has-zy-ruby' : ''}">${optBodyHtml}</span>`;
+          btn.addEventListener('click', () => handleAnswer(idx, btn));
+          row.appendChild(btn);
 
-        if (showOptAudio) {
-          const spk = document.createElement('button');
-          spk.type = 'button';
-          spk.className = 'battle-opt-speak-btn';
-          spk.setAttribute('aria-label', `聽選項 ${labels[idx] || (idx + 1)} 發音`);
-          spk.title = '點我聽這個選項怎麼唸';
-          spk.textContent = '🔊';
-          spk.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            window.FarmSound.unlockVoice();
-            spk.classList.add('speaking');
-            setTimeout(() => spk.classList.remove('speaking'), 700);
-            window.FarmSound.speak(cleanSpeakText(optText) || optText, null, { userInitiated: true });
-          });
-          row.appendChild(spk);
-        }
-        els.optionsGrid.appendChild(row);
-      });
+          if (showOptAudio) {
+            const spk = document.createElement('button');
+            spk.type = 'button';
+            spk.className = 'battle-opt-speak-btn';
+            spk.setAttribute('aria-label', `聽選項 ${labels[idx] || (idx + 1)} 發音`);
+            spk.title = '點我聽這個選項怎麼唸';
+            spk.textContent = '🔊';
+            spk.addEventListener('click', (ev) => {
+              ev.stopPropagation();
+              window.FarmSound.unlockVoice();
+              spk.classList.add('speaking');
+              setTimeout(() => spk.classList.remove('speaking'), 700);
+              window.FarmSound.speak(cleanSpeakText(optText) || optText, null, { userInitiated: true });
+            });
+            row.appendChild(spk);
+          }
+          els.optionsGrid.appendChild(row);
+        });
+      }
     }
 
     if (isGrade1()) {
@@ -1403,10 +1453,13 @@ window.PetBattle = (() => {
     if (!state.catStats[cat]) state.catStats[cat] = { right: 0, total: 0 };
     state.catStats[cat].total += 1;
 
-    const allBtns = els.optionsGrid ? els.optionsGrid.querySelectorAll('.battle-opt-btn') : [];
-    allBtns.forEach((b, i) => {
+    const optBtns = els.optionsGrid ? Array.from(els.optionsGrid.querySelectorAll('.battle-opt-btn')) : [];
+    const inlineBtns = els.qPrompt ? Array.from(els.qPrompt.querySelectorAll('.typo-inline-char-btn')) : [];
+    [...optBtns, ...inlineBtns].forEach((b) => {
       b.disabled = true;
-      if (i === curQ.answerIndex) b.classList.add('correct');
+      if (Number(b.dataset.optIndex) === Number(curQ.answerIndex)) {
+        b.classList.add('correct');
+      }
     });
 
     if (isRight) {

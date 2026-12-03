@@ -1374,14 +1374,13 @@ window.AlchemyGame = (() => {
     if (els.wizSumSpells) els.wizSumSpells.textContent = `✨ ${unlockedSpells}/${spellsList.length}`;
 
     if (els.hubCompanionAvatar) {
-      const companionId = (save.activePetId && petsMap[save.activePetId])
-        ? save.activePetId
-        : ((petsList.find((p) => Boolean(petsMap[p.id])) || {}).id || null);
-      if (companionId && SVG()) {
-        els.hubCompanionAvatar.innerHTML = SVG().renderPetSVG(companionId, false);
-      } else {
-        els.hubCompanionAvatar.innerHTML = '<img class="wizard-avatar-img" src="./images/wizard-avatar.png?v=40" alt="小魔法師與魔法寵物" draggable="false">';
-      }
+      const prof = (window.FarmStorage && typeof window.FarmStorage.getActiveProfile === 'function')
+        ? window.FarmStorage.getActiveProfile()
+        : null;
+      const avMeta = (prof && window.FarmStorage.getAvatarMeta)
+        ? window.FarmStorage.getAvatarMeta(prof.avatarId)
+        : { src: './images/avatars/avatar-neutral-1.png?v=59', alt: '冒險魔法師頭像' };
+      els.hubCompanionAvatar.innerHTML = `<img class="wizard-avatar-img" src="${avMeta.src}" alt="${avMeta.alt || '冒險魔法師頭像'}" draggable="false">`;
       els.hubCompanionAvatar.hidden = false;
     }
 
@@ -3304,11 +3303,25 @@ window.AlchemyGame = (() => {
     }
   }
 
+  function refreshProfileAvatar() {
+    cacheEls();
+    if (!els.hubCompanionAvatar) return;
+    const prof = (window.FarmStorage && typeof window.FarmStorage.getActiveProfile === 'function')
+      ? window.FarmStorage.getActiveProfile()
+      : null;
+    const avMeta = (prof && window.FarmStorage.getAvatarMeta)
+      ? window.FarmStorage.getAvatarMeta(prof.avatarId)
+      : { src: './images/avatars/avatar-neutral-1.png?v=59', alt: '冒險魔法師頭像' };
+    els.hubCompanionAvatar.innerHTML = `<img class="wizard-avatar-img" src="${avMeta.src}" alt="${avMeta.alt || '冒險魔法師頭像'}" draggable="false">`;
+    els.hubCompanionAvatar.hidden = false;
+  }
+
   return {
     init,
     open,
     openPetPage: openPetManagementPage,
     renderHub,
+    refreshProfileAvatar,
     stop,
     setLesson,
     getLessonItems,

@@ -2412,3 +2412,234 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
     gap: 6px;
   }
 }
+
+/* ==================== V71: ENLARGED PET CARDS, RICH BACKGROUNDS & INLINE TYPO UX ==================== */
+.battle-squad-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.battle-pet-dex-cta {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid #F9A8D4;
+  background: linear-gradient(135deg, #FCE7F3 0%, #EDE9FE 100%);
+  color: #831843;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(236, 72, 153, 0.28);
+}
+
+.battle-pet-dex-cta:hover {
+  transform: translateY(-1px);
+}
+
+.battle-pet-trio-card {
+  padding: 10px 12px 10px;
+  background: linear-gradient(155deg, #FFFDF7 0%, #FEF3C7 100%);
+  border: 2.5px solid rgba(251, 191, 36, 0.55);
+}
+
+.battle-pet-trio-card[data-pet-element="星火"] {
+  background: linear-gradient(155deg, #FFF7ED 0%, #FED7AA 100%);
+  border-color: #FB923C;
+}
+
+.battle-pet-trio-card[data-pet-element="月華"] {
+  background: linear-gradient(155deg, #FFFBEB 0%, #E0E7FF 100%);
+  border-color: #A78BFA;
+}
+
+.battle-pet-trio-card[data-pet-element="嵐風"] {
+  background: linear-gradient(155deg, #ECFEFF 0%, #BAE6FD 100%);
+  border-color: #38BDF8;
+}
+
+.battle-pet-trio-card[data-pet-element="森木"] {
+  background: linear-gradient(155deg, #ECFDF5 0%, #A7F3D0 100%);
+  border-color: #10B981;
+}
+
+.battle-pet-trio-card[data-pet-element="潮水"] {
+  background: linear-gradient(155deg, #ECFEFF 0%, #A5F3FC 100%);
+  border-color: #06B6D4;
+}
+
+.battle-pet-trio-card[data-pet-element="閃雷"] {
+  background: linear-gradient(155deg, #FEFCE8 0%, #FDE047 100%);
+  border-color: #EAB308;
+}
+
+.battle-pet-trio-card[data-pet-element="金琥"] {
+  background: linear-gradient(155deg, #FFFBEB 0%, #FDE68A 100%);
+  border-color: #D97706;
+}
+
+.battle-pet-trio-card[data-pet-element="極冰"] {
+  background: linear-gradient(155deg, #F0F9FF 0%, #DBEAFE 100%);
+  border-color: #0EA5E9;
+}
+
+.battle-pet-trio-card[data-pet-element="心靈"] {
+  background: linear-gradient(155deg, #F5F3FF 0%, #DDD6FE 100%);
+  border-color: #8B5CF6;
+}
+
+.battle-pet-trio-card[data-pet-element="虹光"] {
+  background: linear-gradient(155deg, #FDF2F8 0%, #F3E8FF 100%);
+  border-color: #EC4899;
+}
+
+.trio-art-wrap {
+  width: 140px;
+  height: 140px;
+  border-width: 3px;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.25);
+  padding: 4px;
+}
+
+.squad-active-img,
+.squad-starter-img {
+  width: 96px !important;
+  height: 96px !important;
+  object-fit: contain;
+}
+
+.battle-term-section.adventure-clean {
+  background: linear-gradient(160deg, rgba(255, 251, 235, 0.94) 0%, rgba(240, 249, 255, 0.92) 55%, rgba(245, 243, 255, 0.94) 100%);
+  border: 2.5px solid rgba(253, 224, 71, 0.72);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+}
+
+.battle-stage-card {
+  position: relative;
+  overflow: hidden;
+  border-width: 2.5px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.battle-stage-card[data-stage-id="stage-typo"] {
+  background: linear-gradient(145deg, #ECFDF5 0%, #D1FAE5 65%, #F0FDF4 100%);
+  border-color: #34D399;
+}
+
+.battle-stage-card[data-stage-id="stage-typo"] .stage-fight-btn {
+  background: linear-gradient(135deg, #059669, #10B981);
+}
+
+.battle-stage-card[data-stage-id="stage-phonetic"] {
+  background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 65%, #E0F2FE 100%);
+  border-color: #60A5FA;
+}
+
+.battle-stage-card[data-stage-id="stage-phonetic"] .stage-fight-btn {
+  background: linear-gradient(135deg, #2563EB, #0284C7);
+}
+
+.battle-stage-card[data-stage-id="stage-rhetoric"] {
+  background: linear-gradient(145deg, #F5F3FF 0%, #EDE9FE 65%, #FAE8FF 100%);
+  border-color: #A78BFA;
+}
+
+.battle-stage-card[data-stage-id="stage-rhetoric"] .stage-fight-btn {
+  background: linear-gradient(135deg, #7C3AED, #9333EA);
+}
+
+.battle-stage-card[data-stage-id="stage-review"] {
+  background: linear-gradient(145deg, #FFFBEB 0%, #FDE68A 55%, #FCE7F3 100%);
+  border-color: #F59E0B;
+}
+
+.battle-stage-card[data-stage-id="stage-review"] .stage-fight-btn {
+  background: linear-gradient(135deg, #EA580C, #D97706);
+}
+
+/* Enlarged Inline Circled-Character Typo-Spotter */
+.battle-q-prompt.is-typo-inline {
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFFBEB 100%);
+  border: 2.5px solid #FCD34D;
+  border-radius: 20px;
+  padding: 16px 20px;
+  text-align: center;
+}
+
+.typo-inline-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  color: #92400E;
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
+.typo-inline-lead {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #64748B;
+  margin-bottom: 6px;
+}
+
+.typo-inline-sentence {
+  font-size: clamp(1.38rem, 2.7vw, 1.85rem);
+  font-weight: 900;
+  line-height: 2.25;
+  color: #0F172A;
+  letter-spacing: 0.04em;
+  word-break: break-word;
+}
+
+.typo-inline-char-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  margin: 0 3px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 3px solid #F59E0B;
+  background: linear-gradient(135deg, #FFFBEB, #FEF08A);
+  color: #9A3412;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.typo-inline-char-btn:hover:not(:disabled) {
+  transform: scale(1.12);
+  border-color: #DC2626;
+  background: linear-gradient(135deg, #FEE2E2, #FECACA);
+  color: #991B1B;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+}
+
+.typo-inline-char-btn.correct {
+  border-color: #16A34A;
+  background: linear-gradient(135deg, #DCFCE7, #86EFAC);
+  color: #14532D;
+  transform: scale(1.1);
+}
+
+.typo-inline-char-btn.wrong {
+  border-color: #DC2626;
+  background: linear-gradient(135deg, #FEE2E2, #FCA5A5);
+  color: #7F1D1D;
+}
+
+@media (max-width: 640px) {
+  .trio-art-wrap {
+    width: 108px;
+    height: 108px;
+  }
+}

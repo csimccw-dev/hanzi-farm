@@ -293,10 +293,92 @@
     return copy;
   }
 
-  function pickNextCharacter(lesson) {
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    const unmastered = lesson.characters.filter((c) => !save.masteredChars.includes(c.char));
+  function getSelectedLessons() {
+    const list = getLessons();
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const byNum = new Map(list.map((l) => [Number(l.num), l]));
+    let nums = [];
+    if (Array.isArray(state.portalLessonNums) && state.portalLessonNums.length > 0) {
+      nums = state.portalLessonNums.map(Number).filter((n) => byNum.has(n));
+    } else if (window.FarmStorage && typeof window.FarmStorage.getSelectedLessonNums === 'function') {
+      const saved = window.FarmStorage.getSelectedLessonNums(state.currentGradeId);
+      if (Array.isArray(saved) && saved.length > 0) {
+        nums = saved.map(Number).filter((n) => byNum.has(n));
+      }
+    }
+    const clean = Array.from(new Set(nums)).sort((a, b) => a - b);
+    if (clean.length > 0) {
+      return clean.map((n) => byNum.get(n)).filter(Boolean);
+    }
+    const fallback = getLesson();
+    return fallback ? [fallback] : [];
+  }
 
+  function formatLessonRangeChip(selectedLessons = getSelectedLessons()) {
+    const nums = (selectedLessons || []).map((l) => Number(l.num)).filter(Boolean).sort((a, b) => a - b);
+    if (nums.length === 0) return `第 ${getLesson().num} 課`;
+    if (nums.length === 1) return `第 ${nums[0]} 課`;
+    let contiguous = true;
+    for (let i = 1; i < nums.length; i += 1) {
+      if (nums[i] !== nums[i - 1] + 1) { contiguous = false; break; }
+    }
+    if (contiguous) return `第 ${nums[0]}～${nums[nums.length - 1]} 課`;
+    return nums.length <= 4 ? `第 ${nums.join('、')} 課` : `第 ${nums.slice(0, 3).join('、')} 等 ${nums.length} 課`;
+  }
+
+  function getSelectedCharsPool() {
+    const selectedLessons = getSelectedLessons();
+    const pool = [];
+    selectedLessons.forEach((les) => {
+      (Array.isArray(les.characters) ? les.characters : []).forEach((cObj) => {
+        pool.push({
+          ...cObj,
+          _lessonId: les.id,
+          _lessonNum: les.num,
+          _lessonTitle: les.title
+        });
+      });
+    });
+    return pool;
+  }
+
+  function pickNextCharacter(lesson = getLesson()) {
+    const selectedLessons = getSelectedLessons();
+    if (selectedLessons.length <= 1) {
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      const unmastered = lesson.characters.filter((c) => !save.masteredChars.includes(c.char));
+      if (unmastered.length > 0) {
+        let pool = unmastered;
+        if (pool.length > 1 && state.lastTestedChar) {
+          pool = pool.filter((c) => c.char !== state.lastTestedChar);
+        }
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.lastTestedChar = chosen.char;
+        return { ...chosen, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
+      }
+
+      // All characters mastered: draw from non-repeating shuffled review queue
+      let queue = state.reviewQueues[lesson.id];
+      if (!Array.isArray(queue) || queue.length === 0) {
+        queue = shuffle(lesson.characters.map((c) => c.char));
+        if (queue.length > 1 && queue[0] === state.lastTestedChar) {
+          const swapIdx = 1 + Math.floor(Math.random() * (queue.length - 1));
+          [queue[0], queue[swapIdx]] = [queue[swapIdx], queue[0]];
+        }
+        state.reviewQueues[lesson.id] = queue;
+      }
+
+      const nextCharStr = queue.shift();
+      state.lastTestedChar = nextCharStr;
+      const found = lesson.characters.find((c) => c.char === nextCharStr) || lesson.characters[0];
+      return { ...found, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
+    }
+
+    const poolAll = getSelectedCharsPool();
+    const unmastered = poolAll.filter((c) => {
+      const s = window.FarmStorage.getLessonState(c._lessonId);
+      return !s.masteredChars.includes(c.char);
+    });
     if (unmastered.length > 0) {
       let pool = unmastered;
       if (pool.length > 1 && state.lastTestedChar) {
@@ -306,32 +388,45 @@
       state.lastTestedChar = chosen.char;
       return chosen;
     }
-
-    // All characters mastered: draw from non-repeating shuffled review queue
-    let queue = state.reviewQueues[lesson.id];
-    if (!Array.isArray(queue) || queue.length === 0) {
-      queue = shuffle(lesson.characters.map((c) => c.char));
-      if (queue.length > 1 && queue[0] === state.lastTestedChar) {
-        const swapIdx = 1 + Math.floor(Math.random() * (queue.length - 1));
-        [queue[0], queue[swapIdx]] = [queue[swapIdx], queue[0]];
-      }
-      state.reviewQueues[lesson.id] = queue;
+    let pool = poolAll;
+    if (pool.length > 1 && state.lastTestedChar) {
+      pool = pool.filter((c) => c.char !== state.lastTestedChar);
     }
-
-    const nextCharStr = queue.shift();
-    state.lastTestedChar = nextCharStr;
-    return lesson.characters.find((c) => c.char === nextCharStr) || lesson.characters[0];
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || poolAll[0];
+    if (chosen) state.lastTestedChar = chosen.char;
+    return chosen;
   }
 
   function getAdoptBatchInfo(lesson = getLesson()) {
-    if (!lesson || !Array.isArray(lesson.characters)) {
-      return { pending: [], count: 0, target: 1, readyToAdopt: false };
+    const selectedLessons = getSelectedLessons();
+    if (selectedLessons.length <= 1) {
+      if (!lesson || !Array.isArray(lesson.characters)) {
+        return { pending: [], count: 0, target: 1, readyToAdopt: false };
+      }
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      const validSet = new Set(lesson.characters.map((c) => c.char));
+      const pending = Array.isArray(save.pendingAdoptChars)
+        ? save.pendingAdoptChars.filter((ch) => validSet.has(ch))
+        : [];
+      return {
+        pending,
+        count: pending.length,
+        target: 1,
+        readyToAdopt: pending.length >= 1
+      };
     }
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    const validSet = new Set(lesson.characters.map((c) => c.char));
-    const pending = Array.isArray(save.pendingAdoptChars)
-      ? save.pendingAdoptChars.filter((ch) => validSet.has(ch))
-      : [];
+    const pending = [];
+    const seen = new Set();
+    selectedLessons.forEach((les) => {
+      const s = window.FarmStorage.getLessonState(les.id);
+      const validSet = new Set((les.characters || []).map((c) => c.char));
+      (s.pendingAdoptChars || []).forEach((ch) => {
+        if (validSet.has(ch) && !seen.has(ch)) {
+          seen.add(ch);
+          pending.push(ch);
+        }
+      });
+    });
     return {
       pending,
       count: pending.length,
@@ -341,11 +436,45 @@
   }
 
   function pickNextFeedChar(lesson = getLesson()) {
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    const pending = Array.isArray(save.pendingAdoptChars) ? save.pendingAdoptChars : [];
-    const unmasteredNotPending = lesson.characters.filter(
-      (c) => !save.masteredChars.includes(c.char) && !pending.includes(c.char)
-    );
+    const selectedLessons = getSelectedLessons();
+    if (selectedLessons.length <= 1) {
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      const pending = Array.isArray(save.pendingAdoptChars) ? save.pendingAdoptChars : [];
+      const unmasteredNotPending = lesson.characters.filter(
+        (c) => !save.masteredChars.includes(c.char) && !pending.includes(c.char)
+      );
+      if (unmasteredNotPending.length > 0) {
+        let pool = unmasteredNotPending;
+        if (pool.length > 1 && state.lastTestedChar) {
+          pool = pool.filter((c) => c.char !== state.lastTestedChar);
+        }
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.lastTestedChar = chosen.char;
+        return { ...chosen, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
+      }
+      const anyNotPending = lesson.characters.filter((c) => !pending.includes(c.char));
+      if (anyNotPending.length > 0) {
+        let pool = anyNotPending;
+        if (pool.length > 1 && state.lastTestedChar) {
+          pool = pool.filter((c) => c.char !== state.lastTestedChar);
+        }
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        state.lastTestedChar = chosen.char;
+        return { ...chosen, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
+      }
+      return pickNextCharacter(lesson);
+    }
+
+    const poolAll = getSelectedCharsPool();
+    const pendingSet = new Set();
+    selectedLessons.forEach((les) => {
+      const s = window.FarmStorage.getLessonState(les.id);
+      (s.pendingAdoptChars || []).forEach((ch) => pendingSet.add(ch));
+    });
+    const unmasteredNotPending = poolAll.filter((c) => {
+      const s = window.FarmStorage.getLessonState(c._lessonId);
+      return !s.masteredChars.includes(c.char) && !pendingSet.has(c.char);
+    });
     if (unmasteredNotPending.length > 0) {
       let pool = unmasteredNotPending;
       if (pool.length > 1 && state.lastTestedChar) {
@@ -355,7 +484,7 @@
       state.lastTestedChar = chosen.char;
       return chosen;
     }
-    const anyNotPending = lesson.characters.filter((c) => !pending.includes(c.char));
+    const anyNotPending = poolAll.filter((c) => !pendingSet.has(c.char));
     if (anyNotPending.length > 0) {
       let pool = anyNotPending;
       if (pool.length > 1 && state.lastTestedChar) {
@@ -550,29 +679,55 @@
   }
 
   function getCurrentLessonGate() {
-    const lesson = getLesson();
-    if (window.FarmStorage && typeof window.FarmStorage.getLessonWritingGate === 'function') {
-      return window.FarmStorage.getLessonWritingGate(lesson);
+    const selected = getSelectedLessons();
+    const lesson = selected[0] || getLesson();
+    if (selected.length <= 1) {
+      if (window.FarmStorage && typeof window.FarmStorage.getLessonWritingGate === 'function') {
+        const g = window.FarmStorage.getLessonWritingGate(lesson);
+        return { ...g, scopeLabel: `第 ${lesson.num} 課` };
+      }
+      const save = window.FarmStorage.getLessonState(lesson.id);
+      const total = Array.isArray(lesson.characters) ? lesson.characters.length : 0;
+      const done = Array.isArray(save.masteredChars) ? save.masteredChars.length : 0;
+      return {
+        lessonId: lesson.id,
+        lessonNum: lesson.num,
+        lessonTitle: lesson.title,
+        scopeLabel: `第 ${lesson.num} 課`,
+        done,
+        total,
+        remaining: Math.max(0, total - done),
+        unlocked: total > 0 && done >= total,
+        adoptedCount: Array.isArray(save.adopted) ? save.adopted.length : 0
+      };
     }
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    const total = Array.isArray(lesson.characters) ? lesson.characters.length : 0;
-    const done = Array.isArray(save.masteredChars) ? save.masteredChars.length : 0;
+    let done = 0;
+    let total = 0;
+    let adoptedCount = 0;
+    selected.forEach((les) => {
+      const save = window.FarmStorage.getLessonState(les.id);
+      const chs = Array.isArray(les.characters) ? les.characters : [];
+      total += chs.length;
+      const valid = new Set(chs.map((c) => c.char));
+      done += (save.masteredChars || []).filter((ch) => valid.has(ch)).length;
+      adoptedCount += Array.isArray(save.adopted) ? save.adopted.length : 0;
+    });
     return {
       lessonId: lesson.id,
       lessonNum: lesson.num,
       lessonTitle: lesson.title,
+      scopeLabel: formatLessonRangeChip(selected),
       done,
       total,
       remaining: Math.max(0, total - done),
       unlocked: total > 0 && done >= total,
-      adoptedCount: Array.isArray(save.adopted) ? save.adopted.length : 0
+      adoptedCount
     };
   }
 
   function syncAdventureStepper(activeScreen = getActiveScreenName()) {
     const lesson = getLesson();
     const gate = getCurrentLessonGate();
-    const bypass = Boolean(state.parentBypass);
     const alchSave = window.FarmStorage.getAlchemyState ? window.FarmStorage.getAlchemyState(state.currentGradeId) : null;
     const petObj = alchSave && alchSave.activePetId && alchSave.pets ? alchSave.pets[alchSave.activePetId] : null;
     const petLv = petObj && window.FarmStorage.getPetLevelInfo
@@ -585,19 +740,32 @@
         ? 'battle'
         : (activeScreen === 'grade' ? 'grade' : 'farm'));
 
+    const setNavLabel = (btn, baseLabel, isCurrent) => {
+      if (!btn) return;
+      btn.classList.toggle('is-current', isCurrent);
+      const strongEl = btn.querySelector('.nav-icon-text strong');
+      if (strongEl) {
+        strongEl.textContent = isCurrent ? `${baseLabel} (當前頁面)` : baseLabel;
+      }
+    };
+
     if (els.navIconHome) {
       els.navIconHome.classList.toggle('hidden', activeScreen === 'grade');
+      els.navIconHome.classList.remove('is-current');
     }
     if (els.navIconFarm) {
-      els.navIconFarm.classList.toggle('hidden', curBucket === 'farm');
+      els.navIconFarm.classList.toggle('hidden', activeScreen === 'grade');
+      setNavLabel(els.navIconFarm, '打造動物樂園', curBucket === 'farm');
     }
     if (els.navIconAlchemy) {
-      els.navIconAlchemy.classList.toggle('hidden', curBucket === 'alchemy');
+      els.navIconAlchemy.classList.toggle('hidden', activeScreen === 'grade');
       els.navIconAlchemy.classList.remove('is-locked');
+      setNavLabel(els.navIconAlchemy, '魔法寵物養成', curBucket === 'alchemy');
     }
     if (els.navIconBattle) {
-      els.navIconBattle.classList.toggle('hidden', curBucket === 'battle');
+      els.navIconBattle.classList.toggle('hidden', activeScreen === 'grade');
       els.navIconBattle.classList.remove('is-locked');
+      setNavLabel(els.navIconBattle, '保衛樂園打怪', curBucket === 'battle');
     }
 
     if (els.navFarmBadge) {
@@ -615,7 +783,8 @@
     }
     if (els.topLessonPill) {
       els.topLessonPill.classList.toggle('hidden', activeScreen === 'grade');
-      els.topLessonPill.innerHTML = `第 ${gate.lessonNum} 課・${gate.done}/${gate.total} 字 <span class="lesson-view-tag">(查看教學)</span>`;
+      const scopeText = gate.scopeLabel || `第 ${gate.lessonNum} 課`;
+      els.topLessonPill.innerHTML = `${scopeText}・${gate.done}/${gate.total} 字 <span class="lesson-view-tag">(查看教學)</span>`;
     }
     if (els.brandPrefix && lesson) {
       els.brandPrefix.dataset.lessonId = lesson.id;
@@ -697,7 +866,7 @@
     if (typeof hideGlobalVoiceCaption === 'function') {
       hideGlobalVoiceCaption();
     }
-    if (name === 'write' || name === 'farm') {
+    if (name === 'write' || name === 'farm' || name === 'alchemy' || name === 'battle' || name === 'grade') {
       try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch { window.scrollTo(0, 0); }
     }
     if (els.topBar) {
@@ -878,6 +1047,16 @@
         els.bookProgressBattle.textContent = `🐾 魔法寵物 ${petCount} 隻（最高 Lv.${maxPetLv}）`;
       }
     }
+    const petDexBadge = document.getElementById('portal-petdex-badge');
+    const sharedPetsInfo = (window.FarmStorage && typeof window.FarmStorage.getAllOwnedPets === 'function')
+      ? window.FarmStorage.getAllOwnedPets()
+      : { pets: (alchSave && alchSave.pets) || {} };
+    const totalOwnedPets = Object.keys((sharedPetsInfo && sharedPetsInfo.pets) || {}).length;
+    const totalCatalogPets = (window.AlchemySVG && Array.isArray(window.AlchemySVG.PETS)) ? window.AlchemySVG.PETS.length : 10;
+    if (petDexBadge) {
+      petDexBadge.textContent = `📖 ${totalOwnedPets}/${totalCatalogPets} 隻`;
+      petDexBadge.className = 'portal-mode-badge unlocked';
+    }
     renderProfilePills();
 
     const applyPortalLockUi = (gate) => {
@@ -973,6 +1152,19 @@
         : [];
       if (state.portalLessonChosen && cleanNums.length === 0 && state.portalLessonId && idToLesson.has(state.portalLessonId)) {
         cleanNums = [Number(idToLesson.get(state.portalLessonId).num)];
+      }
+      if (cleanNums.length === 0 && sortedLessons.length > 0) {
+        const firstLes = sortedLessons[0];
+        cleanNums = [Number(firstLes.num)];
+        state.portalLessonChosen = true;
+        state.portalLessonNums = cleanNums.slice();
+        state.portalLessonId = firstLes.id;
+        state.currentLessonId = firstLes.id;
+        if (window.FarmStorage.setSelectedLessonNums) {
+          window.FarmStorage.setSelectedLessonNums(bookId, cleanNums, firstLes.id);
+        } else {
+          window.FarmStorage.setGradeLesson(bookId, firstLes.id);
+        }
       }
       const hasChosenLesson = cleanNums.length > 0;
       let activeLesson = null;
@@ -1104,44 +1296,12 @@
       }
 
       const portalFarmStatus = document.getElementById('portal-farm-status');
-      if (!hasChosenLesson || !activeLesson) {
-        if (els.portalLessonProgressPill) {
-          els.portalLessonProgressPill.textContent = '👆 請先選擇課次';
-          els.portalLessonProgressPill.classList.remove('unlocked');
-        }
-        if (portalFarmStatus) {
-          portalFarmStatus.textContent = '📖 請先選課';
-          portalFarmStatus.className = 'portal-mode-badge locked';
-        }
-        if (els.btnLaunchAlchemy) {
-          els.btnLaunchAlchemy.classList.remove('hidden');
-          els.btnLaunchAlchemy.classList.remove('is-locked');
-        }
-        if (els.btnLaunchBattle) {
-          els.btnLaunchBattle.classList.remove('hidden');
-          els.btnLaunchBattle.classList.remove('is-locked');
-        }
-        if (els.portalAlchemyLock) {
-          els.portalAlchemyLock.textContent = '📖 請先選課';
-          els.portalAlchemyLock.className = 'portal-mode-badge locked';
-        }
-        if (els.portalBattleLock) {
-          els.portalBattleLock.textContent = '📖 請先選課';
-          els.portalBattleLock.className = 'portal-mode-badge locked';
-        }
-        if (els.portalLockedHint) els.portalLockedHint.classList.remove('hidden');
-        if (els.portalLockedHintText) {
-          els.portalLockedHintText.textContent = '👆 請先勾選課次範圍';
-        }
-        if (els.btnPortalParentBypass) els.btnPortalParentBypass.classList.add('hidden');
-        return;
-      }
-
       if (portalFarmStatus) {
         portalFarmStatus.textContent = '✅ 開始';
         portalFarmStatus.className = 'portal-mode-badge unlocked';
       }
       if (els.btnPortalParentBypass) els.btnPortalParentBypass.classList.add('hidden');
+      if (!activeLesson) return;
 
       const gate = window.FarmStorage.getLessonWritingGate
         ? window.FarmStorage.getLessonWritingGate(activeLesson)
@@ -1254,9 +1414,10 @@
     if (els.brandTitle) {
       els.brandTitle.textContent = '魔法寵物養成動物保衛戰';
     }
+    const gate = getCurrentLessonGate();
     if (els.brandPrefix) els.brandPrefix.textContent = grade.publisher;
-    if (els.statAnimalCount) els.statAnimalCount.textContent = String(save.adopted.length);
-    if (els.statCharCount) els.statCharCount.textContent = `${save.masteredChars.length} / ${lesson.characters.length}`;
+    if (els.statAnimalCount) els.statAnimalCount.textContent = String(gate.adoptedCount);
+    if (els.statCharCount) els.statCharCount.textContent = `${gate.done} / ${gate.total}`;
     if (els.farmBgImg) {
       const targetSrc = `./images/${lesson.bgImage}?v=14`;
       if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(lesson.bgImage)) {
@@ -1329,9 +1490,12 @@
   }
 
   function startAdoptDictation(animal, feed, pendingChars = []) {
-    const lesson = getLesson();
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    const targetLen = Math.min(1, Math.max(0, (lesson.characters || []).length));
+    const selectedLessons = getSelectedLessons();
+    const lesson = selectedLessons[0] || getLesson();
+    const poolAll = selectedLessons.length > 1
+      ? getSelectedCharsPool()
+      : (lesson.characters || []).map((c) => ({ ...c, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title }));
+    const targetLen = Math.min(1, Math.max(0, poolAll.length));
     const queue = [];
     const seen = new Set();
     const pushUnique = (cObj) => {
@@ -1340,17 +1504,22 @@
       queue.push(cObj);
     };
 
+    const isMastered = (cObj) => {
+      const s = window.FarmStorage.getLessonState((cObj && cObj._lessonId) || lesson.id);
+      return Array.isArray(s.masteredChars) && s.masteredChars.includes(cObj.char);
+    };
+
     const validPending = (Array.isArray(pendingChars) ? pendingChars : [])
-      .map((ch) => lesson.characters.find((c) => c.char === ch))
+      .map((ch) => poolAll.find((c) => c.char === ch))
       .filter(Boolean);
-    const unmasteredPending = validPending.find((c) => !save.masteredChars.includes(c.char));
+    const unmasteredPending = validPending.find((c) => !isMastered(c));
     if (unmasteredPending) {
       pushUnique(unmasteredPending);
     } else if (validPending.length > 0) {
       pushUnique(validPending[0]);
     }
     if (queue.length < targetLen) {
-      let pool = lesson.characters.filter((c) => !save.masteredChars.includes(c.char) && !seen.has(c.char));
+      let pool = poolAll.filter((c) => !isMastered(c) && !seen.has(c.char));
       if (pool.length > 1 && state.lastTestedChar) {
         pool = pool.filter((c) => c.char !== state.lastTestedChar);
       }
@@ -1359,7 +1528,7 @@
       }
     }
     if (queue.length < targetLen) {
-      let pool = lesson.characters.filter((c) => !seen.has(c.char));
+      let pool = poolAll.filter((c) => !seen.has(c.char));
       if (pool.length > 1 && state.lastTestedChar) {
         pool = pool.filter((c) => c.char !== state.lastTestedChar);
       }
@@ -1725,7 +1894,9 @@
     } else if (state.decorUnequipMode) {
       els.farmBanner.innerHTML = '✋ 點戴裝飾的動物即可取下';
     } else {
-      els.farmBanner.innerHTML = `${lesson.worldIcon} <strong>${lesson.worldName}（第${lesson.num}課）</strong>`;
+      const selected = getSelectedLessons();
+      const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第${lesson.num}課`;
+      els.farmBanner.innerHTML = `${lesson.worldIcon} <strong>${lesson.worldName}（${scopeLabel}）</strong>`;
     }
   }
 
@@ -2515,13 +2686,17 @@
       }
 
       window.FarmSound.success();
+      const targetLessonId = (target && target._lessonId) || lesson.id;
       if (isFeedMode) {
         const batchRes = (typeof window.FarmStorage.recordFeedPurchaseChar === 'function')
-          ? window.FarmStorage.recordFeedPurchaseChar(lesson.id, feed.id, target.char)
+          ? window.FarmStorage.recordFeedPurchaseChar(targetLessonId, feed.id, target.char)
           : { data: { inventory: { [feed.id]: 1 } }, pendingChars: [target.char], pendingCount: 1 };
+        if (targetLessonId !== lesson.id && typeof window.FarmStorage.grantFeed === 'function') {
+          window.FarmStorage.grantFeed(lesson.id, feed.id, 1);
+        }
         clearCareSelections();
         state.lastPracticedCharForFeed = target.char;
-        const feedTotal = (batchRes.data && batchRes.data.inventory && batchRes.data.inventory[feed.id]) || 1;
+        const feedTotal = (window.FarmStorage.getLessonState(lesson.id).inventory[feed.id]) || ((batchRes.data && batchRes.data.inventory && batchRes.data.inventory[feed.id]) || 1);
         setTimeout(() => {
           if (sessionId !== state.writeSessionId) return;
           els.adoptedAvatar.innerHTML = `<div class="adopted-feed-emoji">${feed.emoji}</div>`;
@@ -2557,15 +2732,18 @@
         const existingCount = save.adopted.filter((a) => a.animalId === animal.id).length;
         const pose = POSES[existingCount % POSES.length];
 
+        if (targetLessonId !== lesson.id && typeof window.FarmStorage.markCharMastered === 'function') {
+          batchChars.forEach((ch) => window.FarmStorage.markCharMastered(targetLessonId, ch));
+        }
         if (typeof window.FarmStorage.completeBatchAdoption === 'function') {
           window.FarmStorage.completeBatchAdoption(lesson.id, {
-            chars: batchChars,
+            chars: targetLessonId === lesson.id ? batchChars : [],
             animalId: animal.id,
             pose,
             consumeFeedId: null
           });
         } else {
-          batchChars.forEach((ch) => window.FarmStorage.addAdoption(lesson.id, { char: ch, animalId: animal.id, pose }));
+          window.FarmStorage.addAdoption(lesson.id, { char: batchChars[0], animalId: animal.id, pose });
         }
 
         let petRewardMsg = '';
@@ -3018,6 +3196,18 @@
         state.portalSem = Number(meta.semester);
       }
       state.currentLessonId = window.FarmStorage.getGradeLessonId(state.currentGradeId, grade.defaultLessonId);
+      const savedNumsForBook = (window.FarmStorage && typeof window.FarmStorage.getSelectedLessonNums === 'function')
+        ? window.FarmStorage.getSelectedLessonNums(state.currentGradeId)
+        : null;
+      if (Array.isArray(savedNumsForBook) && savedNumsForBook.length > 0) {
+        state.portalLessonNums = savedNumsForBook.slice();
+      } else if (Array.isArray(grade.lessons) && grade.lessons.length > 0) {
+        const firstLes = [...grade.lessons].sort((a, b) => Number(a.num) - Number(b.num))[0];
+        state.portalLessonNums = [Number(firstLes.num)];
+        state.currentLessonId = firstLes.id;
+      }
+      state.portalLessonChosen = true;
+      state.portalLessonId = state.currentLessonId;
       clearCareSelections();
       state.lastTestedChar = null;
       if (window.FarmStorage.setCurrentBook) {
@@ -3369,14 +3559,22 @@
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
         window.FarmSound.stopSpeak();
-        const lesson = getLesson();
+        const selectedLessons = getSelectedLessons();
+        const lesson = selectedLessons[0] || getLesson();
         const grade = getGrade();
         const save = window.FarmStorage.getLessonState(lesson.id);
+        const masteredByLesson = {};
+        selectedLessons.forEach((les) => {
+          const s = window.FarmStorage.getLessonState(les.id);
+          masteredByLesson[les.id] = Array.isArray(s.masteredChars) ? s.masteredChars.slice() : [];
+        });
         if (window.VocabStudy && typeof window.VocabStudy.open === 'function') {
           window.VocabStudy.open({
             lesson,
+            lessons: selectedLessons,
             grade,
-            masteredChars: save.masteredChars || []
+            masteredChars: save.masteredChars || [],
+            masteredByLesson
           });
         }
       });
@@ -3903,6 +4101,9 @@
     if (homeName) homeName.textContent = prof.name || '小冒險家';
     if (topAv) { topAv.src = av.src; topAv.alt = av.alt; }
     if (topName) topName.textContent = prof.name || '小冒險家';
+    if (window.AlchemyGame && typeof window.AlchemyGame.refreshProfileAvatar === 'function') {
+      window.AlchemyGame.refreshProfileAvatar();
+    }
   }
 
   let activeMenuTrigger = null;
@@ -4309,6 +4510,150 @@
     renderProfilePills();
     renderGradeSelect();
   });
+
+  // ================= MAGIC PET COLLECTION DEX MODAL (1-6 GRADES & EVOLUTIONS) =================
+  let petDexGradeFilter = 'all';
+
+  function renderPetDexModal() {
+    const modal = document.getElementById('modal-pet-dex');
+    const grid = document.getElementById('pet-dex-grid');
+    const progPill = document.getElementById('pet-dex-progress-pill');
+    const tabsWrap = document.getElementById('pet-dex-grade-tabs');
+    if (!modal || !grid) return;
+    const SVG = window.AlchemySVG;
+    const allPets = (SVG && Array.isArray(SVG.PETS)) ? SVG.PETS : [];
+    const ownedInfo = (window.FarmStorage && typeof window.FarmStorage.getAllOwnedPets === 'function')
+      ? window.FarmStorage.getAllOwnedPets()
+      : { pets: {}, activePetId: null };
+    const ownedMap = ownedInfo.pets || {};
+    const activeId = ownedInfo.activePetId || null;
+    const ownedCnt = allPets.filter((p) => Boolean(ownedMap[p.id])).length;
+
+    if (progPill) {
+      progPill.textContent = `✨ 已收集 ${ownedCnt} / ${allPets.length} 隻（跨年級通用）`;
+    }
+    if (tabsWrap) {
+      tabsWrap.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
+        const gVal = btn.dataset.petGrade || 'all';
+        btn.classList.toggle('active', gVal === String(petDexGradeFilter));
+      });
+    }
+
+    const visiblePets = petDexGradeFilter === 'all'
+      ? allPets
+      : allPets.filter((p) => String(p.gradeGroup || '') === String(petDexGradeFilter));
+
+    grid.innerHTML = '';
+    visiblePets.forEach((p) => {
+      const owned = ownedMap[p.id] || null;
+      const lvInfo = window.FarmStorage && window.FarmStorage.getPetLevelInfo
+        ? window.FarmStorage.getPetLevelInfo((owned && owned.exp) || 0)
+        : { level: (owned && owned.level) || 1 };
+      const curLv = owned ? lvInfo.level : 1;
+      const evo = (SVG && typeof SVG.getPetEvolution === 'function')
+        ? SVG.getPetEvolution(p.id, curLv)
+        : { current: { name: p.name, title: '幼年' }, allStages: [{ stage: 1, minLv: 1, name: p.name }] };
+      const theme = (SVG && SVG.GRADE_PET_THEMES && p.gradeGroup) ? SVG.GRADE_PET_THEMES[p.gradeGroup] : null;
+      const card = document.createElement('div');
+      card.className = `pet-dex-card ${owned ? 'is-owned' : ''}`.trim();
+      const evoHtml = (evo.allStages || []).map((st) => {
+        const reached = Boolean(owned && curLv >= st.minLv);
+        return `
+          <div class="pet-evo-step ${reached ? 'reached' : ''}">
+            <span class="pet-evo-lv">Lv.${st.minLv}・${st.title || ''}</span>
+            <span class="pet-evo-name">${st.name}</span>
+          </div>
+        `;
+      }).join('');
+
+      const isActive = Boolean(owned && p.id === activeId);
+      const displayName = owned ? evo.current.name : p.name;
+      card.innerHTML = `
+        <div class="pet-dex-card-head">
+          <span class="pet-dex-grade-pill">${p.gradeLabel || '全學年'}・${theme ? theme.title : p.element}</span>
+          <span class="pet-dex-owned-pill ${owned ? 'owned' : ''}">${owned ? `✅ Lv.${curLv}${isActive ? ' 出戰中' : ''}` : '🌟 可立即前往收集'}</span>
+        </div>
+        <div class="pet-dex-card-body">
+          <div class="pet-dex-art-box" style="background:${theme ? theme.bg : '#F8FAFC'}">
+            <img src="./images/pets/${p.id}.png?v=40" alt="${displayName}">
+          </div>
+          <div class="pet-dex-info">
+            <h3 class="pet-dex-name">${displayName} <small style="font-size:0.75rem;color:#64748B;">(${p.element}系)</small></h3>
+            <p class="pet-dex-desc">${p.desc || ''}</p>
+            <div class="pet-dex-rule">🎯 獲得方式：${p.unlockRule || '參加魔法寵物養成試煉'}</div>
+          </div>
+        </div>
+        <div class="pet-evo-track">${evoHtml}</div>
+        <div class="pet-dex-card-actions">
+          ${owned ? `<button type="button" class="pet-dex-action-btn ${isActive ? 'active-pet' : ''}" data-dex-equip="${p.id}">${isActive ? '⭐ 目前出戰夥伴' : '⭐ 設為出戰夥伴'}</button>` : ''}
+          <button type="button" class="pet-dex-action-btn primary" data-dex-go-grade="${p.gradeGroup || 4}">🚀 前往${p.gradeLabel || '本年級'}收集／養成</button>
+        </div>
+      `;
+
+      const equipBtn = card.querySelector('[data-dex-equip]');
+      if (equipBtn) {
+        equipBtn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          window.FarmStorage.setActiveMagicPet(state.currentGradeId, p.id);
+          renderPetDexModal();
+          syncAdventureStepper();
+        });
+      }
+      const goBtn = card.querySelector('[data-dex-go-grade]');
+      if (goBtn) {
+        goBtn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          const gNum = Number(goBtn.dataset.dexGoGrade) || 4;
+          modal.classList.add('hidden');
+          state.portalGradeNum = gNum;
+          const bookId = catalog
+            ? catalog.makeBookId(state.portalPub, gNum, state.portalSem)
+            : state.currentGradeId;
+          enterGrade(bookId, 'alchemy');
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function openPetDexModal(defaultGrade = 'all') {
+    const modal = document.getElementById('modal-pet-dex');
+    if (!modal) return;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    petDexGradeFilter = defaultGrade || 'all';
+    renderPetDexModal();
+    modal.classList.remove('hidden');
+  }
+
+  window.openPetDexModal = openPetDexModal;
+
+  bindById('btn-open-pet-dex', 'click', () => openPetDexModal('all'));
+  bindById('btn-alchemy-open-pet-dex', 'click', () => openPetDexModal('all'));
+  bindById('btn-battle-open-pet-dex', 'click', () => openPetDexModal('all'));
+  bindById('btn-pet-dex-close', 'click', () => {
+    const modal = document.getElementById('modal-pet-dex');
+    if (modal) modal.classList.add('hidden');
+  });
+  const petDexModalEl = document.getElementById('modal-pet-dex');
+  if (petDexModalEl) {
+    petDexModalEl.addEventListener('click', (e) => {
+      if (e.target === petDexModalEl) petDexModalEl.classList.add('hidden');
+    });
+  }
+  const petDexTabs = document.getElementById('pet-dex-grade-tabs');
+  if (petDexTabs) {
+    petDexTabs.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        petDexGradeFilter = btn.dataset.petGrade || 'all';
+        renderPetDexModal();
+      });
+    });
+  }
 
   renderProfilePills();
   renderGradeSelect();
