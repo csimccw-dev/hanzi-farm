@@ -531,11 +531,44 @@ window.VocabStudy = (() => {
     { idiom: '成功在望', zhuyin: 'ㄔㄥˊ ㄍㄨㄥ ㄗㄞˋ ㄨㄤˋ', meaning: '距離達成目標只差最後一步，很快就能成功了。' },
     { idiom: '眼見為憑', zhuyin: 'ㄧㄢˇ ㄐㄧㄢˋ ㄨㄟˊ ㄆㄧㄥˊ', meaning: '親眼看見才是真實可靠的證據。' },
     { idiom: '心心相印', zhuyin: 'ㄒㄧㄣ ㄒㄧㄣ ㄒㄧㄤ ㄧㄣˋ', meaning: '彼此不用多說，心意與默契完全相通。' },
-    { idiom: '未雨綢繆', zhuyin: 'ㄨㄟˋ ㄩˇ ㄔㄡˊ ㄇㄡˊ', meaning: '事情還沒發生前就先做好準備與預防。' }
+    { idiom: '未雨綢繆', zhuyin: 'ㄨㄟˋ ㄩˇ ㄔㄡˊ ㄇㄡˊ', meaning: '事情還沒發生前就先做好準備與預防。' },
+    { idiom: '以身作則', zhuyin: 'ㄧˇ ㄕㄣ ㄗㄨㄛˋ ㄗㄜˊ', meaning: '用自己的實際好行為作榜樣，帶動大家學習。' },
+    { idiom: '不進則退', zhuyin: 'ㄅㄨˋ ㄐㄧㄣˋ ㄗㄜˊ ㄊㄨㄟˋ', meaning: '學習或做事不往前進步，就會往後退步，提醒要持續努力。' },
+    { idiom: '欲速則不達', zhuyin: 'ㄩˋ ㄙㄨˋ ㄗㄜˊ ㄅㄨˋ ㄉㄚˊ', meaning: '做事情太急著求快、反而容易出錯或達不到目標。' },
+    { idiom: '窮則思變', zhuyin: 'ㄑㄩㄥˊ ㄗㄜˊ ㄙ ㄅㄧㄢˋ', meaning: '遇到困難走不下去時，就要動腦想辦法改變方法、突破難關。' },
+    { idiom: '不平則鳴', zhuyin: 'ㄅㄨˋ ㄆㄧㄥˊ ㄗㄜˊ ㄇㄧㄥˊ', meaning: '遇到不公平的事情時，就會勇敢發聲申訴、追求公道。' },
+    { idiom: '聞過則喜', zhuyin: 'ㄨㄣˊ ㄍㄨㄛˋ ㄗㄜˊ ㄒㄧˇ', meaning: '聽到別人指出自己的缺點或過錯時感到高興，虛心改進。' },
+    { idiom: '繩之以法', zhuyin: 'ㄕㄥˊ ㄓ ㄧˇ ㄈㄚˇ', meaning: '依照國家的法律來約束、處罰做壞事的人。' },
+    { idiom: '繩鋸木斷', zhuyin: 'ㄕㄥˊ ㄐㄩˋ ㄇㄨˋ ㄉㄨㄢˋ', meaning: '用細繩不停摩擦也能把堅硬的木頭鋸斷，比喻只要持之以恆就會成功。' },
+    { idiom: '赤繩繫足', zhuyin: 'ㄔˋ ㄕㄥˊ ㄒㄧˋ ㄗㄨˊ', meaning: '傳說月下老人用紅繩牽起美好緣分，也常用在古典故事裡。' },
+    { idiom: '結繩記事', zhuyin: 'ㄐㄧㄝˊ ㄕㄥˊ ㄐㄧˋ ㄕˋ', meaning: '古代還沒有發明文字前，人們在繩子上打結來記錄重要事情。' },
+    { idiom: '兄弟姐妹', zhuyin: 'ㄒㄩㄥ ㄉㄧˋ ㄐㄧㄝˇ ㄇㄟˋ', meaning: '同一個家庭裡互相照顧、一起長大的手足親人。' }
   ];
 
   const moedictCache = new Map();
   let idiomIndexCache = null;
+  let moeExternalIndex = null;
+  let moeExternalPromise = null;
+
+  function loadMoeExternalIndex() {
+    if (moeExternalIndex) return Promise.resolve(moeExternalIndex);
+    if (moeExternalPromise) return moeExternalPromise;
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    moeExternalPromise = fetch('./data/moe-idiom-index.json?v=72')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json && (json.idioms || json.words)) {
+          moeExternalIndex = json;
+          idiomIndexCache = null;
+          if (uiState && uiState.isOpen) {
+            renderModalContent();
+          }
+        }
+        return moeExternalIndex;
+      })
+      .catch(() => null);
+    return moeExternalPromise;
+  }
 
   function buildIdiomIndex() {
     if (idiomIndexCache) return idiomIndexCache;
@@ -549,12 +582,20 @@ window.VocabStudy = (() => {
       }
     };
 
+    // Index ELEMENTARY_IDIOM_BANK first (highest-quality zhuyin + kid-friendly meanings)
+    ELEMENTARY_IDIOM_BANK.forEach((it) => {
+      if (!it || !it.idiom) return;
+      Array.from(it.idiom).forEach((c) => {
+        if (/[\u4E00-\u9FFF]/.test(c)) pushItem(c, it);
+      });
+    });
+
     // Index existing IDIOM_DATA (if loaded)
     if (window.IDIOM_DATA && typeof window.IDIOM_DATA === 'object') {
       Object.values(window.IDIOM_DATA).forEach((arr) => {
         if (!Array.isArray(arr)) return;
         arr.forEach((it) => {
-          if (!it || !it.idiom) return;
+          if (!it || !it.idiom || it.idiom === '爭先搶後') return;
           const obj = {
             idiom: it.idiom,
             zhuyin: it.zhuyin || '',
@@ -568,13 +609,16 @@ window.VocabStudy = (() => {
       });
     }
 
-    // Index ELEMENTARY_IDIOM_BANK
-    ELEMENTARY_IDIOM_BANK.forEach((it) => {
-      if (!it || !it.idiom) return;
-      Array.from(it.idiom).forEach((c) => {
-        if (/[\u4E00-\u9FFF]/.test(c)) pushItem(c, it);
+    // Index downloaded Taiwan MOE external idiom bank (fills up to 3 idioms per char)
+    if (moeExternalIndex && moeExternalIndex.idioms && typeof moeExternalIndex.idioms === 'object') {
+      Object.entries(moeExternalIndex.idioms).forEach(([ch, arr]) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((idiomText) => {
+          if (!idiomText || idiomText === '爭先搶後') return;
+          pushItem(ch, { idiom: idiomText, zhuyin: '', meaning: '' });
+        });
       });
-    });
+    }
 
     idiomIndexCache = map;
     return map;
@@ -687,28 +731,43 @@ window.VocabStudy = (() => {
     const extraWords = curated && Array.isArray(curated.extraWords) ? curated.extraWords : [];
     const idxMap = buildIdiomIndex();
 
-    let idiom = curated ? curated.idiom : '';
-    let idiomZhuyin = curated ? (curated.idiomZhuyin || '') : '';
-    let idiomMeaning = curated ? (curated.idiomMeaning || '') : '';
-    let idiomNote = curated ? (curated.idiomNote || '') : '';
-
-    if (!idiom) {
-      const hits = idxMap.get(ch);
-      if (Array.isArray(hits) && hits.length > 0) {
-        const pick = hits[0];
-        idiom = pick.idiom;
-        idiomZhuyin = pick.zhuyin || '';
-        idiomMeaning = pick.meaning || '';
+    const idioms = [];
+    const pushUniqueIdiom = (item) => {
+      if (!item || !item.idiom || item.idiom === '爭先搶後') return;
+      if (!idioms.some((x) => x.idiom === item.idiom) && idioms.length < 3) {
+        idioms.push({
+          idiom: item.idiom,
+          zhuyin: item.zhuyin || '',
+          meaning: item.meaning || ''
+        });
       }
+    };
+
+    if (curated && curated.idiom) {
+      pushUniqueIdiom({
+        idiom: curated.idiom,
+        zhuyin: curated.idiomZhuyin || '',
+        meaning: curated.idiomMeaning || ''
+      });
+    }
+    const hits = idxMap.get(ch);
+    if (Array.isArray(hits)) {
+      hits.forEach((h) => pushUniqueIdiom(h));
     }
 
-    if (!idiom) {
-      idiom = '';
-      idiomZhuyin = '';
-      idiomNote = '';
-      idiomMeaning = '';
-      if (word) needsAsyncWordLookup = true;
-    }
+    const moeExtWords = (moeExternalIndex && moeExternalIndex.words && Array.isArray(moeExternalIndex.words[ch]))
+      ? moeExternalIndex.words[ch].slice(0, 3)
+      : [];
+    const extWords = idioms.length === 0
+      ? (moeExtWords.length > 0 ? moeExtWords : (extraWords.length > 0 ? extraWords.slice(0, 3) : (word && word !== ch ? [word] : [])))
+      : [];
+
+    const firstIdiom = idioms[0] || null;
+    const idiom = firstIdiom ? firstIdiom.idiom : '';
+    const idiomZhuyin = firstIdiom ? firstIdiom.zhuyin : '';
+    const idiomMeaning = firstIdiom ? firstIdiom.meaning : '';
+    const idiomNote = curated ? (curated.idiomNote || '') : '';
+    if (!idiom && word) needsAsyncWordLookup = true;
 
     return {
       char: ch,
@@ -722,6 +781,8 @@ window.VocabStudy = (() => {
       idiomZhuyin,
       idiomNote,
       idiomMeaning,
+      idioms,
+      extWords,
       needsAsyncWordLookup,
       gradeNum: gradeMeta ? Number(gradeMeta.gradeNum) : 2
     };
@@ -771,8 +832,11 @@ window.VocabStudy = (() => {
       `生字 ${detail.char}，注音 ${detail.zhuyin}，部首 ${detail.radical}。`,
       `造詞 ${detail.word}，${detail.wordMeaning.replace(/【[^】]+】/g, '')}`
     ];
-    if (detail.idiom) {
-      parts.push(`延伸成語 ${detail.idiom}，意思是：${detail.idiomMeaning}`);
+    if (Array.isArray(detail.idioms) && detail.idioms.length > 0) {
+      const spokenList = detail.idioms.slice(0, 3).map((it) => `${it.idiom}${it.meaning ? `，意思是：${it.meaning}` : ''}`);
+      parts.push(`相關成語：${spokenList.join('；')}`);
+    } else if (Array.isArray(detail.extWords) && detail.extWords.length > 0) {
+      parts.push(`延伸造詞：${detail.extWords.join('、')}`);
     }
     window.FarmSound.speak(parts.join(' '), null, { userInitiated: true });
   }
@@ -962,18 +1026,31 @@ window.VocabStudy = (() => {
         ? `<div class="vocab-idiom-note">${renderRichText(detail.idiomNote, detail.char, uiState.useRuby)}</div>`
         : '';
 
-      const idiomSectionHtml = detail.idiom
-        ? `
-          <div class="vocab-section idiom-section">
-            <div class="vocab-section-title">🌟 延伸生字成語與意思</div>
+      let idiomSectionHtml = '';
+      if (Array.isArray(detail.idioms) && detail.idioms.length > 0) {
+        const rowsHtml = detail.idioms.map((it, iIdx) => `
+          <div class="vocab-idiom-entry" data-idiom-idx="${iIdx}">
             <div class="vocab-idiom-headline">
-              <span>${renderRichText(detail.idiom, detail.char, uiState.useRuby)}</span>
-              ${detail.idiomZhuyin ? `<span class="vocab-idiom-zy">（${escapeHtml(detail.idiomZhuyin)}）</span>` : ''}
+              <span>${renderRichText(it.idiom, detail.char, uiState.useRuby)}</span>
+              <span class="vocab-idiom-zy" data-role="idiom-zy-${iIdx}">${it.zhuyin ? `（${escapeHtml(it.zhuyin)}）` : ''}</span>
             </div>
+            <p class="vocab-meaning-text" data-role="idiom-meaning-${iIdx}">${it.meaning ? renderRichText(it.meaning, detail.char, uiState.useRuby) : '（查詢教育部《國語辭典》釋義中…）'}</p>
+          </div>
+        `).join('');
+        idiomSectionHtml = `
+          <div class="vocab-section idiom-section">
+            <div class="vocab-section-title">🌟 【${escapeHtml(detail.char)}】相關成語</div>
             ${idiomNoteHtml}
-            <p class="vocab-meaning-text" data-role="idiom-meaning">${renderRichText(detail.idiomMeaning, detail.char, uiState.useRuby)}</p>
-          </div>`
-        : '';
+            <div class="vocab-idiom-list">${rowsHtml}</div>
+          </div>`;
+      } else if (Array.isArray(detail.extWords) && detail.extWords.length > 0) {
+        const extChips = detail.extWords.map((w) => `<span class="vocab-extra-chip">${renderRichText(w, detail.char, uiState.useRuby)}</span>`).join('');
+        idiomSectionHtml = `
+          <div class="vocab-section idiom-section">
+            <div class="vocab-section-title">💡 【${escapeHtml(detail.char)}】延伸造詞</div>
+            <div class="vocab-extra-words">${extChips}</div>
+          </div>`;
+      }
 
       const lessonMetaPill = (lessonList.length > 1 && cObj._lessonNum)
         ? `<span class="vocab-meta-pill lesson-pill">第 ${escapeHtml(String(cObj._lessonNum))} 課</span>`
@@ -1024,6 +1101,26 @@ window.VocabStudy = (() => {
           }
         });
       }
+      if (Array.isArray(detail.idioms)) {
+        detail.idioms.forEach((it, iIdx) => {
+          if (it.meaning) return;
+          fetchMoedictMeaning(it.idiom).then((moeRes) => {
+            if (token !== uiState.renderToken) return;
+            const mEl = card.querySelector(`[data-role="idiom-meaning-${iIdx}"]`);
+            const zEl = card.querySelector(`[data-role="idiom-zy-${iIdx}"]`);
+            if (moeRes && moeRes.def) {
+              it.meaning = moeRes.def;
+              if (mEl) mEl.innerHTML = renderRichText(moeRes.def, detail.char, uiState.useRuby);
+              if (zEl && moeRes.bopomofo && !it.zhuyin) {
+                it.zhuyin = moeRes.bopomofo;
+                zEl.textContent = `（${moeRes.bopomofo}）`;
+              }
+            } else if (mEl) {
+              mEl.textContent = `教育部《國語辭典》收錄標準成語「${it.idiom}」。`;
+            }
+          });
+        });
+      }
     });
   }
 
@@ -1067,6 +1164,7 @@ window.VocabStudy = (() => {
 
   function open({ lesson, lessons, grade, masteredChars = [], masteredByLesson = {} } = {}) {
     bindModalEvents();
+    loadMoeExternalIndex();
     const refs = getRefs();
     const list = (Array.isArray(lessons) && lessons.length > 0)
       ? lessons

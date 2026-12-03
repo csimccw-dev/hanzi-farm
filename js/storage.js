@@ -4,12 +4,12 @@ window.FarmStorage = (() => {
   const PROFILES_META_KEY = 'hanzi_farm_profiles_v1';
 
   const AVATAR_CATALOG = [
-    { id: 'neutral-1', src: './images/avatars/avatar-neutral-1.png?v=59', isNeutral: true, alt: '星光探險家頭像' },
-    { id: 'neutral-2', src: './images/avatars/avatar-neutral-2.png?v=59', isNeutral: true, alt: '森林小旅人頭像' },
-    { id: 'boy-1', src: './images/avatars/avatar-boy-1.png?v=59', isNeutral: false, alt: '陽光小騎士頭像' },
-    { id: 'boy-2', src: './images/avatars/avatar-boy-2.png?v=59', isNeutral: false, alt: '眼鏡小智者頭像' },
-    { id: 'girl-1', src: './images/avatars/avatar-girl-1.png?v=59', isNeutral: false, alt: '花朵冒險家頭像' },
-    { id: 'girl-2', src: './images/avatars/avatar-girl-2.png?v=59', isNeutral: false, alt: '星月小法師頭像' }
+    { id: 'neutral-1', src: './images/avatars/avatar-neutral-1.png?v=72', isNeutral: true, alt: '星夜見習魔法師' },
+    { id: 'neutral-2', src: './images/avatars/avatar-neutral-2.png?v=72', isNeutral: true, alt: '森靈草藥魔法師' },
+    { id: 'boy-1', src: './images/avatars/avatar-boy-1.png?v=72', isNeutral: false, alt: '烈焰星星魔法師' },
+    { id: 'boy-2', src: './images/avatars/avatar-boy-2.png?v=72', isNeutral: false, alt: '銀月學院魔法師' },
+    { id: 'girl-1', src: './images/avatars/avatar-girl-1.png?v=72', isNeutral: false, alt: '櫻光星杖魔法師' },
+    { id: 'girl-2', src: './images/avatars/avatar-girl-2.png?v=72', isNeutral: false, alt: '紫晶星月魔法師' }
   ];
 
   function pickRandomNeutralAvatarId() {
@@ -816,6 +816,30 @@ window.FarmStorage = (() => {
       adopted += save.adopted.length;
     });
     return { mastered, totalChars, adopted };
+  }
+
+  function getGradeTownSummary(gradeNum) {
+    const root = loadRoot();
+    const g = Number(gradeNum) || 4;
+    let totalMastered = 0;
+    let totalAdopted = 0;
+    const prefixRe = new RegExp(`-g${g}-s\\d+-l\\d+$`);
+    Object.entries(root.lessons || {}).forEach(([lid, lData]) => {
+      let matches = prefixRe.test(lid);
+      if (!matches && g === 2 && /^g2-l\d+$/.test(lid)) matches = true;
+      if (!matches && g === 4 && /^l\d+$/.test(lid)) matches = true;
+      if (!matches) return;
+      const norm = normalizeLesson(lData);
+      totalMastered += (norm.masteredChars || []).length;
+      totalAdopted += (norm.adopted || []).length;
+    });
+    const unlockedTiles = Math.min(12, Math.max(1, 1 + Math.floor((totalMastered + totalAdopted * 2) / 3)));
+    return {
+      gradeNum: g,
+      totalMastered,
+      totalAdopted,
+      unlockedTiles
+    };
   }
 
   function getLessonState(lessonId) {

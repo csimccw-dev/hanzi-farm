@@ -745,7 +745,11 @@
       btn.classList.toggle('is-current', isCurrent);
       const strongEl = btn.querySelector('.nav-icon-text strong');
       if (strongEl) {
-        strongEl.textContent = isCurrent ? `${baseLabel} (當前頁面)` : baseLabel;
+        strongEl.textContent = baseLabel;
+      }
+      const curTag = btn.querySelector('.nav-current-tag');
+      if (curTag) {
+        curTag.classList.toggle('hidden', !isCurrent);
       }
     };
 
@@ -755,7 +759,7 @@
     }
     if (els.navIconFarm) {
       els.navIconFarm.classList.toggle('hidden', activeScreen === 'grade');
-      setNavLabel(els.navIconFarm, '打造動物樂園', curBucket === 'farm');
+      setNavLabel(els.navIconFarm, '動物樂園', curBucket === 'farm');
     }
     if (els.navIconAlchemy) {
       els.navIconAlchemy.classList.toggle('hidden', activeScreen === 'grade');
@@ -1403,27 +1407,70 @@
     });
   }
 
+  const ANIMAL_TOWNS = {
+    1: { name: '陽光牧場村', icon: '🌾', tiles: ['紅瓦穀倉', '轉動風車', '雛菊花田', '小溪木橋', '牧草草原', '棉羊小屋', '晨曦雞舍', '蘋果果園', '甜玉米田', '兔寶寶窩', '迎賓牌樓', '夕陽鐘塔'] },
+    2: { name: '泡泡海岸鎮', icon: '🐚', tiles: ['貝殼燈塔', '彩虹木棧橋', '浪花沙灘', '潮間帶池', '珊瑚礁灣', '海星市集', '彩色海濱屋', '海風咖啡座', '貝殼廣場', '帆船碼頭', '椰林步道', '月亮潮汐亭'] },
+    3: { name: '翡翠森林谷', icon: '🎋', tiles: ['樹屋聚落', '吊橋秘境', '竹林溫泉亭', '蘑菇市集', '石燈籠小徑', '螢火蟲溪畔', '松果烘焙屋', '貓頭鷹書房', '藥草溫室', '瀑布觀景台', '青苔古井', '森靈聖壇'] },
+    4: { name: '星光雪山城', icon: '❄️', tiles: ['極光觀景台', '木屋旅店', '露天溫泉池', '星晶噴泉', '雪橇車站', '暖爐可可屋', '冰雕廣場', '滑雪松林道', '鈴鐺鐘樓', '星夜露營地', '松露麵包坊', '雪山燈會門'] },
+    5: { name: '雲端天空島', icon: '🎈', tiles: ['彩虹拱橋', '空中風車島', '熱氣球港口', '棉花糖雲海', '飛瀑天池', '星砂植物園', '雲雀郵局', '浮空圖書館', '陽光鐘塔', '天鵝船塢', '許願風鈴亭', '黃金雲端殿'] },
+    6: { name: '奇蹟星辰都', icon: '🏰', tiles: ['水晶天文台', '魔法大圖書館', '鐘樓廣場', '空中懸浮花園', '星辰飛瀑', '賢者議事堂', '黃金星盤', '魔導工坊街', '聖光長廊', '彩虹噴泉池', '銀河觀星台', '榮耀凱旋門'] }
+  };
+
+  function getGradeTownSummarySafe(gradeNum) {
+    if (window.FarmStorage && typeof window.FarmStorage.getGradeTownSummary === 'function') {
+      return window.FarmStorage.getGradeTownSummary(gradeNum);
+    }
+    return { gradeNum: Number(gradeNum) || 4, totalMastered: 0, totalAdopted: 0, unlockedTiles: 1 };
+  }
+
+  function renderTownPuzzleOverlay(gridEl, gradeNum, unlockedTiles, interactive = false) {
+    if (!gridEl) return;
+    const g = Number(gradeNum) || 4;
+    const town = ANIMAL_TOWNS[g] || ANIMAL_TOWNS[4];
+    const tiles = town.tiles || [];
+    gridEl.innerHTML = '';
+    for (let i = 0; i < 12; i += 1) {
+      const unlocked = i < unlockedTiles;
+      const cell = document.createElement('div');
+      cell.className = `town-puzzle-tile ${unlocked ? 'unlocked' : 'locked'}`.trim();
+      cell.dataset.tileIdx = String(i + 1);
+      const title = tiles[i] || `區域 ${i + 1}`;
+      cell.title = unlocked ? `✅ 已拼亮：${title}` : `🧩 待拼亮：${title}（寫生字／領養動物解鎖）`;
+      cell.innerHTML = unlocked
+        ? `<span class="puzzle-glint" aria-hidden="true">✨</span>`
+        : `<span class="puzzle-lock-chip">🧩 ${title}</span>`;
+      gridEl.appendChild(cell);
+    }
+  }
+
   function renderHeaderAndBg(inAlchemy = isAlchemyActive()) {
     const grade = getGrade();
     const lesson = getLesson();
-    const save = window.FarmStorage.getLessonState(lesson.id);
+    const gate = getCurrentLessonGate();
+    const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+    const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+    const townStats = getGradeTownSummarySafe(gradeNum);
     const inBattle = Boolean(els.screens.battle && els.screens.battle.classList.contains('active'));
     if (els.brandIcon) {
-      els.brandIcon.textContent = inBattle ? '⚔️' : (inAlchemy ? '🐾' : lesson.worldIcon);
+      els.brandIcon.textContent = inBattle ? '⚔️' : (inAlchemy ? '🐾' : town.icon);
     }
     if (els.brandTitle) {
       els.brandTitle.textContent = '魔法寵物養成動物保衛戰';
     }
-    const gate = getCurrentLessonGate();
     if (els.brandPrefix) els.brandPrefix.textContent = grade.publisher;
     if (els.statAnimalCount) els.statAnimalCount.textContent = String(gate.adoptedCount);
     if (els.statCharCount) els.statCharCount.textContent = `${gate.done} / ${gate.total}`;
     if (els.farmBgImg) {
-      const targetSrc = `./images/${lesson.bgImage}?v=14`;
-      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(lesson.bgImage)) {
+      const targetSrc = `./images/town/town-g${gradeNum}.png?v=72`;
+      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(`town-g${gradeNum}.png`)) {
         els.farmBgImg.src = targetSrc;
       }
-      els.farmBgImg.alt = `${lesson.worldName}背景`;
+      els.farmBgImg.alt = `${town.name}動物城鎮地圖`;
+    }
+    renderTownPuzzleOverlay(document.getElementById('farm-town-puzzle-grid'), gradeNum, townStats.unlockedTiles);
+    const townPill = document.getElementById('farm-town-puzzle-pill');
+    if (townPill) {
+      townPill.textContent = `${townStats.unlockedTiles}/12`;
     }
     syncAdventureStepper();
   }
@@ -1662,7 +1709,7 @@
       els.gachaCoinBadge.classList.add('has-coins');
     }
     if (els.btnCareGachaSpin) {
-      els.btnCareGachaSpin.textContent = '🎰 轉動扭蛋機';
+      els.btnCareGachaSpin.textContent = '🎰 答部首轉扭蛋';
       els.btnCareGachaSpin.classList.remove('no-coins');
     }
   }
@@ -1896,7 +1943,10 @@
     } else {
       const selected = getSelectedLessons();
       const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第${lesson.num}課`;
-      els.farmBanner.innerHTML = `${lesson.worldIcon} <strong>${lesson.worldName}（${scopeLabel}）</strong>`;
+      const grade = getGrade();
+      const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+      const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+      els.farmBanner.innerHTML = `${town.icon} <strong>${town.name}（${scopeLabel}）</strong>`;
     }
   }
 
@@ -3810,8 +3860,133 @@
       return res;
     };
 
+    const COMMON_RADICALS = [
+      '人部','水部','手部','木部','口部','心部','言部','糸部','女部','日部',
+      '月部','火部','土部','石部','山部','金部','禾部','米部','竹部','艸部',
+      '虫部','魚部','鳥部','馬部','貝部','頁部','走部','足部','辵部','雨部',
+      '門部','刀部','力部','广部','穴部','玉部','衣部','食部','肉部','車部'
+    ];
+    let lastGachaChar = null;
+    let currentGachaTarget = null;
+    let gachaQuizSolved = false;
+
+    const pickGachaRadicalChar = () => {
+      const pool = getSelectedCharsPool().filter((c) => c && c.char && c.radical && !c.isZhuyin && /^[\u4e00-\u9fff]$/.test(c.char));
+      if (pool.length === 0) return null;
+      let candidates = pool;
+      if (candidates.length > 1 && lastGachaChar) {
+        candidates = candidates.filter((c) => c.char !== lastGachaChar);
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      lastGachaChar = chosen.char;
+      return chosen;
+    };
+
+    const renderGachaRadicalModal = () => {
+      const modal = document.getElementById('modal-gacha-radical');
+      const target = pickGachaRadicalChar();
+      if (!modal || !target) {
+        spinCareGachaAction();
+        return;
+      }
+      currentGachaTarget = target;
+      gachaQuizSolved = false;
+      const charTile = document.getElementById('gacha-radical-char-tile');
+      const wordEl = document.getElementById('gacha-radical-word');
+      const zyEl = document.getElementById('gacha-radical-zy');
+      const lTag = document.getElementById('gacha-radical-lesson-tag');
+      const optsEl = document.getElementById('gacha-radical-options');
+      const fbEl = document.getElementById('gacha-radical-feedback');
+      if (charTile) charTile.textContent = target.char;
+      if (wordEl) wordEl.textContent = `詞語：${target.word || target.char}`;
+      if (zyEl) zyEl.textContent = `注音：${target.zhuyin || '—'}`;
+      if (lTag) lTag.textContent = target._lessonNum ? `第 ${target._lessonNum} 課` : `第 ${getLesson().num} 課`;
+      if (fbEl) { fbEl.className = 'quiz-feedback hidden'; fbEl.textContent = ''; }
+
+      const optSet = new Set([target.radical]);
+      if (Array.isArray(target.radicalOptions)) {
+        target.radicalOptions.forEach((r) => {
+          if (optSet.size < 4 && r) optSet.add(r);
+        });
+      }
+      while (optSet.size < 4) {
+        const pick = COMMON_RADICALS[Math.floor(Math.random() * COMMON_RADICALS.length)];
+        optSet.add(pick);
+      }
+      const shuffledOpts = shuffle(Array.from(optSet));
+      if (optsEl) {
+        optsEl.innerHTML = '';
+        shuffledOpts.forEach((radText) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gacha-radical-opt-btn';
+          btn.dataset.radical = radText;
+          btn.textContent = radText;
+          btn.addEventListener('click', () => {
+            if (gachaQuizSolved) return;
+            window.FarmSound.unlockVoice();
+            if (radText === target.radical) {
+              gachaQuizSolved = true;
+              window.FarmSound.success();
+              optsEl.querySelectorAll('.gacha-radical-opt-btn').forEach((b) => {
+                b.disabled = true;
+                if (b.dataset.radical === target.radical) b.classList.add('correct');
+              });
+              if (fbEl) {
+                fbEl.className = 'quiz-feedback ok';
+                fbEl.textContent = `🎉 答對了！「${target.char}」是 ${target.radical}，馬上轉出扭蛋好禮！`;
+              }
+              setTimeout(() => {
+                modal.classList.add('hidden');
+                spinCareGachaAction();
+              }, 520);
+            } else {
+              window.FarmSound.fail();
+              btn.disabled = true;
+              btn.classList.add('wrong');
+              if (fbEl) {
+                fbEl.className = 'quiz-feedback err';
+                fbEl.textContent = `💡 「${target.char}」不是 ${radText} 喔，再找找看！`;
+              }
+            }
+          });
+          optsEl.appendChild(btn);
+        });
+      }
+      modal.classList.remove('hidden');
+      window.FarmSound.speak(`請找出生字，${target.char}，${target.word || ''}，的部首是什麼？`);
+    };
+
+    const gachaModal = document.getElementById('modal-gacha-radical');
+    const gachaClose = document.getElementById('btn-gacha-radical-close');
+    const gachaNext = document.getElementById('btn-gacha-radical-next');
+    const gachaSpeak = document.getElementById('btn-gacha-radical-speak');
+    if (gachaClose && gachaModal) {
+      gachaClose.addEventListener('click', () => { gachaModal.classList.add('hidden'); });
+      gachaModal.addEventListener('click', (e) => { if (e.target === gachaModal) gachaModal.classList.add('hidden'); });
+    }
+    if (gachaNext) {
+      gachaNext.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        renderGachaRadicalModal();
+      });
+    }
+    if (gachaSpeak) {
+      gachaSpeak.addEventListener('click', () => {
+        if (!currentGachaTarget) return;
+        window.FarmSound.unlockVoice();
+        window.FarmSound.speak(`${currentGachaTarget.char}，${currentGachaTarget.word || ''}`, null, { userInitiated: true });
+      });
+    }
+
     if (els.btnCareGachaSpin) {
-      els.btnCareGachaSpin.addEventListener('click', spinCareGachaAction);
+      els.btnCareGachaSpin.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        renderGachaRadicalModal();
+      });
     }
 
     if (els.btnWriteSpeak) {
@@ -4654,6 +4829,86 @@
       });
     });
   }
+
+  // ================= 6-GRADE ANIMAL TOWN PUZZLE MODAL =================
+  let activeTownModalGrade = 4;
+
+  function renderAnimalTownModal() {
+    const modal = document.getElementById('modal-animal-town');
+    if (!modal) return;
+    const g = Number(activeTownModalGrade) || 4;
+    const town = ANIMAL_TOWNS[g] || ANIMAL_TOWNS[4];
+    const stats = getGradeTownSummarySafe(g);
+    const imgEl = document.getElementById('animal-town-modal-img');
+    const puzzleEl = document.getElementById('animal-town-modal-puzzle');
+    const progEl = document.getElementById('animal-town-modal-prog');
+    const statsEl = document.getElementById('animal-town-modal-stats');
+    const tabsEl = document.getElementById('animal-town-grade-tabs');
+
+    if (tabsEl) {
+      tabsEl.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.townGrade) === g);
+      });
+    }
+    if (imgEl) {
+      imgEl.src = `./images/town/town-g${g}.png?v=72`;
+      imgEl.alt = `${town.name}拼圖地圖`;
+    }
+    if (progEl) {
+      progEl.textContent = `🧩 ${town.name}・已拼亮 ${stats.unlockedTiles} / 12 塊`;
+    }
+    renderTownPuzzleOverlay(puzzleEl, g, stats.unlockedTiles, true);
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <span class="town-stat-pill">✍️ ${g}年級累計練寫 <strong>${stats.totalMastered}</strong> 字</span>
+        <span class="town-stat-pill">🐾 城鎮動物居民 <strong>${stats.totalAdopted}</strong> 隻</span>
+        <span class="town-stat-pill">🧩 康軒・翰林・南一三版本共用進度</span>
+      `;
+    }
+  }
+
+  function openAnimalTownModal() {
+    const modal = document.getElementById('modal-animal-town');
+    if (!modal) return;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    const grade = getGrade();
+    activeTownModalGrade = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+    renderAnimalTownModal();
+    modal.classList.remove('hidden');
+  }
+
+  bindById('btn-open-animal-town', 'click', openAnimalTownModal);
+  bindById('btn-animal-town-close', 'click', () => {
+    const m = document.getElementById('modal-animal-town');
+    if (m) m.classList.add('hidden');
+  });
+  const animalTownModalEl = document.getElementById('modal-animal-town');
+  if (animalTownModalEl) {
+    animalTownModalEl.addEventListener('click', (e) => {
+      if (e.target === animalTownModalEl) animalTownModalEl.classList.add('hidden');
+    });
+  }
+  const animalTownTabs = document.getElementById('animal-town-grade-tabs');
+  if (animalTownTabs) {
+    animalTownTabs.querySelectorAll('.pet-dex-grade-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        activeTownModalGrade = Number(btn.dataset.townGrade) || 4;
+        renderAnimalTownModal();
+      });
+    });
+  }
+  bindById('btn-animal-town-enter', 'click', () => {
+    const m = document.getElementById('modal-animal-town');
+    if (m) m.classList.add('hidden');
+    state.portalGradeNum = activeTownModalGrade;
+    const bookId = catalog
+      ? catalog.makeBookId(state.portalPub, activeTownModalGrade, state.portalSem)
+      : state.currentGradeId;
+    enterGrade(bookId, 'farm');
+  });
 
   renderProfilePills();
   renderGradeSelect();
