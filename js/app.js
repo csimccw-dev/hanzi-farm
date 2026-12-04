@@ -925,6 +925,9 @@
     Object.entries(els.screens).forEach(([key, el]) => {
       if (el) el.classList.toggle('active', key === name);
     });
+    if (window.LivingScene && typeof window.LivingScene.sync === 'function') {
+      window.LivingScene.sync();
+    }
     closeTopLessonPopover();
     if (name !== 'grade') {
       const inAlchemy = name === 'alchemy';

@@ -5,7 +5,7 @@ window.TownJigsaw = (() => {
 
   function getTownImageUrl(gradeNum) {
     const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
-    return `./images/town/pano-g${g}.jpg?v=78`;
+    return `./images/town/pano-g${g}.jpg?v=80`;
   }
 
   function getGridDims(totalLessons) {
@@ -99,6 +99,9 @@ window.TownJigsaw = (() => {
   }
 
   function createPanoRunElement(opts) {
+    if (window.LivingScene && typeof window.LivingScene.pruneDetached === 'function') {
+      window.LivingScene.pruneDetached();
+    }
     const {
       run,
       allLessons = [],
@@ -132,6 +135,7 @@ window.TownJigsaw = (() => {
     svg.setAttribute('xmlns', svgNS);
 
     const img = document.createElementNS(svgNS, 'image');
+    img.setAttribute('class', 'pano-static-img');
     img.setAttribute('href', panoUrl);
     img.setAttribute('x', '0');
     img.setAttribute('y', '0');
@@ -139,7 +143,19 @@ window.TownJigsaw = (() => {
     img.setAttribute('height', String(PANO_H));
     img.setAttribute('preserveAspectRatio', 'none');
     svg.appendChild(img);
+    if (window.LivingScene && typeof window.LivingScene.buildPanoramaPropsSvg === 'function') {
+      svg.appendChild(window.LivingScene.buildPanoramaPropsSvg(gradeNum));
+    }
     card.appendChild(svg);
+    if (window.LivingScene && typeof window.LivingScene.attachPanorama === 'function') {
+      window.LivingScene.attachPanorama(card, {
+        gradeNum,
+        imageUrl: panoUrl,
+        cropX,
+        cropW,
+        cropH
+      });
+    }
 
     const overlay = document.createElement('div');
     overlay.className = 'pano-zones-overlay';
@@ -236,6 +252,9 @@ window.TownJigsaw = (() => {
   }
 
   function createFullTownMapElement(opts) {
+    if (window.LivingScene && typeof window.LivingScene.pruneDetached === 'function') {
+      window.LivingScene.pruneDetached();
+    }
     const {
       allLessons = [],
       gradeNum = 4,
@@ -280,6 +299,7 @@ window.TownJigsaw = (() => {
       svg.setAttribute('xmlns', svgNS);
 
       const img = document.createElementNS(svgNS, 'image');
+      img.setAttribute('class', 'pano-static-img');
       img.setAttribute('href', panoUrl);
       img.setAttribute('x', '0');
       img.setAttribute('y', '0');
@@ -287,7 +307,19 @@ window.TownJigsaw = (() => {
       img.setAttribute('height', String(PANO_H));
       img.setAttribute('preserveAspectRatio', 'none');
       svg.appendChild(img);
+      if (window.LivingScene && typeof window.LivingScene.buildPanoramaPropsSvg === 'function') {
+        svg.appendChild(window.LivingScene.buildPanoramaPropsSvg(gradeNum));
+      }
       row.appendChild(svg);
+      if (window.LivingScene && typeof window.LivingScene.attachPanorama === 'function') {
+        window.LivingScene.attachPanorama(row, {
+          gradeNum,
+          imageUrl: panoUrl,
+          cropX: band.viewX,
+          cropW: halfW,
+          cropH: PANO_H
+        });
+      }
 
       const grid = document.createElement('div');
       grid.className = 'town-pano-zones';

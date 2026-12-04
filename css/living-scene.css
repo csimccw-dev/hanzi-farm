@@ -1,0 +1,216 @@
+/* ==================== V80 STUDIO GHIBLI LIVING SCENERY LAYER ==================== */
+#living-bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#living-bg-webgl,
+#living-bg-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+#living-bg-webgl {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+body.living-webgl-ready #living-bg-webgl {
+  opacity: 1;
+}
+
+body.living-webgl-ready {
+  background-attachment: fixed;
+}
+
+#app.app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.pano-living-canvas,
+.pano-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.pano-living-canvas {
+  z-index: 1;
+}
+
+.pano-run-svg,
+.town-pano-svg {
+  position: relative;
+  z-index: 2;
+}
+
+/* When living canvas is active inside a pano card, let the SVG hold ONLY live animated props above the canvas */
+.pano-run-card.has-living-canvas .pano-run-svg .pano-static-img,
+.town-pano-row.has-living-canvas .town-pano-svg .pano-static-img {
+  opacity: 0;
+}
+
+.pano-fx-canvas {
+  z-index: 3;
+}
+
+.pano-zones-overlay,
+.town-pano-zones {
+  z-index: 5;
+}
+
+/* ==================== SVG PROP KEYFRAME ANIMATIONS ==================== */
+@keyframes ghibliSpinCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes ghibliSpinCCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(-360deg); }
+}
+
+@keyframes ghibliDriftCloudSlow {
+  0%, 100% { transform: translateX(-28px); }
+  50%      { transform: translateX(34px); }
+}
+
+@keyframes ghibliSmokeRise {
+  0%   { transform: translate(0px, 8px) scale(0.75); opacity: 0; }
+  25%  { opacity: 0.72; }
+  75%  { opacity: 0.46; }
+  100% { transform: translate(22px, -54px) scale(1.65); opacity: 0; }
+}
+
+@keyframes ghibliSteamRise {
+  0%   { transform: translate(0px, 6px) scale(0.82); opacity: 0; }
+  35%  { opacity: 0.62; }
+  100% { transform: translate(8px, -36px) scale(1.42); opacity: 0; }
+}
+
+@keyframes ghibliLighthouseSweep {
+  0%, 100% { transform: rotate(-18deg); opacity: 0.30; }
+  50%      { transform: rotate(20deg);  opacity: 0.62; }
+}
+
+@keyframes ghibliSunbeamBreath {
+  0%, 100% { opacity: 0.22; transform: translateX(-14px) skewX(-2deg); }
+  50%      { opacity: 0.50; transform: translateX(18px) skewX(2deg); }
+}
+
+@keyframes ghibliGrassSway {
+  0%, 100% { transform: rotate(-5.5deg); }
+  50%      { transform: rotate(6.5deg); }
+}
+
+@keyframes ghibliLampGlow {
+  0%, 100% { opacity: 0.42; transform: scale(0.92); }
+  50%      { opacity: 0.85; transform: scale(1.12); }
+}
+
+@keyframes ghibliStarTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50%      { opacity: 1;    transform: scale(1.2); }
+}
+
+@keyframes ghibliBirdSoar {
+  0%   { transform: translate(-120px, 14px) scale(0.95); opacity: 0; }
+  12%  { opacity: 0.88; }
+  50%  { transform: translate(110px, -12px) scale(1.02); opacity: 0.92; }
+  88%  { opacity: 0.88; }
+  100% { transform: translate(340px, 10px) scale(0.92); opacity: 0; }
+}
+
+@keyframes ghibliShootingStar {
+  0%, 72%  { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  76%      { opacity: 0.95; }
+  84%      { transform: translate(180px, 72px) scale(1); opacity: 0.85; }
+  88%, 100%{ transform: translate(230px, 92px) scale(0.2); opacity: 0; }
+}
+
+.ghibli-windmill-rotor {
+  transform-box: view-box;
+  animation: ghibliSpinCW var(--spin-dur, 15s) linear infinite;
+}
+
+.ghibli-windmill-rotor.ccw {
+  animation-name: ghibliSpinCCW;
+}
+
+.ghibli-armillary-ring {
+  transform-box: view-box;
+  animation: ghibliSpinCW 22s linear infinite;
+}
+
+.ghibli-armillary-ring-inner {
+  transform-box: view-box;
+  animation: ghibliSpinCCW 14s linear infinite;
+}
+
+.ghibli-cloud-prop {
+  animation: ghibliDriftCloudSlow var(--cloud-dur, 26s) ease-in-out infinite;
+}
+
+.ghibli-smoke-puff {
+  animation: ghibliSmokeRise var(--smoke-dur, 5.2s) ease-out infinite;
+}
+
+.ghibli-steam-wisp {
+  animation: ghibliSteamRise var(--steam-dur, 4.4s) ease-out infinite;
+}
+
+.ghibli-lighthouse-beam {
+  transform-box: view-box;
+  animation: ghibliLighthouseSweep 8s ease-in-out infinite;
+}
+
+.ghibli-sunbeam-band {
+  animation: ghibliSunbeamBreath var(--beam-dur, 10s) ease-in-out infinite;
+}
+
+.ghibli-grass-tuft {
+  transform-box: view-box;
+  animation: ghibliGrassSway var(--sway-dur, 3.6s) ease-in-out infinite;
+}
+
+.ghibli-lamp-halo {
+  transform-box: view-box;
+  animation: ghibliLampGlow var(--lamp-dur, 3.2s) ease-in-out infinite;
+}
+
+.ghibli-twinkle-star {
+  transform-box: view-box;
+  animation: ghibliStarTwinkle var(--star-dur, 2.8s) ease-in-out infinite;
+}
+
+.ghibli-bird-glide {
+  animation: ghibliBirdSoar var(--bird-dur, 20s) linear infinite;
+}
+
+.ghibli-shooting-star {
+  animation: ghibliShootingStar 11s ease-in infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #living-bg-stage,
+  .pano-living-canvas,
+  .pano-fx-canvas,
+  .pano-live-props {
+    display: none !important;
+  }
+  .pano-run-card.has-living-canvas .pano-run-svg .pano-static-img,
+  .town-pano-row.has-living-canvas .town-pano-svg .pano-static-img {
+    opacity: 1 !important;
+  }
+}
