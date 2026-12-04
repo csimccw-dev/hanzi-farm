@@ -1,44 +1,80 @@
 window.TownJigsaw = (() => {
-  const PANO_W = 3888;
-  const PANO_H = 768;
-  const SINGLE_CROP_W = 1228; // 16:10 complete full-height rectangular scene
-  const MURAL_CROP_W = 1376;  // 16:9 rich landmark scene (windmills, waterfalls, treehouses, observatory)
+  const MURAL_W = 2560;
+  const MURAL_H = 1440;
+  const GRID_COLS = 4;
+  const GRID_ROWS = 3;
+  const CELL_W = MURAL_W / GRID_COLS; // 640 (4:3)
+  const CELL_H = MURAL_H / GRID_ROWS; // 480
+  const PANO_W = MURAL_W;
+  const PANO_H = MURAL_H;
+  const SINGLE_CROP_W = CELL_W;
   const RUN_WIDTH_TABLE = {
-    1: SINGLE_CROP_W,
-    2: 1840,
-    3: 2400,
-    4: 2920,
-    5: 3400,
-    6: PANO_W
+    1: CELL_W,
+    2: CELL_W * 2,
+    3: CELL_W * 3,
+    4: MURAL_W
   };
 
   function getTownImageUrl(gradeNum) {
     const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
-    return `./images/town/pano-g${g}.jpg?v=81`;
+    return `./images/town/iso-mural-g${g}.jpg?v=89`;
   }
 
-  function getMuralGridDims(count) {
-    const n = Math.max(1, Number(count) || 1);
-    if (n >= 11) return { rows: 3, cols: 4, aspect: (4 * SINGLE_CROP_W) / (3 * PANO_H) };
-    if (n === 10) return { rows: 2, cols: 5, aspect: (5 * SINGLE_CROP_W) / (2 * PANO_H) };
-    if (n === 9) return { rows: 3, cols: 3, aspect: (3 * SINGLE_CROP_W) / (3 * PANO_H) };
-    if (n >= 7) return { rows: 2, cols: 4, aspect: (4 * SINGLE_CROP_W) / (2 * PANO_H) };
-    if (n >= 5) return { rows: 2, cols: 3, aspect: (3 * SINGLE_CROP_W) / (2 * PANO_H) };
-    if (n === 4) return { rows: 2, cols: 2, aspect: (2 * SINGLE_CROP_W) / (2 * PANO_H) };
-    return { rows: 1, cols: n, aspect: (n * SINGLE_CROP_W) / PANO_H };
-  }
-
-  function computeSingleLessonCrop(idx, totalLessons) {
-    const n = Math.max(1, Number(totalLessons) || 12);
-    const norm = n <= 1 ? 0 : Math.min(1, Math.max(0, (Number(idx) || 0) / (n - 1)));
-    const cropX = Math.round(norm * Math.max(0, PANO_W - SINGLE_CROP_W));
+  function computeCellRect(idx) {
+    const i = Math.max(0, Math.min(GRID_ROWS * GRID_COLS - 1, Number(idx) || 0));
+    const row = Math.floor(i / GRID_COLS);
+    const col = i % GRID_COLS;
     return {
-      cropX,
-      cropY: 0,
-      cropW: SINGLE_CROP_W,
-      cropH: PANO_H,
-      aspect: SINGLE_CROP_W / PANO_H
+      row,
+      col,
+      cropX: col * CELL_W,
+      cropY: row * CELL_H,
+      cropW: CELL_W,
+      cropH: CELL_H,
+      aspect: CELL_W / CELL_H
     };
+  }
+
+  function computeSpanBounds(indices) {
+    const clean = Array.isArray(indices) && indices.length > 0 ? indices : [0];
+    let minRow = GRID_ROWS - 1;
+    let maxRow = 0;
+    let minCol = GRID_COLS - 1;
+    let maxCol = 0;
+    clean.forEach((idx) => {
+      const { row, col } = computeCellRect(idx);
+      if (row < minRow) minRow = row;
+      if (row > maxRow) maxRow = row;
+      if (col < minCol) minCol = col;
+      if (col > maxCol) maxCol = col;
+    });
+    const spanRows = maxRow - minRow + 1;
+    const spanCols = maxCol - minCol + 1;
+    return {
+      minRow,
+      maxRow,
+      minCol,
+      maxCol,
+      spanRows,
+      spanCols,
+      cropX: minCol * CELL_W,
+      cropY: minRow * CELL_H,
+      cropW: spanCols * CELL_W,
+      cropH: spanRows * CELL_H,
+      aspect: (spanCols * CELL_W) / (spanRows * CELL_H)
+    };
+  }
+
+  function getMuralGridDims(countOrIndices) {
+    if (Array.isArray(countOrIndices) && countOrIndices.length > 0) {
+      const b = computeSpanBounds(countOrIndices);
+      return { rows: b.spanRows, cols: b.spanCols, aspect: b.aspect };
+    }
+    return { rows: GRID_ROWS, cols: GRID_COLS, aspect: MURAL_W / MURAL_H };
+  }
+
+  function computeSingleLessonCrop(idx) {
+    return computeCellRect(idx);
   }
 
   function getGridDims(totalLessons) {
@@ -125,9 +161,9 @@ window.TownJigsaw = (() => {
   function formatGridSummary(indices, allLessons) {
     const clean = Array.isArray(indices) ? indices : [];
     if (clean.length <= 1) return '';
-    const { rows, cols } = getMuralGridDims(clean.length);
+    const { rows, cols } = getMuralGridDims(clean);
     const span = formatLessonSpan(clean, allLessons);
-    return `🖼️ 已將所選 ${clean.length} 課（${span}）拼成一幅 ${rows}×${cols} 完整動物城鎮全景圖！（點任意區域切換課次，點 🔍 放大單課）`;
+    return `🖼️ 已將所選 ${clean.length} 課（${span}）無縫連接成 ${rows}×${cols} 立體動物樂園大圖！（點任意區域切換課次）`;
   }
 
   function mountPanoSvgOnly(containerEl, svgClass, gradeNum, cropX, cropY, cropW, cropH, prepend = false) {
@@ -144,14 +180,11 @@ window.TownJigsaw = (() => {
     img.setAttribute('href', panoUrl);
     img.setAttribute('x', '0');
     img.setAttribute('y', '0');
-    img.setAttribute('width', String(PANO_W));
-    img.setAttribute('height', String(PANO_H));
+    img.setAttribute('width', String(MURAL_W));
+    img.setAttribute('height', String(MURAL_H));
     img.setAttribute('preserveAspectRatio', 'none');
     svg.appendChild(img);
 
-    if (window.LivingScene && typeof window.LivingScene.buildPanoramaPropsSvg === 'function') {
-      svg.appendChild(window.LivingScene.buildPanoramaPropsSvg(gradeNum));
-    }
     if (prepend && containerEl.firstChild) {
       containerEl.insertBefore(svg, containerEl.firstChild);
     } else {
@@ -161,7 +194,6 @@ window.TownJigsaw = (() => {
   }
 
   function mountPanoSvgStage(containerEl, svgClass, gradeNum, cropX, cropY, cropW, cropH) {
-    // Support legacy 5-arg call (gradeNum, cropX, cropW, cropH) defensively
     if (arguments.length === 6) {
       cropH = cropW;
       cropW = cropY;
@@ -173,6 +205,7 @@ window.TownJigsaw = (() => {
       window.LivingScene.attachPanorama(containerEl, {
         gradeNum,
         imageUrl: panoUrl,
+        isIsometricMural: true,
         cropX,
         cropY,
         cropW,
@@ -431,20 +464,20 @@ window.TownJigsaw = (() => {
 
     if (singleMode) {
       const targetIdx = cleanIndices[0] || 0;
-      const crop = computeSingleLessonCrop(targetIdx, totalCount);
+      const cell = computeCellRect(targetIdx);
       const card = document.createElement('div');
-      card.className = 'pano-run-card mode-care-single mode-care-grid';
-      card.style.aspectRatio = `${crop.aspect.toFixed(4)}`;
+      card.className = 'pano-run-card mode-care-single mode-care-grid mode-iso-mural';
+      card.style.aspectRatio = `${cell.aspect.toFixed(4)}`;
       card.dataset.gridRows = '1';
       card.dataset.gridCols = '1';
       card.dataset.runCount = '1';
-      card.dataset.cropBox = `${crop.cropX},0,${crop.cropW},${crop.cropH}`;
+      card.dataset.cropBox = `${cell.cropX},${cell.cropY},${cell.cropW},${cell.cropH}`;
       card.dataset.runLessons = String(allLessons[targetIdx] ? allLessons[targetIdx].num : targetIdx + 1);
 
-      mountPanoSvgStage(card, 'pano-run-svg', gradeNum, crop.cropX, 0, crop.cropW, crop.cropH);
+      mountPanoSvgStage(card, 'pano-run-svg', gradeNum, cell.cropX, cell.cropY, cell.cropW, cell.cropH);
 
       const overlay = document.createElement('div');
-      overlay.className = 'pano-zones-overlay is-grid-mural is-single-tile';
+      overlay.className = 'pano-zones-overlay is-grid-mural is-iso-mural is-single-tile';
       overlay.style.gridTemplateColumns = 'minmax(0, 1fr)';
       overlay.style.gridTemplateRows = 'minmax(0, 1fr)';
 
@@ -467,83 +500,72 @@ window.TownJigsaw = (() => {
           onZoomLesson,
           onClickAnimal
         });
-        col.dataset.tileViewBox = `${crop.cropX} 0 ${crop.cropW} ${crop.cropH}`;
+        col.dataset.tileViewBox = `${cell.cropX} ${cell.cropY} ${cell.cropW} ${cell.cropH}`;
         overlay.appendChild(col);
       }
       card.appendChild(overlay);
       return card;
     }
 
-    const { rows, cols, aspect } = getMuralGridDims(cleanIndices.length);
+    const selectedSet = new Set(cleanIndices);
+    const bounds = computeSpanBounds(cleanIndices);
+    const { minRow, maxRow, minCol, maxCol, spanRows, spanCols, cropX: viewX, cropY: viewY, cropW: viewW, cropH: viewH, aspect } = bounds;
+
     const card = document.createElement('div');
-    card.className = 'pano-run-card mode-care-multi mode-care-grid mode-tile-grid';
+    card.className = 'pano-run-card mode-care-multi mode-care-grid mode-iso-mural';
     card.style.aspectRatio = `${aspect.toFixed(4)}`;
-    card.dataset.gridRows = String(rows);
-    card.dataset.gridCols = String(cols);
+    card.dataset.gridRows = String(spanRows);
+    card.dataset.gridCols = String(spanCols);
     card.dataset.runCount = String(cleanIndices.length);
-    card.dataset.cropBox = `0,0,${cols * SINGLE_CROP_W},${rows * PANO_H}`;
+    card.dataset.cropBox = `${viewX},${viewY},${viewW},${viewH}`;
     card.dataset.runLessons = cleanIndices
       .map((i) => (allLessons[i] ? allLessons[i].num : i + 1))
       .join(',');
 
-    const overlay = document.createElement('div');
-    overlay.className = 'pano-zones-overlay is-grid-mural is-tile-grid';
-    overlay.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-    overlay.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    // Single seamless SVG spanning only the exact bounding grid rectangle
+    mountPanoSvgStage(card, 'pano-run-svg', gradeNum, viewX, viewY, viewW, viewH);
 
-    const slotCount = rows * cols;
-    for (let pos = 0; pos < slotCount; pos += 1) {
-      const rowPos = Math.floor(pos / cols);
-      const colPos = pos % cols;
-      if (pos >= cleanIndices.length) {
-        const filler = document.createElement('div');
-        filler.className = 'pano-zone-col is-unselected-cell is-empty-cell';
-        overlay.appendChild(filler);
-        continue;
+    const overlay = document.createElement('div');
+    overlay.className = 'pano-zones-overlay is-grid-mural is-iso-mural';
+    overlay.style.gridTemplateColumns = `repeat(${spanCols}, minmax(0, 1fr))`;
+    overlay.style.gridTemplateRows = `repeat(${spanRows}, minmax(0, 1fr))`;
+
+    const isCompact = spanCols >= 3 || spanRows >= 2;
+    for (let r = minRow; r <= maxRow; r += 1) {
+      for (let c = minCol; c <= maxCol; c += 1) {
+        const cellIdx = r * GRID_COLS + c;
+        const les = allLessons[cellIdx];
+        if (!les) {
+          const filler = document.createElement('div');
+          filler.className = 'pano-zone-col is-unselected-cell is-empty-cell';
+          overlay.appendChild(filler);
+          continue;
+        }
+        const cellRect = computeCellRect(cellIdx);
+        const isSelected = selectedSet.has(cellIdx);
+        const col = buildLessonZoneCol({
+          les,
+          idx: cellIdx,
+          rowPos: r - minRow,
+          colPos: c - minCol,
+          townTiles,
+          activeLessonId,
+          showChrome: false,
+          isCompact,
+          isSelected,
+          interactiveSelect: isSelected,
+          getLessonSave,
+          renderAnimalHtml,
+          onSelectLesson,
+          onZoomLesson,
+          onClickAnimal
+        });
+        col.dataset.tileViewBox = `${cellRect.cropX} ${cellRect.cropY} ${cellRect.cropW} ${cellRect.cropH}`;
+        overlay.appendChild(col);
       }
-      const cellIdx = cleanIndices[pos];
-      const les = allLessons[cellIdx];
-      if (!les) {
-        const filler = document.createElement('div');
-        filler.className = 'pano-zone-col is-unselected-cell is-empty-cell';
-        overlay.appendChild(filler);
-        continue;
-      }
-      const crop = computeSingleLessonCrop(cellIdx, totalCount);
-      const col = buildLessonZoneCol({
-        les,
-        idx: cellIdx,
-        rowPos,
-        colPos,
-        townTiles,
-        activeLessonId,
-        showChrome: false,
-        isCompact: true,
-        isSelected: true,
-        interactiveSelect: true,
-        getLessonSave,
-        renderAnimalHtml,
-        onSelectLesson,
-        onZoomLesson,
-        onClickAnimal
-      });
-      col.classList.add('is-tile-cell');
-      col.dataset.tileViewBox = `${crop.cropX} 0 ${crop.cropW} ${crop.cropH}`;
-      mountPanoSvgOnly(col, 'pano-tile-svg', gradeNum, crop.cropX, 0, crop.cropW, crop.cropH, true);
-      overlay.appendChild(col);
     }
 
     card.appendChild(overlay);
-    if (window.LivingScene && typeof window.LivingScene.attachPanorama === 'function') {
-      window.LivingScene.attachPanorama(card, {
-        gradeNum,
-        imageUrl: getTownImageUrl(gradeNum),
-        cropX: 0,
-        cropY: 0,
-        cropW: SINGLE_CROP_W,
-        cropH: PANO_H
-      });
-    }
     return card;
   }
 
@@ -563,20 +585,23 @@ window.TownJigsaw = (() => {
       onSelectLesson = null
     } = opts;
 
-    const total = allLessons.length;
-    const { rows, cols, aspect } = getMuralGridDims(total);
+    const rows = GRID_ROWS;
+    const cols = GRID_COLS;
     const board = document.createElement('div');
-    board.className = 'town-mural-board';
-    board.style.aspectRatio = `${aspect.toFixed(4)}`;
+    board.className = 'town-mural-board mode-iso-mural';
+    board.style.aspectRatio = `${(MURAL_W / MURAL_H).toFixed(4)}`;
     board.dataset.gridRows = String(rows);
     board.dataset.gridCols = String(cols);
 
+    // One seamless full-world SVG underneath the interactive 3x4 zone overlay
+    mountPanoSvgOnly(board, 'town-mural-svg', gradeNum, 0, 0, MURAL_W, MURAL_H, false);
+
     const grid = document.createElement('div');
-    grid.className = 'town-pano-zones is-grid-mural';
+    grid.className = 'town-pano-zones is-grid-mural is-iso-mural';
     grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
 
-    allLessons.forEach((les, idx) => {
+    allLessons.slice(0, GRID_ROWS * GRID_COLS).forEach((les, idx) => {
       const save = getLessonSave(les.id);
       const adopted = save.adopted || [];
       const mastered = save.masteredChars || [];
@@ -585,16 +610,16 @@ window.TownJigsaw = (() => {
       const isLit = previewFull || adopted.length > 0 || mastered.length > 0;
       const isActive = les.id === activeLessonId;
       const isSelected = selectedSet && selectedSet.has(les.id);
-      const rowPos = Math.floor(idx / cols);
-      const colPos = idx % cols;
-      const crop = computeSingleLessonCrop(idx, total);
+      const cellRect = computeCellRect(idx);
+      const rowPos = cellRect.row;
+      const colPos = cellRect.col;
 
       const zone = document.createElement('button');
       zone.type = 'button';
       zone.className = `town-pano-zone ${isLit ? 'is-lit' : 'is-unlit'} ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${colPos > 0 ? 'has-hairline' : ''} ${rowPos > 0 ? 'has-top-hairline' : ''}`.trim();
       zone.dataset.lessonId = les.id;
       zone.dataset.lessonNum = String(les.num);
-      zone.dataset.tileViewBox = `${crop.cropX} 0 ${crop.cropW} ${crop.cropH}`;
+      zone.dataset.tileViewBox = `${cellRect.cropX} ${cellRect.cropY} ${cellRect.cropW} ${cellRect.cropH}`;
       zone.title = `第 ${les.num} 課〈${les.title}〉・${tileName}（已養 ${adopted.length} 隻）`;
 
       zone.innerHTML = `
@@ -608,7 +633,6 @@ window.TownJigsaw = (() => {
           <span>${mastered.length}/${totalChars}字</span>
         </div>
       `;
-      mountPanoSvgOnly(zone, 'pano-tile-svg', gradeNum, crop.cropX, 0, crop.cropW, crop.cropH, true);
 
       const animalsWrap = zone.querySelector('.town-pano-animals');
       const mapIds = new Set();

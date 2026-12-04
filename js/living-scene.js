@@ -734,8 +734,8 @@ window.LivingScene = (() => {
     const cropW = entry.cropW || PANO_W;
     const cropH = entry.cropH || PANO_H;
 
-    // 1) Soft radial-gradient drifting sky clouds mapped in panorama world space (sky band only)
-    if (entry.preset.clouds > 0 && cropY < 160) {
+    // 1) Soft radial-gradient drifting sky clouds mapped in panorama world space (side-view panoramas only)
+    if (!entry.isIsometricMural && entry.preset.clouds > 0 && cropY < 160) {
       const nClouds = entry.preset.clouds;
       for (let i = 0; i < nClouds; i += 1) {
         const wx = ((t * (16 + (i % 3) * 5) + i * (PANO_W / nClouds)) % (PANO_W + 400)) - 200;
@@ -749,8 +749,8 @@ window.LivingScene = (() => {
       }
     }
 
-    // 2) Sky-ONLY aurora shimmer for Grade 4 Winter Panorama (strictly confined to upper sky, above mountain peaks)
-    if (entry.preset.fxMode === 'winter' && cropY < 140) {
+    // 2) Sky-ONLY aurora shimmer for Grade 4 Winter Panorama (side-view panoramas only)
+    if (!entry.isIsometricMural && entry.preset.fxMode === 'winter' && cropY < 140) {
       ctx.save();
       const skyBottom = h * 0.19;
       ctx.beginPath();
@@ -779,8 +779,8 @@ window.LivingScene = (() => {
       ctx.restore();
     }
 
-    // 3) Warm sunbeams in Grade 3 Enchanted Forest
-    if (entry.preset.fxMode === 'forest') {
+    // 3) Warm sunbeams in Grade 3 Enchanted Forest (side-view panoramas only)
+    if (!entry.isIsometricMural && entry.preset.fxMode === 'forest') {
       ctx.save();
       [420, 1340, 2240, 3160].forEach((wx, i) => {
         if (wx >= cropX - 360 && wx <= cropX + cropW + 360) {
@@ -1393,6 +1393,7 @@ window.LivingScene = (() => {
       canvasFX,
       ctxFX: canvasFX.getContext('2d'),
       gradeNum,
+      isIsometricMural: Boolean(opts.isIsometricMural),
       cropX: Number(opts.cropX) || 0,
       cropY: Number(opts.cropY) || 0,
       cropW: Number(opts.cropW) || PANO_W,

@@ -28,8 +28,8 @@ window.AnimalRoam = (() => {
 
   function getBounds(isCompact) {
     return isCompact
-      ? { minX: 10, maxX: 90, minY: 46, maxY: 86 }
-      : { minX: 10, maxX: 90, minY: 50, maxY: 86 };
+      ? { minX: 10, maxX: 90, minY: 32, maxY: 86 }
+      : { minX: 10, maxX: 90, minY: 36, maxY: 86 };
   }
 
   function getStateMeta(animalId, state) {
