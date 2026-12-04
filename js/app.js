@@ -2037,33 +2037,23 @@
         .map((les) => allLessons.findIndex((l) => l.id === les.id))
         .filter((i) => i >= 0);
 
-    const clusters = window.TownJigsaw.clusterAdjacentPieces(targetIndices, totalLessons);
+    const runs = window.TownJigsaw.clusterAdjacentLessons(targetIndices, totalLessons, 6);
     els.farmMultiPuzzleStage.dataset.puzzleCount = String(isSingle ? 1 : selectedLessons.length);
-    els.farmMultiPuzzleStage.dataset.clusterCount = String(clusters.length);
-    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-piece' : 'is-multi-cluster'}`;
+    els.farmMultiPuzzleStage.dataset.clusterCount = String(runs.length);
+    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-pano' : 'is-multi-pano'}`;
 
     const tray = document.createElement('div');
-    tray.className = `jigsaw-clusters-tray ${isSingle ? 'is-single' : ''}`.trim();
-
-    const maxClusterW = Math.max(1, ...clusters.map((cl) => cl.width));
-    const sumW = clusters.reduce((acc, cl) => acc + cl.width, 0);
-    // Keep uniform tile scale across all clusters; allow up to ~1.5x board width per row before wrapping
-    const rowUnitBudget = isSingle
-      ? maxClusterW
-      : Math.max(maxClusterW, Math.min(1650, sumW * (clusters.length > 1 ? 1.06 : 1)));
+    tray.className = `pano-runs-tray ${isSingle ? 'is-single' : ''}`.trim();
 
     const activeId = isSingle ? singleFocusLesson.id : state.currentLessonId;
-    const selectedSet = new Set((selectedLessons || []).map((l) => l.id));
 
-    clusters.forEach((cluster) => {
-      const el = window.TownJigsaw.createClusterElement({
-        cluster,
+    runs.forEach((run) => {
+      const el = window.TownJigsaw.createPanoRunElement({
+        run,
         allLessons,
         gradeNum,
         townTiles: town.tiles,
-        totalLessons,
         activeLessonId: activeId,
-        selectedSet,
         mode: isSingle ? 'care-single' : 'care-multi',
         getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
         renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
@@ -2086,11 +2076,7 @@
       });
 
       if (!isSingle) {
-        const pct = Math.min(100, (cluster.width / rowUnitBudget) * 100);
-        el.style.width = `${pct.toFixed(2)}%`;
-        el.dataset.clusterLessons = cluster.indices
-          .map((idx) => (allLessons[idx] ? allLessons[idx].num : idx + 1))
-          .join(',');
+        el.style.flex = `${run.aspect.toFixed(3)} 1 0`;
       }
       tray.appendChild(el);
     });
@@ -2098,7 +2084,7 @@
     els.farmMultiPuzzleStage.appendChild(tray);
 
     if (!isSingle) {
-      const summaryTxt = window.TownJigsaw.formatClusterSummary(clusters, allLessons);
+      const summaryTxt = window.TownJigsaw.formatRunSummary(runs, allLessons);
       if (summaryTxt) {
         const hint = document.createElement('div');
         hint.className = 'farm-puzzle-cluster-hint';
@@ -2117,7 +2103,7 @@
       if (selected.length > 1) {
         els.btnFarmPuzzleToggle.classList.remove('hidden');
         els.btnFarmPuzzleToggle.textContent = state.farmSingleFocus
-          ? `🧩 同時看 ${selected.length} 片拼圖`
+          ? `🖼️ 並聯看 ${selected.length} 課風景`
           : `🔍 放大第 ${lesson.num} 課`;
       } else {
         els.btnFarmPuzzleToggle.classList.add('hidden');
@@ -2125,11 +2111,11 @@
     }
 
     if (els.farmScene) {
-      els.farmScene.classList.add('is-multi-puzzle');
-      els.farmScene.classList.toggle('is-single-puzzle', isSingleView);
+      els.farmScene.classList.remove('is-multi-puzzle', 'is-single-puzzle', 'is-pano-single', 'is-pano-multi');
+      els.farmScene.classList.add(isSingleView ? 'is-pano-single' : 'is-pano-multi');
     }
 
-    if (els.farmBgImg) els.farmBgImg.classList.remove('hidden');
+    if (els.farmBgImg) els.farmBgImg.classList.add('hidden');
     if (els.farmScenicLayer) {
       els.farmScenicLayer.classList.add('hidden');
       els.farmScenicLayer.innerHTML = '';
@@ -4938,7 +4924,7 @@
     });
   }
 
-  // ================= FULL-PAGE GIANT JIGSAW ANIMAL TOWN MAP SUBVIEW =================
+  // ================= FULL-PAGE SEAMLESS PANORAMIC ANIMAL TOWN MAP SUBVIEW =================
   function renderAnimalTownPage() {
     const mapEl = document.getElementById('town-giant-jigsaw-map');
     const titleEl = document.getElementById('town-page-title');
@@ -4953,41 +4939,34 @@
     const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
     const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
     const summary = getLitTownLessonsSummary(grade);
-    const dims = window.TownJigsaw.getGridDims(totalLessons);
-    const totalSlots = dims.cols * dims.rows;
 
     if (titleEl) {
-      titleEl.textContent = `${town.icon} ${grade.name || `${gradeNum}年級`}・${town.name}（${totalSlots} 等分大拼圖）`;
+      titleEl.textContent = `${town.icon} ${grade.name || `${gradeNum}年級`}・${town.name}（連續全景長卷）`;
     }
     if (subEl) {
-      subEl.textContent = `這是一幅完整的「${town.name}」大圖，切分為 ${dims.cols}×${dims.rows}（共 ${totalSlots} 片）互鎖拼圖！已點亮 ${summary.litCount} / ${summary.totalLessons} 課，點任一片即可前往該課照顧動物。`;
+      subEl.textContent = `整座「${town.name}」畫卷切為連續 ${totalLessons} 課矩形風景！已點亮 ${summary.litCount} / ${summary.totalLessons} 課，點任一區即可前往該課照顧動物。`;
     }
     if (previewBtn) {
-      previewBtn.textContent = state.townPreviewFull ? '🧩 回到點亮進度' : '👁️ 預覽完整大圖';
+      previewBtn.textContent = state.townPreviewFull ? '🖼️ 回到點亮進度' : '👁️ 預覽完整大圖';
       previewBtn.classList.toggle('is-active', Boolean(state.townPreviewFull));
     }
     if (statsEl) {
       statsEl.innerHTML = `
-        <span class="town-stat-pill">🧩 已拼亮拼圖 <strong>${summary.litCount} / ${summary.totalLessons}</strong> 課</span>
+        <span class="town-stat-pill">🖼️ 已點亮風景 <strong>${summary.litCount} / ${summary.totalLessons}</strong> 課</span>
         <span class="town-stat-pill">🐾 城鎮動物居民 <strong>${summary.totalAdopted}</strong> 隻</span>
         <span class="town-stat-pill">✍️ 本冊累計練寫 <strong>${summary.totalMastered}</strong> 字</span>
       `;
     }
 
     mapEl.innerHTML = '';
-    const allIndices = Array.from({ length: totalSlots }, (_, i) => i);
-    const fullCluster = window.TownJigsaw.clusterAdjacentPieces(allIndices, totalLessons)[0];
     const selectedSet = new Set(getSelectedLessons().map((l) => l.id));
 
-    const boardEl = window.TownJigsaw.createClusterElement({
-      cluster: fullCluster,
+    const boardEl = window.TownJigsaw.createFullTownMapElement({
       allLessons: lessons,
       gradeNum,
       townTiles: town.tiles,
-      totalLessons,
       activeLessonId: state.currentLessonId,
       selectedSet,
-      mode: 'town-full',
       previewFull: Boolean(state.townPreviewFull),
       getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
       renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
