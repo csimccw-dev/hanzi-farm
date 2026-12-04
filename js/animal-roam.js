@@ -1,11 +1,12 @@
-// v87 Autonomous Living Animal Roaming & Expressive Life-State Engine
-// Drives adopted .scenic-animal-sprite elements smoothly across farm/town scenes.
+// v92 Autonomous Living Animal Roaming, Habitat-Polygon Constrained & Dual-Sprite Engine
+// Drives adopted .scenic-animal-sprite elements smoothly within pixel-verified ground/water zones.
 window.AnimalRoam = (() => {
   const DEFAULT_FACE_RIGHT = new Set([
     'clownfish', 'turtle', 'polarbear', 'seal',
     'panda', 'monkey', 'deer', 'giraffe', 'elephant', 'lion', 'penguin'
   ]);
   const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus']);
+  const SWIM_CAPABLE = new Set(['clownfish', 'turtle', 'octopus', 'duck', 'seal', 'penguin']);
   const ALL_STATES = ['walking', 'sitting', 'sleeping', 'playing', 'standing'];
 
   const REDUCED_MOTION = typeof window !== 'undefined'
@@ -13,7 +14,7 @@ window.AnimalRoam = (() => {
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const activeSprites = new Map(); // uid -> actor
-  const savedPositions = new Map(); // uid -> { x, y, facingRight, state, stateTimer }
+  const savedPositions = new Map(); // uid -> { gradeNum, tileIdx, x, y, facingRight, state, stateTimer, tx, ty, walkSpeed }
   let rafId = null;
   let lastFrameMs = 0;
   let isPageHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
@@ -28,24 +29,31 @@ window.AnimalRoam = (() => {
 
   function getBounds(isCompact) {
     return isCompact
-      ? { minX: 10, maxX: 90, minY: 32, maxY: 86 }
-      : { minX: 10, maxX: 90, minY: 36, maxY: 86 };
+      ? { minX: 8, maxX: 92, minY: 20, maxY: 95 }
+      : { minX: 8, maxX: 92, minY: 20, maxY: 95 };
   }
 
-  function getStateMeta(animalId, state) {
-    const isWater = WATER_SPECIES.has(animalId);
-    switch (state) {
+  function isSwimmingState(actor) {
+    if (!actor || actor.state !== 'walking') return false;
+    if (WATER_SPECIES.has(actor.animalId)) return true;
+    return Boolean(actor.zone && actor.zone.type === 'water' && SWIM_CAPABLE.has(actor.animalId));
+  }
+
+  function getStateMeta(actor) {
+    const inWater = Boolean(actor.zone && actor.zone.type === 'water') || WATER_SPECIES.has(actor.animalId);
+    const isSwimmer = SWIM_CAPABLE.has(actor.animalId) && inWater;
+    switch (actor.state) {
       case 'walking':
-        return { icon: isWater ? '🌊' : '🐾', label: isWater ? '悠游中' : '散步中' };
+        return { icon: isSwimmer ? '🌊' : '🐾', label: isSwimmer ? '悠游中' : '散步中' };
       case 'sitting':
-        return { icon: '😌', label: '坐著休息' };
+        return { icon: '😌', label: isSwimmer ? '浮水休息' : '坐著休息' };
       case 'sleeping':
-        return { icon: '💤', label: '睡覺打盹' };
+        return { icon: '💤', label: '趴睡打盹' };
       case 'playing':
         return { icon: '🎵', label: '開心玩耍' };
       case 'standing':
       default:
-        return { icon: '', label: isWater ? '靜靜漂浮' : '看看風景' };
+        return { icon: '', label: isSwimmer ? '靜靜漂浮' : '看看風景' };
     }
   }
 
@@ -69,30 +77,41 @@ window.AnimalRoam = (() => {
   }
 
   function applyActorDomState(actor) {
-    const { el, animalId, animalName, tileName, state, facingRight, hearts, talentLv, x, y, hovered } = actor;
+    const { el, animalId, animalName, tileName, state, facingRight, hearts, talentLv, x, y, hovered, zone } = actor;
     ALL_STATES.forEach((st) => el.classList.remove(`roam-state-${st}`));
     el.classList.remove('roam-state-swimming');
 
-    const visualCls = (state === 'walking' && WATER_SPECIES.has(animalId))
+    const visualCls = isSwimmingState(actor)
       ? 'roam-state-swimming'
       : `roam-state-${state}`;
     el.classList.add(visualCls);
     el.dataset.roamState = state;
+    if (zone && zone.type) {
+      el.dataset.zoneType = zone.type;
+    }
+
+    const inWater = Boolean((zone && zone.type === 'water') || WATER_SPECIES.has(animalId));
+    el.classList.toggle('is-in-water', inWater);
+
+    const depthScale = clamp(0.84 + (y / 100) * 0.22, 0.88, 1.05);
+    el.style.setProperty('--roam-depth-scale', depthScale.toFixed(3));
 
     const wrap = el.querySelector('.animal-art-wrap');
     if (wrap) {
       const defaultRight = DEFAULT_FACE_RIGHT.has(animalId);
       const shouldFlip = facingRight !== defaultRight;
       wrap.classList.toggle('is-flipped', shouldFlip);
-      wrap.classList.remove('pose-sleeping', 'pose-walking', 'pose-swimming', 'pose-standing');
+      wrap.classList.toggle('pose-sleeping', state === 'sleeping');
+      wrap.classList.remove('pose-walking', 'pose-swimming', 'pose-standing');
     }
 
     el.style.left = `${x.toFixed(2)}%`;
     el.style.top = `${y.toFixed(2)}%`;
     el.style.zIndex = hovered ? '90' : String(10 + Math.round(y));
 
-    const meta = getStateMeta(animalId, state);
-    el.title = `${tileName}・${animalName}（${meta.label}）`;
+    const meta = getStateMeta(actor);
+    const zoneDesc = zone && zone.label ? ` · ${zone.label}` : '';
+    el.title = `${tileName}${zoneDesc}・${animalName}（${meta.label}）`;
 
     const tag = el.querySelector('.sprite-tag');
     if (tag) {
@@ -102,35 +121,65 @@ window.AnimalRoam = (() => {
     }
   }
 
-  function pickWalkTarget(actor) {
-    const b = getBounds(actor.isCompact);
-    let tx = actor.x;
-    let ty = actor.y;
-    for (let attempt = 0; attempt < 8; attempt += 1) {
-      const candX = randRange(b.minX, b.maxX);
-      const candY = randRange(b.minY, b.maxY);
-      const dx = Math.abs(candX - actor.x);
-      const dy = Math.abs(candY - actor.y);
-      const dist = Math.hypot(dx, dy);
-      if (dx >= 18 || dist >= 22) {
-        tx = candX;
-        ty = candY;
-        break;
-      }
-      if (attempt === 7) {
-        tx = actor.x < 50 ? randRange(Math.max(b.minX, actor.x + 20), b.maxX) : randRange(b.minX, Math.min(b.maxX, actor.x - 20));
-        ty = randRange(b.minY, b.maxY);
+  function resolveZoneForActor(gradeNum, tileIdx, animalId, idx = 0) {
+    const sh = window.SceneHabitats;
+    if (sh && typeof sh.getZonesForAnimal === 'function') {
+      const info = sh.getZonesForAnimal(gradeNum, tileIdx, animalId);
+      const list = info && Array.isArray(info.matchingZones) && info.matchingZones.length > 0
+        ? info.matchingZones
+        : (info && info.primaryZone ? [info.primaryZone] : []);
+      if (list.length > 0) {
+        return list[idx % list.length];
       }
     }
-    actor.tx = clamp(tx, b.minX, b.maxX);
-    actor.ty = clamp(ty, b.minY, b.maxY);
-    if (Math.abs(actor.tx - actor.x) >= 1.5) {
+    return null;
+  }
+
+  function pickWalkTarget(actor) {
+    const sh = window.SceneHabitats;
+    const poly = actor.zone && Array.isArray(actor.zone.poly) ? actor.zone.poly : null;
+    let tx = actor.x;
+    let ty = actor.y;
+
+    if (sh && poly && poly.length >= 3) {
+      if (!sh.pointInPoly(actor.x, actor.y, poly)) {
+        const safe = sh.polyCentroid(poly);
+        actor.x = safe.x;
+        actor.y = safe.y;
+      }
+      let picked = null;
+      for (let attempt = 0; attempt < 18; attempt += 1) {
+        const cand = sh.samplePointInPoly(poly);
+        const dist = Math.hypot(cand.x - actor.x, cand.y - actor.y);
+        if (dist >= 8 && sh.segmentInsidePoly(actor.x, actor.y, cand.x, cand.y, poly, 8)) {
+          picked = cand;
+          break;
+        }
+        if (!picked && sh.segmentInsidePoly(actor.x, actor.y, cand.x, cand.y, poly, 8)) {
+          picked = cand;
+        }
+      }
+      if (!picked) {
+        const center = sh.polyCentroid(poly);
+        picked = center;
+      }
+      tx = picked.x;
+      ty = picked.y;
+    } else {
+      const b = getBounds(actor.isCompact);
+      tx = clamp(randRange(b.minX, b.maxX), b.minX, b.maxX);
+      ty = clamp(randRange(Math.max(58, b.minY), b.maxY), 58, b.maxY);
+    }
+
+    actor.tx = tx;
+    actor.ty = ty;
+    if (Math.abs(actor.tx - actor.x) >= 1.2) {
       actor.facingRight = actor.tx > actor.x;
     }
     const dist = Math.hypot(actor.tx - actor.x, actor.ty - actor.y);
-    const speed = actor.isCompact ? randRange(14, 21) : randRange(9.5, 14);
+    const speed = actor.isCompact ? randRange(7.5, 11.5) : randRange(5.5, 9.0);
     actor.walkSpeed = speed;
-    actor.stateTimer = clamp(dist / Math.max(4, speed) + 0.4, 1.8, 6.2);
+    actor.stateTimer = clamp(dist / Math.max(3, speed) + 0.35, 1.8, 6.8);
   }
 
   function enterState(actor, nextState, customDuration = 0) {
@@ -140,7 +189,7 @@ window.AnimalRoam = (() => {
     } else if (nextState === 'sitting') {
       actor.stateTimer = customDuration || randRange(3.2, 5.4);
     } else if (nextState === 'sleeping') {
-      actor.stateTimer = customDuration || randRange(4.5, 7.0);
+      actor.stateTimer = customDuration || randRange(5.0, 7.6);
     } else if (nextState === 'playing') {
       actor.stateTimer = customDuration || randRange(2.2, 3.2);
     } else {
@@ -155,10 +204,10 @@ window.AnimalRoam = (() => {
 
   function pickNextOrganicState(prevState) {
     const weights = prevState === 'walking'
-      ? [['sitting', 30], ['sleeping', 22], ['standing', 24], ['playing', 16], ['walking', 8]]
+      ? [['sitting', 28], ['sleeping', 26], ['standing', 22], ['playing', 16], ['walking', 8]]
       : prevState === 'sleeping'
         ? [['standing', 32], ['walking', 44], ['sitting', 14], ['playing', 10]]
-        : [['walking', 48], ['sitting', 18], ['sleeping', 16], ['playing', 10], ['standing', 8]];
+        : [['walking', 46], ['sitting', 18], ['sleeping', 20], ['playing', 10], ['standing', 6]];
     const total = weights.reduce((s, item) => s + item[1], 0);
     let r = Math.random() * total;
     for (let i = 0; i < weights.length; i += 1) {
@@ -171,6 +220,8 @@ window.AnimalRoam = (() => {
   function saveActorSnapshot(actor) {
     if (!actor || !actor.uid) return;
     savedPositions.set(actor.uid, {
+      gradeNum: actor.gradeNum,
+      tileIdx: actor.tileIdx,
       x: actor.x,
       y: actor.y,
       facingRight: actor.facingRight,
@@ -189,19 +240,32 @@ window.AnimalRoam = (() => {
       const dx = actor.tx - actor.x;
       const dy = actor.ty - actor.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= 0.8 || actor.stateTimer <= 0) {
+      if (dist <= 0.7 || actor.stateTimer <= 0) {
         actor.x = actor.tx;
         actor.y = actor.ty;
         const nextSt = pickNextOrganicState('walking');
         enterState(actor, nextSt);
       } else {
-        const step = Math.min(dist, (actor.walkSpeed || 11) * dt);
-        actor.x += (dx / dist) * step;
-        actor.y += (dy / dist) * step;
-        actor.stateTimer -= dt;
-        actor.el.style.left = `${actor.x.toFixed(2)}%`;
-        actor.el.style.top = `${actor.y.toFixed(2)}%`;
-        actor.el.style.zIndex = String(10 + Math.round(actor.y));
+        const step = Math.min(dist, (actor.walkSpeed || 7.5) * dt);
+        const nx = actor.x + (dx / dist) * step;
+        const ny = actor.y + (dy / dist) * step;
+        const sh = window.SceneHabitats;
+        const poly = actor.zone && actor.zone.poly;
+        if (sh && poly && !sh.pointInPoly(nx, ny, poly)) {
+          const safe = sh.polyCentroid(poly);
+          actor.x = safe.x;
+          actor.y = safe.y;
+          enterState(actor, 'standing', 1.8);
+        } else {
+          actor.x = nx;
+          actor.y = ny;
+          actor.stateTimer -= dt;
+          actor.el.style.left = `${actor.x.toFixed(2)}%`;
+          actor.el.style.top = `${actor.y.toFixed(2)}%`;
+          actor.el.style.zIndex = String(10 + Math.round(actor.y));
+          const depthScale = clamp(0.84 + (actor.y / 100) * 0.22, 0.88, 1.05);
+          actor.el.style.setProperty('--roam-depth-scale', depthScale.toFixed(3));
+        }
       }
     } else {
       actor.stateTimer -= dt;
@@ -250,8 +314,11 @@ window.AnimalRoam = (() => {
   function attachLayer(animalsLayer, opts = {}) {
     if (!animalsLayer) return;
     const isCompact = Boolean(opts && opts.isCompact);
+    const layerGrade = Number((opts && opts.gradeNum !== undefined ? opts.gradeNum : animalsLayer.dataset.gradeNum) || 4);
+    const layerTileIdx = Number((opts && opts.tileIdx !== undefined ? opts.tileIdx : animalsLayer.dataset.tileIdx) || 0);
     const sprites = Array.from(animalsLayer.querySelectorAll('.scenic-animal-sprite'));
     const showcaseStates = ['walking', 'sleeping', 'sitting', 'walking', 'playing', 'standing'];
+    const sh = window.SceneHabitats;
 
     sprites.forEach((sprite, idx) => {
       const uid = sprite.dataset.uid || `roam_${idx}_${Math.random().toString(36).slice(2, 6)}`;
@@ -259,36 +326,59 @@ window.AnimalRoam = (() => {
       const animalId = sprite.dataset.animalId || 'rabbit';
       const animalName = sprite.dataset.animalName || '小夥伴';
       const tileName = sprite.dataset.tileName || '動物樂園';
-      const baseX = parseFloat(sprite.dataset.baseX) || parseFloat(sprite.style.left) || 50;
-      const baseY = parseFloat(sprite.dataset.baseY) || parseFloat(sprite.style.top) || 70;
+      const gradeNum = Number(sprite.dataset.gradeNum || layerGrade) || 4;
+      const tileIdx = Number(sprite.dataset.tileIdx !== undefined ? sprite.dataset.tileIdx : layerTileIdx) || 0;
       const hearts = Math.max(1, Number(sprite.dataset.hearts) || 1);
       const talentLv = Math.max(0, Number(sprite.dataset.talentLv) || 0);
-      const bounds = getBounds(isCompact);
+      const zone = resolveZoneForActor(gradeNum, tileIdx, animalId, idx);
 
       ensureFxElements(sprite);
 
       const saved = savedPositions.get(uid);
+      const sameTileSaved = saved && saved.gradeNum === gradeNum && saved.tileIdx === tileIdx ? saved : null;
+      const spawnPt = sh && typeof sh.getSpawnPoint === 'function'
+        ? sh.getSpawnPoint(gradeNum, tileIdx, animalId, idx)
+        : { x: parseFloat(sprite.dataset.baseX) || 50, y: parseFloat(sprite.dataset.baseY) || 74 };
+
+      let startX = parseFloat(sprite.dataset.baseX) || spawnPt.x;
+      let startY = parseFloat(sprite.dataset.baseY) || spawnPt.y;
+      if (sameTileSaved && (!sh || !zone || sh.pointInPoly(sameTileSaved.x, sameTileSaved.y, zone.poly))) {
+        startX = sameTileSaved.x;
+        startY = sameTileSaved.y;
+      } else if (sh && zone && !sh.pointInPoly(startX, startY, zone.poly)) {
+        startX = spawnPt.x;
+        startY = spawnPt.y;
+      }
+
       const actor = {
         uid,
         el: sprite,
         animalId,
         animalName,
         tileName,
+        gradeNum,
+        tileIdx,
+        zone,
         isCompact,
         hearts,
         talentLv,
-        x: clamp(saved ? saved.x : baseX, bounds.minX, bounds.maxX),
-        y: clamp(saved ? saved.y : baseY, bounds.minY, bounds.maxY),
-        facingRight: saved ? Boolean(saved.facingRight) : DEFAULT_FACE_RIGHT.has(animalId),
-        state: saved ? saved.state : showcaseStates[idx % showcaseStates.length],
-        stateTimer: saved ? Math.max(0.6, saved.stateTimer) : 2.5,
-        tx: saved && saved.tx !== undefined ? clamp(saved.tx, bounds.minX, bounds.maxX) : baseX,
-        ty: saved && saved.ty !== undefined ? clamp(saved.ty, bounds.minY, bounds.maxY) : baseY,
-        walkSpeed: saved && saved.walkSpeed ? saved.walkSpeed : (isCompact ? 16 : 11),
+        x: startX,
+        y: startY,
+        facingRight: sameTileSaved ? Boolean(sameTileSaved.facingRight) : DEFAULT_FACE_RIGHT.has(animalId),
+        state: sameTileSaved ? sameTileSaved.state : showcaseStates[idx % showcaseStates.length],
+        stateTimer: sameTileSaved ? Math.max(0.6, sameTileSaved.stateTimer) : 2.5,
+        tx: sameTileSaved && sameTileSaved.tx !== undefined ? sameTileSaved.tx : startX,
+        ty: sameTileSaved && sameTileSaved.ty !== undefined ? sameTileSaved.ty : startY,
+        walkSpeed: sameTileSaved && sameTileSaved.walkSpeed ? sameTileSaved.walkSpeed : (isCompact ? 9.5 : 7.2),
         hovered: false
       };
 
-      if (!saved) {
+      if (sh && zone && !sh.pointInPoly(actor.tx, actor.ty, zone.poly)) {
+        actor.tx = startX;
+        actor.ty = startY;
+      }
+
+      if (!sameTileSaved) {
         const initState = showcaseStates[idx % showcaseStates.length];
         if (initState === 'walking') {
           enterState(actor, 'walking');
@@ -296,7 +386,7 @@ window.AnimalRoam = (() => {
         } else {
           enterState(actor, initState, randRange(2.4, 5.2));
         }
-      } else if (actor.state === 'walking' && Math.hypot(actor.tx - actor.x, actor.ty - actor.y) < 2) {
+      } else if (actor.state === 'walking' && (Math.hypot(actor.tx - actor.x, actor.ty - actor.y) < 2 || (sh && zone && !sh.segmentInsidePoly(actor.x, actor.y, actor.tx, actor.ty, zone.poly, 8)))) {
         pickWalkTarget(actor);
       }
 
@@ -339,6 +429,9 @@ window.AnimalRoam = (() => {
         list.push({
           uid: actor.uid,
           animalId: actor.animalId,
+          gradeNum: actor.gradeNum,
+          tileIdx: actor.tileIdx,
+          zoneType: actor.zone ? actor.zone.type : '',
           x: Number(actor.x.toFixed(2)),
           y: Number(actor.y.toFixed(2)),
           state: actor.state,

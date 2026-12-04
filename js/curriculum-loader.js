@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '91';
+  const CACHE_VER = '92';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
@@ -9,10 +9,16 @@ window.CurriculumLoader = (() => {
   const GRADE_BIOME_WORLDS = {
     1: [0, 5, 3], // 陽光牧場村: rabbit/duck/sheep, panda/monkey/deer, fox/squirrel/owl
     2: [1, 4, 0], // 泡泡海岸鎮: clownfish/turtle/octopus, seal/penguin, meadow duck
-    3: [3, 5],    // 翡翠森林谷: fox/squirrel/owl & panda/monkey/deer (NO misplaced duck!)
+    3: [3, 5],    // 翡翠森林谷: fox/squirrel/owl & panda/monkey/deer
     4: [4, 3, 5], // 星光雪山城: penguin/polarbear/seal, fox/owl, deer
     5: [0, 3, 5], // 雲端天空島: sky meadow, owl/squirrel, deer
     6: [2, 3, 5]  // 奇蹟星辰都: giraffe/elephant/lion, starlight forest/bamboo
+  };
+
+  // Tile-specific world alignment so fish/aquatic species stay on water-rich tiles and meadow animals on farm meadows
+  const GRADE_TILE_WORLDS = {
+    1: { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 5, 10: 0, 11: 3 },
+    2: { 0: 1, 1: 1, 2: 0, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1, 8: 4, 9: 1, 10: 1, 11: 1 }
   };
 
   // Snapshot legacy hardcoded G4 (data.js) & G2 (data-grade2.js) & Alchemy/Idiom banks before any book loads
@@ -92,11 +98,15 @@ window.CurriculumLoader = (() => {
     const biomePalette = GRADE_BIOME_WORLDS[gNum] || [0, 1, 2, 3, 4, 5];
 
     // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON with biome-matched animals
+    const tileOverrides = GRADE_TILE_WORLDS[gNum] || null;
     const hydratedLessons = [...(bookJson.lessons || [])]
       .sort((a, b) => Number(a.num) - Number(b.num))
       .map((les) => {
         const ln = Number(les.num);
-        const biomeWorldIdx = biomePalette[(Math.max(1, ln) - 1) % biomePalette.length];
+        const tileIdx = Math.max(0, ln - 1);
+        const biomeWorldIdx = (tileOverrides && tileOverrides[tileIdx] !== undefined)
+          ? tileOverrides[tileIdx]
+          : biomePalette[tileIdx % biomePalette.length];
         const worldProps = cloneWorldProps(biomeWorldIdx);
         return {
           ...worldProps,

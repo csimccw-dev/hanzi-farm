@@ -10013,3 +10013,60 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
   border-left: none;
   border-top: none;
 }
+
+/* ==================== V92 SLEEPING SPRITE SWAP, WATER RIPPLES & HABITAT DEPTH ==================== */
+.animal-art-img.art-sleep {
+  display: none;
+}
+
+.scenic-animal-sprite.roam-state-sleeping .animal-art-img.art-awake,
+.animal-art-wrap.pose-sleeping .animal-art-img.art-awake {
+  display: none;
+}
+
+.scenic-animal-sprite.roam-state-sleeping .animal-art-img.art-sleep,
+.animal-art-wrap.pose-sleeping .animal-art-img.art-sleep {
+  display: block;
+}
+
+@keyframes roamSleepBreath {
+  0%, 100% { transform: translateY(2px) scale(1, 1); }
+  50% { transform: translateY(3px) scale(1.03, 0.96); }
+}
+
+.roam-zzz-stack {
+  top: 6px;
+  right: 2px;
+}
+
+.scenic-animal-sprite {
+  transform: translate(-50%, -74%) scale(var(--roam-depth-scale, 1));
+}
+
+.scenic-animal-sprite:hover {
+  transform: translate(-50%, -80%) scale(calc(var(--roam-depth-scale, 1) * 1.08));
+}
+
+.pano-zones-overlay.is-iso-mural .pano-animal-compact {
+  transform: translate(-50%, -74%) scale(calc(0.58 * var(--roam-depth-scale, 1))) !important;
+}
+
+.scenic-animal-sprite.is-in-water .animal-ground-shadow {
+  width: 78%;
+  height: 22%;
+  bottom: 2%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(224, 242, 254, 0.42) 0%,
+    rgba(125, 211, 252, 0.56) 46%,
+    rgba(255, 255, 255, 0.72) 58%,
+    rgba(56, 189, 248, 0) 76%
+  );
+  animation: waterRipplePulse 2.4s infinite ease-in-out;
+}
+
+@keyframes waterRipplePulse {
+  0%, 100% { transform: translateX(-50%) scale(0.92); opacity: 0.78; }
+  50% { transform: translateX(-50%) scale(1.12); opacity: 1; }
+}
+

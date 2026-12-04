@@ -244,9 +244,10 @@ window.TownJigsaw = (() => {
     };
   }
 
-  function appendAdoptedAnimals(animalsLayer, les, adopted, tileName, isCompact, renderAnimalHtml, onClickAnimal) {
+  function appendAdoptedAnimals(animalsLayer, les, adopted, tileName, isCompact, renderAnimalHtml, onClickAnimal, gradeNum, tileIdx) {
     const handledIds = new Set();
     const groups = [];
+    const sh = window.SceneHabitats;
     (les.animals || []).forEach((animal) => {
       handledIds.add(animal.id);
       const residents = adopted.filter((entry) => entry.animalId === animal.id);
@@ -264,12 +265,25 @@ window.TownJigsaw = (() => {
       }
     });
 
+    animalsLayer.dataset.gradeNum = String(gradeNum || 4);
+    animalsLayer.dataset.tileIdx = String(tileIdx !== undefined ? tileIdx : 0);
+
     groups.forEach(({ animal, residents, slots }) => {
       residents.forEach((entry, rIdx) => {
-        const baseSlot = slots[rIdx % slots.length];
-        const cycle = Math.floor(rIdx / slots.length);
-        const posX = Math.min(90, Math.max(10, baseSlot.x + (cycle % 2 === 0 ? cycle * 3 : -cycle * 3)));
-        const posY = Math.min(86, Math.max(54, baseSlot.y + cycle * 2.5));
+        const spawn = sh && typeof sh.getSpawnPoint === 'function'
+          ? sh.getSpawnPoint(gradeNum, tileIdx, animal.id, rIdx)
+          : null;
+        let posX = 50;
+        let posY = 74;
+        if (spawn) {
+          posX = spawn.x;
+          posY = spawn.y;
+        } else {
+          const baseSlot = slots[rIdx % slots.length];
+          const cycle = Math.floor(rIdx / slots.length);
+          posX = Math.min(90, Math.max(10, baseSlot.x + (cycle % 2 === 0 ? cycle * 3 : -cycle * 3)));
+          posY = Math.min(86, Math.max(54, baseSlot.y + cycle * 2.5));
+        }
         const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
 
         const sprite = document.createElement('button');
@@ -281,6 +295,8 @@ window.TownJigsaw = (() => {
         sprite.dataset.animalId = animal.id;
         sprite.dataset.animalName = animal.name || '小夥伴';
         sprite.dataset.tileName = tileName;
+        sprite.dataset.gradeNum = String(gradeNum || 4);
+        sprite.dataset.tileIdx = String(tileIdx !== undefined ? tileIdx : 0);
         sprite.dataset.baseX = String(posX);
         sprite.dataset.baseY = String(posY);
         sprite.dataset.initialPose = entry.pose || 'standing';
@@ -306,13 +322,13 @@ window.TownJigsaw = (() => {
     });
 
     if (window.AnimalRoam && typeof window.AnimalRoam.attachLayer === 'function') {
-      window.AnimalRoam.attachLayer(animalsLayer, { isCompact });
+      window.AnimalRoam.attachLayer(animalsLayer, { isCompact, gradeNum, tileIdx });
     }
   }
 
   function buildLessonZoneCol(opts) {
     const {
-      les, idx, rowPos, colPos, townTiles, activeLessonId, showChrome, isCompact,
+      les, idx, gradeNum = 4, rowPos, colPos, townTiles, activeLessonId, showChrome, isCompact,
       isSelected = true, interactiveSelect = false,
       getLessonSave, renderAnimalHtml, onSelectLesson, onZoomLesson, onClickAnimal
     } = opts;
@@ -351,7 +367,7 @@ window.TownJigsaw = (() => {
     const animalsLayer = document.createElement('div');
     animalsLayer.className = 'pano-zone-animals';
     if (adopted.length > 0) {
-      appendAdoptedAnimals(animalsLayer, les, adopted, tileName, isCompact, renderAnimalHtml, onClickAnimal);
+      appendAdoptedAnimals(animalsLayer, les, adopted, tileName, isCompact, renderAnimalHtml, onClickAnimal, gradeNum, idx);
     }
     col.appendChild(animalsLayer);
 
@@ -413,6 +429,7 @@ window.TownJigsaw = (() => {
       overlay.appendChild(buildLessonZoneCol({
         les,
         idx,
+        gradeNum,
         rowPos: 0,
         colPos,
         townTiles,
@@ -486,6 +503,7 @@ window.TownJigsaw = (() => {
         const col = buildLessonZoneCol({
           les,
           idx: targetIdx,
+          gradeNum,
           rowPos: 0,
           colPos: 0,
           townTiles,
@@ -546,6 +564,7 @@ window.TownJigsaw = (() => {
         const col = buildLessonZoneCol({
           les,
           idx: cellIdx,
+          gradeNum,
           rowPos: r - minRow,
           colPos: c - minCol,
           townTiles,
@@ -653,10 +672,21 @@ window.TownJigsaw = (() => {
         }
       });
       mapGroups.forEach(({ animal, residents, slots }) => {
+        const sh = window.SceneHabitats;
         residents.slice(0, 4).forEach((entry, rIdx) => {
-          const baseSlot = slots[rIdx % slots.length];
-          const posX = Math.min(86, Math.max(14, baseSlot.x));
-          const posY = Math.min(82, Math.max(52, baseSlot.y));
+          const spawn = sh && typeof sh.getSpawnPoint === 'function'
+            ? sh.getSpawnPoint(gradeNum, idx, animal.id, rIdx)
+            : null;
+          let posX = 50;
+          let posY = 74;
+          if (spawn) {
+            posX = Math.min(90, Math.max(10, spawn.x));
+            posY = Math.min(92, Math.max(22, spawn.y));
+          } else {
+            const baseSlot = slots[rIdx % slots.length];
+            posX = Math.min(86, Math.max(14, baseSlot.x));
+            posY = Math.min(82, Math.max(52, baseSlot.y));
+          }
           const mini = document.createElement('span');
           mini.className = 'jigsaw-mini-animal';
           mini.style.left = `${posX}%`;

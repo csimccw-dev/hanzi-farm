@@ -273,7 +273,7 @@ window.FarmAnimalsSVG = (() => {
     }
   };
 
-  const ANIMAL_ART_VERSION = '85';
+  const ANIMAL_ART_VERSION = '92';
   const ART_SPECIES = new Set([
     'rabbit', 'duck', 'sheep',
     'clownfish', 'turtle', 'octopus',
@@ -314,7 +314,8 @@ window.FarmAnimalsSVG = (() => {
     return `<div class="animal-art-wrap ${poseCls} ${extraCls}" data-animal-id="${id}">
       <span class="animal-ground-shadow" aria-hidden="true"></span>
       <div class="animal-pose-inner">
-        <img class="animal-art-img" src="./images/animals/${id}.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
+        <img class="animal-art-img art-awake" src="./images/animals/${id}.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
+        <img class="animal-art-img art-sleep" src="./images/animals/${id}-sleep.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
       </div>
     </div>`;
   }

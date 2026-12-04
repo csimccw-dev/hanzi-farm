@@ -415,7 +415,7 @@ window.FARM_DATA = {
           emoji: '🐧',
           favFoodId: 'fish',
           happyText: '啪嗒啪嗒！鮮魚干最美味了！',
-          poseLabels: { standing: '站著', walking: '搖擺走', sleeping: '站著打盹' }
+          poseLabels: { standing: '站著', walking: '搖擺走', sleeping: '趴著打盹' }
         },
         {
           id: 'polarbear',
