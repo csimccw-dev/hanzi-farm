@@ -8953,3 +8953,568 @@ body.writing-focus-mode .global-voice-caption {
     font-size: 0.92rem;
   }
 }
+
+/* ==================== V85 UNIFIED ART, GACHA & HOME PORTAL ==================== */
+
+/* 1. Studio Ghibli Watercolor Animal Sprite Grounding & Animation */
+.animal-art-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: visible;
+}
+
+.animal-ground-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  width: 66%;
+  height: 18%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(36, 24, 12, 0.36) 0%,
+    rgba(36, 24, 12, 0.14) 55%,
+    rgba(36, 24, 12, 0) 78%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+.animal-art-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(38, 24, 10, 0.24));
+  transform-origin: bottom center;
+}
+
+.pose-standing .animal-art-img {
+  animation: animalIdleBreath 3.4s infinite ease-in-out;
+}
+
+@keyframes animalIdleBreath {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.028) scaleX(0.985); }
+}
+
+.animal-zzz {
+  position: absolute;
+  top: -4px;
+  right: 2px;
+  z-index: 4;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(147, 197, 253, 0.65);
+  color: #DBEAFE;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  animation: sleepBreath 2.6s infinite ease-in-out;
+}
+
+.scenic-animal-sprite {
+  transform: translate(-50%, -74%);
+}
+
+.scenic-animal-sprite:hover {
+  transform: translate(-50%, -80%) scale(1.08);
+}
+
+.sprite-body {
+  width: clamp(58px, 7.6vw, 86px);
+  height: clamp(58px, 7.6vw, 86px);
+  filter: none;
+}
+
+.sprite-tag {
+  background: rgba(24, 18, 12, 0.76);
+  color: #FFFBEB;
+  border: 1.5px solid rgba(253, 224, 71, 0.58);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.30);
+  margin-top: -2px;
+}
+
+.jigsaw-mini-animal .animal-art-wrap,
+.jigsaw-mini-animal .animal-art-img,
+.herd-animal-svg .animal-art-wrap,
+.herd-animal-svg .animal-art-img,
+.hub-preview-avatar .animal-art-wrap,
+.hub-preview-avatar .animal-art-img,
+.adopted-avatar .animal-art-wrap,
+.adopted-avatar .animal-art-img,
+.blind-talent-avatar .animal-art-wrap,
+.blind-talent-avatar .animal-art-img {
+  width: 100%;
+  height: 100%;
+}
+
+.jigsaw-mini-animal .animal-ground-shadow,
+.island-mini-pet .animal-ground-shadow {
+  display: none;
+}
+
+/* 2. Unified Dark-Glass Illustrated Gacha Station Card */
+.care-workbench-grid {
+  align-items: stretch;
+}
+
+.care-left-stack.farm-quest-stack {
+  height: 100%;
+}
+
+.farm-quest-stack .farm-quest-card {
+  flex: 1 1 0;
+}
+
+.gacha-station-card {
+  position: relative;
+  border: 3px solid #FBBF24;
+  border-radius: 22px;
+  padding: 18px 20px;
+  color: #FFFFFF;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(28, 16, 44, 0.88) 0%,
+      rgba(46, 22, 16, 0.78) 44%,
+      rgba(16, 14, 30, 0.94) 100%
+    ),
+    url('../images/farm/card-gacha.jpg?v=85') center top / cover no-repeat;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.28);
+  gap: 10px;
+}
+
+.gacha-station-head {
+  align-items: center;
+  gap: 8px;
+}
+
+.gacha-station-sub {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #FEF3C7;
+  text-align: left;
+  line-height: 1.4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+
+.gacha-coin-badge {
+  background: rgba(15, 10, 28, 0.74);
+  color: #FDE68A;
+  border: 1.5px solid rgba(253, 224, 71, 0.42);
+}
+
+.gacha-coin-badge.has-coins {
+  background: #FDE68A;
+  color: #1F1209;
+  border-color: #F59E0B;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.gacha-machine-stage {
+  width: 162px;
+  height: 162px;
+  border-radius: 22px;
+  padding: 8px;
+  border: 2px solid rgba(253, 224, 71, 0.45);
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(254, 240, 138, 0.24) 0%,
+    rgba(24, 15, 38, 0.56) 72%
+  );
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.34),
+    inset 0 0 20px rgba(251, 191, 36, 0.16);
+}
+
+.gacha-machine-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.42));
+}
+
+.gacha-spin-btn {
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 0.98rem;
+  padding: 10px 18px;
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.36);
+}
+
+.gacha-spin-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.gacha-spin-btn.no-coins {
+  background: linear-gradient(135deg, #475569, #334155);
+  border-color: rgba(148, 163, 184, 0.45);
+  box-shadow: none;
+}
+
+.gacha-result-banner.won {
+  background: rgba(6, 78, 59, 0.85);
+  color: #D1FAE5;
+  border-color: #34D399;
+}
+
+.gacha-result-banner.empty {
+  background: rgba(120, 53, 15, 0.82);
+  color: #FEF3C7;
+  border-color: #FBBF24;
+}
+
+.gacha-prizes-shelf {
+  border-top: 1.5px dashed rgba(253, 224, 71, 0.36);
+  padding-top: 10px;
+}
+
+.gacha-prize-group {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1.5px solid rgba(251, 191, 36, 0.34);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: #FFFBEB;
+  backdrop-filter: blur(4px);
+}
+
+.gacha-shelf-title {
+  color: #FDE68A;
+}
+
+.gacha-prize-group .dock-header-row {
+  justify-content: flex-start;
+  margin-bottom: 4px;
+}
+
+.gacha-shelf-hint {
+  color: #E2E8F0 !important;
+}
+
+.gacha-tray-empty {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px dashed rgba(253, 224, 71, 0.34);
+  color: #E2E8F0;
+}
+
+#gacha-station-card .balloon-item-btn {
+  background: rgba(30, 41, 59, 0.82);
+  border: 1.5px solid rgba(251, 191, 36, 0.40);
+  color: #F8FAFC;
+}
+
+#gacha-station-card .balloon-item-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.94);
+  border-color: #FDE047;
+}
+
+#gacha-station-card .balloon-item-btn.active {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  border-color: #FEF08A;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.28);
+}
+
+#gacha-station-card .balloon-item-btn.decor {
+  background: rgba(49, 24, 62, 0.82);
+  border-color: rgba(244, 114, 182, 0.48);
+  color: #FCE7F3;
+}
+
+#gacha-station-card .balloon-item-btn.decor.active {
+  background: linear-gradient(135deg, #DB2777, #EC4899);
+  border-color: #FBCFE8;
+  color: #FFFFFF;
+}
+
+#gacha-station-card .balloon-item-meta {
+  background: rgba(15, 23, 42, 0.72);
+  color: #FDE68A;
+}
+
+#gacha-station-card .decor-worn-chip {
+  background: rgba(30, 41, 59, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.36);
+  color: #FEF3C7;
+}
+
+#gacha-station-card .decor-unequip-btn {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFFFF;
+}
+
+#gacha-station-card .decor-unequip-mode-btn {
+  background: rgba(30, 41, 59, 0.82);
+  border: 1.5px solid rgba(244, 114, 182, 0.55);
+  color: #FBCFE8;
+}
+
+#gacha-station-card .decor-unequip-mode-btn.active {
+  background: linear-gradient(135deg, #E11D48, #DB2777);
+  border-color: #FECDD3;
+  color: #FFFFFF;
+}
+
+/* 3. Unified Dark-Glass Illustrated Home Portal (#screen-grade) */
+body.grade-themed .portal-left-panel,
+body.grade-themed .portal-right-modes {
+  background: rgba(12, 20, 38, 0.72);
+  border: 2px solid rgba(253, 224, 71, 0.52);
+  box-shadow: 0 16px 36px rgba(6, 12, 26, 0.44);
+}
+
+body.grade-themed .portal-modes-pill {
+  background: rgba(15, 23, 42, 0.80);
+  color: #FEF3C7;
+  border: 1.5px solid rgba(253, 224, 71, 0.52);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Right Panel: 4 Adventure Mode Cards unified with .farm-quest-card */
+body.grade-themed .portal-mode-icon-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 2.5px solid rgba(255, 255, 255, 0.28);
+  padding: 14px 16px;
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(10, 18, 34, 0.34);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+body.grade-themed .portal-mode-icon-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px rgba(10, 18, 34, 0.46);
+  filter: brightness(1.06);
+}
+
+body.grade-themed .portal-mode-icon-card.mode-farm {
+  border-color: #34D399;
+  background:
+    linear-gradient(95deg, rgba(6, 40, 32, 0.92) 0%, rgba(10, 58, 44, 0.80) 56%, rgba(6, 40, 32, 0.22) 100%),
+    url('../images/farm/zone-care.jpg?v=85') center right / cover no-repeat;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-alchemy {
+  border-color: #A78BFA;
+  background:
+    linear-gradient(95deg, rgba(28, 16, 58, 0.92) 0%, rgba(48, 24, 92, 0.80) 56%, rgba(28, 16, 58, 0.22) 100%),
+    url('../images/cards/card-potion.jpg?v=85') center right / cover no-repeat;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-battle {
+  border-color: #FB923C;
+  background:
+    linear-gradient(95deg, rgba(48, 18, 16, 0.92) 0%, rgba(74, 28, 18, 0.80) 56%, rgba(48, 18, 16, 0.22) 100%),
+    url('../images/battle/battle-rpg-forest.jpg?v=85') center right / cover no-repeat;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-petdex {
+  border-color: #F472B6;
+  background:
+    linear-gradient(95deg, rgba(46, 14, 48, 0.92) 0%, rgba(74, 20, 68, 0.78) 56%, rgba(46, 14, 48, 0.22) 100%),
+    url('../images/pet-sanctuary-bg.jpg?v=85') center right / cover no-repeat;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-petdex:hover {
+  border-color: #F9A8D4;
+}
+
+body.grade-themed .portal-mode-icon-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  border: 2px solid rgba(254, 240, 138, 0.58);
+  background: rgba(15, 23, 42, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
+}
+
+body.grade-themed .portal-mode-title-row h3 {
+  color: #FFFFFF;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.76);
+}
+
+body.grade-themed .portal-mode-icon-body p {
+  color: #FFFBEB;
+  opacity: 0.94;
+  font-size: 0.79rem;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.82);
+}
+
+body.grade-themed .portal-mode-badge.unlocked {
+  background: linear-gradient(135deg, #059669, #10B981);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+body.grade-themed .mode-petdex .portal-mode-badge.unlocked {
+  background: #FDE68A;
+  color: #1F1209;
+  border-color: #F59E0B;
+}
+
+body.grade-themed .portal-mode-badge.locked {
+  background: rgba(127, 29, 29, 0.82);
+  color: #FECACA;
+  border: 1.5px solid #F87171;
+}
+
+body.grade-themed .portal-mode-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #FEF3C7;
+  font-size: 1.1rem;
+  backdrop-filter: blur(4px);
+}
+
+/* Left Panel: Unified Dark-Glass Setup Controls */
+body.grade-themed .portal-step-box {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1.5px solid rgba(148, 163, 184, 0.30);
+  border-radius: 18px;
+  color: #F8FAFC;
+}
+
+body.grade-themed .portal-lesson-picker {
+  background: rgba(15, 23, 42, 0.64);
+  border: 1.5px solid rgba(253, 224, 71, 0.42);
+  border-radius: 18px;
+  color: #F8FAFC;
+}
+
+body.grade-themed .portal-step-label,
+body.grade-themed .portal-lesson-picker-head .portal-step-label {
+  color: #FEF3C7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+body.grade-themed .portal-pub-btn,
+body.grade-themed .portal-sem-btn,
+body.grade-themed .portal-grade-btn {
+  background: rgba(30, 41, 59, 0.78);
+  border: 1.5px solid rgba(148, 163, 184, 0.38);
+  color: #F1F5F9;
+}
+
+body.grade-themed .portal-pub-btn:hover,
+body.grade-themed .portal-sem-btn:hover,
+body.grade-themed .portal-grade-btn:hover {
+  background: rgba(51, 65, 85, 0.90);
+  border-color: rgba(253, 224, 71, 0.65);
+}
+
+body.grade-themed .portal-grade-btn span {
+  color: #CBD5E1;
+}
+
+body.grade-themed .portal-grade-btn.active {
+  background: linear-gradient(135deg, #F59E0B, #FBBF24);
+  border-color: #FEF08A;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.36);
+}
+
+body.grade-themed .portal-grade-btn.active strong {
+  color: #1F1209;
+}
+
+body.grade-themed .portal-grade-btn.active span {
+  color: #451A03;
+}
+
+body.grade-themed .portal-lesson-progress-pill {
+  background: #FDE68A;
+  color: #1F1209;
+  border: 1px solid #F59E0B;
+}
+
+body.grade-themed .portal-lesson-progress-pill.unlocked {
+  background: linear-gradient(135deg, #059669, #10B981);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+body.grade-themed .portal-preset-btn {
+  background: rgba(30, 41, 59, 0.80);
+  border: 1.5px solid rgba(253, 224, 71, 0.38);
+  color: #FEF3C7;
+}
+
+body.grade-themed .portal-preset-btn:hover {
+  background: rgba(51, 65, 85, 0.92);
+  border-color: #FDE047;
+}
+
+body.grade-themed .portal-preset-btn.active {
+  background: linear-gradient(135deg, #7C3AED, #6366F1);
+  border-color: #C4B5FD;
+  color: #FFFFFF;
+}
+
+body.grade-themed .portal-range-label {
+  color: #E2E8F0;
+}
+
+body.grade-themed .portal-range-select {
+  background: rgba(30, 41, 59, 0.88);
+  border: 1.5px solid rgba(147, 197, 253, 0.45);
+  color: #F8FAFC;
+}
+
+body.grade-themed .portal-range-select option {
+  background: #0F172A;
+  color: #F8FAFC;
+}
+
+body.grade-themed .portal-lesson-check-btn {
+  background: rgba(30, 41, 59, 0.76);
+  border: 1.5px solid rgba(148, 163, 184, 0.32);
+  color: #E2E8F0;
+}
+
+body.grade-themed .portal-lesson-check-btn:hover {
+  background: rgba(51, 65, 85, 0.90);
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+body.grade-themed .portal-lesson-check-btn.checked {
+  background: linear-gradient(135deg, #7C3AED, #6366F1);
+  border-color: #C4B5FD;
+  color: #FFFFFF;
+}
+
+body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: #34D399;
+  color: #A7F3D0;
+}
+
+@media (max-width: 640px) {
+  body.grade-themed .portal-mode-icon-thumb {
+    width: 60px;
+    height: 60px;
+  }
+}

@@ -273,13 +273,24 @@ window.FarmAnimalsSVG = (() => {
     }
   };
 
+  const ANIMAL_ART_VERSION = '85';
+  const ART_SPECIES = new Set([
+    'rabbit', 'duck', 'sheep',
+    'clownfish', 'turtle', 'octopus',
+    'giraffe', 'elephant', 'lion',
+    'fox', 'squirrel', 'owl',
+    'penguin', 'polarbear', 'seal',
+    'panda', 'monkey', 'deer'
+  ]);
+  const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus']);
+
   function register(extraBuilders) {
     if (extraBuilders && typeof extraBuilders === 'object') {
       Object.assign(builders, extraBuilders);
     }
   }
 
-  function render(animalId, pose = 'standing', cls = '') {
+  function renderSvgFallback(animalId, pose = 'standing', cls = '') {
     uidCounter += 1;
     const prefix = `g${uidCounter}_`;
     const species = builders[animalId] || builders.rabbit;
@@ -287,8 +298,30 @@ window.FarmAnimalsSVG = (() => {
       ? species
       : (species[pose] || species.standing);
     const svg = poseFn(prefix);
-    return cls ? svg.replace('class="animal-svg ', `class="animal-svg ${cls} `) : svg;
+    const extraCls = (typeof cls === 'string' && cls.trim()) ? cls.trim() : '';
+    return extraCls ? svg.replace('class="animal-svg ', `class="animal-svg ${extraCls} `) : svg;
   }
 
-  return { render, register };
+  function render(animalId, pose = 'standing', cls = '') {
+    const id = ART_SPECIES.has(animalId) ? animalId : 'rabbit';
+    const isWater = WATER_SPECIES.has(id);
+    const poseCls = pose === 'sleeping'
+      ? 'pose-sleeping'
+      : (pose === 'walking'
+        ? (isWater ? 'pose-swimming' : 'pose-walking')
+        : (isWater ? 'pose-swimming' : 'pose-standing'));
+    const extraCls = (typeof cls === 'string' && cls.trim()) ? cls.trim() : '';
+    const zzzHtml = pose === 'sleeping' ? '<span class="animal-zzz" aria-hidden="true">zZ</span>' : '';
+    return `<div class="animal-art-wrap ${poseCls} ${extraCls}" data-animal-id="${id}">
+      <span class="animal-ground-shadow" aria-hidden="true"></span>
+      <img class="animal-art-img" src="./images/animals/${id}.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
+      ${zzzHtml}
+    </div>`;
+  }
+
+  function hasArt(animalId) {
+    return ART_SPECIES.has(animalId);
+  }
+
+  return { render, renderSvgFallback, hasArt, register };
 })();

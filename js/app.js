@@ -1497,9 +1497,11 @@
     if (pool.length === 0) pool = feeds;
     const save = window.FarmStorage.getLessonState(lesson.id);
     if (save && Array.isArray(save.adopted) && save.adopted.length > 0 && Math.random() < 0.55) {
+      const allMap = (window.FARM_DATA && window.FARM_DATA.allAnimalsById)
+        || (window.CurriculumLoader && window.CurriculumLoader.getAllSpeciesMap ? window.CurriculumLoader.getAllSpeciesMap() : {});
       const favIds = new Set(
         save.adopted
-          .map((e) => (lesson.animals || []).find((a) => a.id === e.animalId))
+          .map((e) => (lesson.animals || []).find((a) => a.id === e.animalId) || allMap[e.animalId])
           .filter(Boolean)
           .map((a) => a.favFoodId)
           .filter(Boolean)
@@ -1872,8 +1874,10 @@
     if (els.balloonDecorWornList) {
       els.balloonDecorWornList.innerHTML = '';
       if (wornEntries.length > 0) {
+        const allMap = (window.FARM_DATA && window.FARM_DATA.allAnimalsById)
+          || (window.CurriculumLoader && window.CurriculumLoader.getAllSpeciesMap ? window.CurriculumLoader.getAllSpeciesMap() : {});
         wornEntries.forEach((entry) => {
-          const am = lesson.animals.find((a) => a.id === entry.animalId);
+          const am = lesson.animals.find((a) => a.id === entry.animalId) || allMap[entry.animalId];
           const chip = document.createElement('div');
           chip.className = 'decor-worn-chip';
           chip.innerHTML = `

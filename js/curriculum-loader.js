@@ -1,9 +1,19 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '79';
+  const CACHE_VER = '85';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
   const BATTLE_PROMISES = new Map();
+
+  // Grade-matched biome palettes matching ANIMAL_TOWNS (0:農場 1:海洋 2:草原 3:森林 4:極地 5:竹林)
+  const GRADE_BIOME_WORLDS = {
+    1: [0, 5, 3], // 陽光牧場村: rabbit/duck/sheep, panda/monkey/deer, fox/squirrel/owl
+    2: [1, 4, 0], // 泡泡海岸鎮: clownfish/turtle/octopus, seal/penguin, meadow duck
+    3: [3, 5],    // 翡翠森林谷: fox/squirrel/owl & panda/monkey/deer (NO misplaced duck!)
+    4: [4, 3, 5], // 星光雪山城: penguin/polarbear/seal, fox/owl, deer
+    5: [0, 3, 5], // 雲端天空島: sky meadow, owl/squirrel, deer
+    6: [2, 3, 5]  // 奇蹟星辰都: giraffe/elephant/lion, starlight forest/bamboo
+  };
 
   // Snapshot legacy hardcoded G4 (data.js) & G2 (data-grade2.js) & Alchemy/Idiom banks before any book loads
   const LEGACY_FARM_G4 = window.FARM_DATA && Array.isArray(window.FARM_DATA.lessons)
@@ -27,6 +37,19 @@ window.CurriculumLoader = (() => {
     return [];
   }
 
+  function normalizeSlotsForPanorama(zoneSlots) {
+    if (!zoneSlots || typeof zoneSlots !== 'object') return zoneSlots;
+    const normalized = {};
+    Object.keys(zoneSlots).forEach((aid) => {
+      normalized[aid] = (zoneSlots[aid] || []).map((pt) => {
+        const rawY = Number(pt.y) || 68;
+        const clampedY = Math.round(Math.min(84, Math.max(58, rawY < 58 ? rawY + 15 : rawY)));
+        return { x: Number(pt.x) || 50, y: clampedY };
+      });
+    });
+    return normalized;
+  }
+
   function cloneWorldProps(worldIndex) {
     const worlds = getBaseWorlds();
     const src = worlds[Math.abs(Number(worldIndex) || 0) % Math.max(1, worlds.length)] || worlds[0];
@@ -36,10 +59,28 @@ window.CurriculumLoader = (() => {
       worldIcon: src.worldIcon,
       bgImage: src.bgImage,
       signPositions: src.signPositions,
-      zoneSlots: src.zoneSlots,
+      zoneSlots: normalizeSlotsForPanorama(src.zoneSlots),
       animals: src.animals,
       feeds: src.feeds
     };
+  }
+
+  function getAllSpeciesMap() {
+    const map = {};
+    const lists = [LEGACY_FARM_G4, LEGACY_FARM_G2];
+    if (window.FARM_DATA && Array.isArray(window.FARM_DATA.lessons)) {
+      lists.push(window.FARM_DATA.lessons);
+    }
+    lists.forEach((arr) => {
+      (arr || []).forEach((w) => {
+        (w && w.animals ? w.animals : []).forEach((a) => {
+          if (a && a.id && !map[a.id]) {
+            map[a.id] = a;
+          }
+        });
+      });
+    });
+    return map;
   }
 
   function hydrateBookData(bookJson) {
@@ -47,16 +88,20 @@ window.CurriculumLoader = (() => {
     const cat = window.CURRICULUM_CATALOG;
     const meta = cat ? cat.getBookMeta(bookId) : null;
     const storageKey = cat ? cat.resolveStorageKey(bookId) : bookId;
+    const gNum = Math.min(6, Math.max(1, Number(bookJson.gradeNum) || 4));
+    const biomePalette = GRADE_BIOME_WORLDS[gNum] || [0, 1, 2, 3, 4, 5];
 
-    // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON
+    // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON with biome-matched animals
     const hydratedLessons = [...(bookJson.lessons || [])]
       .sort((a, b) => Number(a.num) - Number(b.num))
       .map((les) => {
         const ln = Number(les.num);
-        const worldProps = cloneWorldProps(les.worldIndex !== undefined ? les.worldIndex : (ln - 1));
+        const biomeWorldIdx = biomePalette[(Math.max(1, ln) - 1) % biomePalette.length];
+        const worldProps = cloneWorldProps(biomeWorldIdx);
         return {
           ...worldProps,
           ...les,
+          worldIndex: biomeWorldIdx,
           term: les.term || (ln <= 6 ? 'midterm' : 'final'),
           isZhuyinLesson: Boolean(les.isZhuyinLesson)
         };
@@ -94,6 +139,7 @@ window.CurriculumLoader = (() => {
 
     window.FARM_DATA = window.FARM_DATA || { grades: {} };
     window.FARM_DATA.grades = window.FARM_DATA.grades || {};
+    window.FARM_DATA.allAnimalsById = getAllSpeciesMap();
     window.FARM_DATA.grades[bookId] = gradeObj;
     if (storageKey && storageKey !== bookId) {
       window.FARM_DATA.grades[storageKey] = gradeObj;
@@ -517,6 +563,7 @@ window.CurriculumLoader = (() => {
     loadBook,
     isBookLoaded,
     loadBattleBank,
-    buildStageQuestions
+    buildStageQuestions,
+    getAllSpeciesMap
   };
 })();

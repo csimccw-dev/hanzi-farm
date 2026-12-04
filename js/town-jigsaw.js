@@ -152,15 +152,62 @@ window.TownJigsaw = (() => {
     }
   }
 
+  const LEGACY_FALLBACK_SLOTS = [
+    { x: 26, y: 74 },
+    { x: 74, y: 74 },
+    { x: 48, y: 78 },
+    { x: 18, y: 70 },
+    { x: 82, y: 70 },
+    { x: 60, y: 72 }
+  ];
+
+  function resolveAnimalMeta(les, animalId) {
+    const localMatch = les && Array.isArray(les.animals)
+      ? les.animals.find((a) => a.id === animalId)
+      : null;
+    if (localMatch) return localMatch;
+    const globalMap = window.FARM_DATA && window.FARM_DATA.allAnimalsById;
+    if (globalMap && globalMap[animalId]) return globalMap[animalId];
+    if (window.CurriculumLoader && typeof window.CurriculumLoader.getAllSpeciesMap === 'function') {
+      const m = window.CurriculumLoader.getAllSpeciesMap();
+      if (m && m[animalId]) return m[animalId];
+    }
+    return {
+      id: animalId || 'rabbit',
+      name: '動物夥伴',
+      emoji: '🐾',
+      favFoodId: '',
+      happyText: '謝謝你照顧我！',
+      poseLabels: { standing: '站著', walking: '散步中', sleeping: '睡覺中' }
+    };
+  }
+
   function appendAdoptedAnimals(animalsLayer, les, adopted, tileName, isCompact, renderAnimalHtml, onClickAnimal) {
+    const handledIds = new Set();
+    const groups = [];
     (les.animals || []).forEach((animal) => {
+      handledIds.add(animal.id);
       const residents = adopted.filter((entry) => entry.animalId === animal.id);
-      const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 68 }];
+      if (residents.length > 0) {
+        groups.push({ animal, residents, slots: (les.zoneSlots && les.zoneSlots[animal.id]) || LEGACY_FALLBACK_SLOTS });
+      }
+    });
+    // Fallback for legacy saves adopted under prior world-to-grade assignments
+    adopted.forEach((entry) => {
+      if (!handledIds.has(entry.animalId)) {
+        handledIds.add(entry.animalId);
+        const animal = resolveAnimalMeta(les, entry.animalId);
+        const residents = adopted.filter((e) => e.animalId === entry.animalId);
+        groups.push({ animal, residents, slots: LEGACY_FALLBACK_SLOTS });
+      }
+    });
+
+    groups.forEach(({ animal, residents, slots }) => {
       residents.forEach((entry, rIdx) => {
         const baseSlot = slots[rIdx % slots.length];
         const cycle = Math.floor(rIdx / slots.length);
         const posX = Math.min(90, Math.max(10, baseSlot.x + (cycle % 2 === 0 ? cycle * 3 : -cycle * 3)));
-        const posY = Math.min(88, Math.max(42, baseSlot.y + cycle * 2.5));
+        const posY = Math.min(86, Math.max(54, baseSlot.y + cycle * 2.5));
         const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
 
         const sprite = document.createElement('button');
@@ -439,13 +486,28 @@ window.TownJigsaw = (() => {
       `;
 
       const animalsWrap = zone.querySelector('.town-pano-animals');
+      const mapIds = new Set();
+      const mapGroups = [];
       (les.animals || []).forEach((animal) => {
+        mapIds.add(animal.id);
         const residents = adopted.filter((e) => e.animalId === animal.id);
-        const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 65 }];
+        if (residents.length > 0) {
+          mapGroups.push({ animal, residents, slots: (les.zoneSlots && les.zoneSlots[animal.id]) || LEGACY_FALLBACK_SLOTS });
+        }
+      });
+      adopted.forEach((entry) => {
+        if (!mapIds.has(entry.animalId)) {
+          mapIds.add(entry.animalId);
+          const animal = resolveAnimalMeta(les, entry.animalId);
+          const residents = adopted.filter((e) => e.animalId === entry.animalId);
+          mapGroups.push({ animal, residents, slots: LEGACY_FALLBACK_SLOTS });
+        }
+      });
+      mapGroups.forEach(({ animal, residents, slots }) => {
         residents.slice(0, 4).forEach((entry, rIdx) => {
           const baseSlot = slots[rIdx % slots.length];
           const posX = Math.min(86, Math.max(14, baseSlot.x));
-          const posY = Math.min(82, Math.max(38, baseSlot.y));
+          const posY = Math.min(82, Math.max(52, baseSlot.y));
           const mini = document.createElement('span');
           mini.className = 'jigsaw-mini-animal';
           mini.style.left = `${posX}%`;
