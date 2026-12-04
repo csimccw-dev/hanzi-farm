@@ -1382,7 +1382,7 @@ window.LivingScene = (() => {
     const canvasFX = document.createElement('canvas');
     canvasFX.className = 'pano-fx-canvas';
     const svg = cardEl.querySelector('svg');
-    if (svg && svg.nextSibling) {
+    if (svg && svg.parentNode === cardEl && svg.nextSibling) {
       cardEl.insertBefore(canvasFX, svg.nextSibling);
     } else {
       cardEl.appendChild(canvasFX);

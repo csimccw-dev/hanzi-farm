@@ -9521,16 +9521,9 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
 
 /* ==================== V86 MURAL CONSISTENCY & STROKE CHAR PICKER ==================== */
 
-/* 1. Seamless 3x4 Master Grid Mural & Single-Tile Zoom Framing */
-.farm-multi-puzzle-stage.is-single-pano {
-  background: radial-gradient(circle at 50% 45%, rgba(22, 36, 56, 0.72) 0%, rgba(12, 20, 34, 0.92) 100%);
-  border-radius: 20px;
-  padding: 12px;
-  border: 2px solid rgba(253, 224, 71, 0.36);
-}
-
+/* 1. Seamless 3x4 Master Grid Mural & Single-Tile Framing */
 .pano-run-card.mode-care-single {
-  max-width: 780px;
+  width: 100%;
   margin: 0 auto;
 }
 
@@ -9908,4 +9901,59 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
   .roam-mood-fx .mood-n {
     animation: none !important;
   }
+}
+
+/* ==================== V88 OPTION B: FULL-SCENE 3x4 TILE MURAL ==================== */
+.pano-run-card.mode-tile-grid {
+  background: #0F172A;
+}
+
+.pano-zones-overlay.is-tile-grid {
+  z-index: 2;
+}
+
+.pano-run-card.mode-tile-grid > .pano-fx-canvas {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pano-zone-col.is-tile-cell {
+  position: relative;
+  overflow: hidden !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.pano-tile-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pano-zone-col.is-tile-cell .pano-zone-animals {
+  position: relative;
+  z-index: 4;
+}
+
+.pano-zones-overlay.is-tile-grid .pano-animal-compact {
+  transform: translate(-50%, -74%) scale(0.56) !important;
+}
+
+.town-mural-board .town-pano-zone {
+  position: relative;
+  overflow: hidden;
+}
+
+.town-mural-board .town-pano-zone .pano-tile-svg {
+  z-index: 0;
+}
+
+.town-mural-board .town-pano-zone .town-pano-top,
+.town-mural-board .town-pano-zone .town-pano-animals,
+.town-mural-board .town-pano-zone .town-pano-foot {
+  position: relative;
+  z-index: 2;
 }
