@@ -7789,110 +7789,231 @@ body.writing-focus-mode .global-voice-caption {
 }
 
 .farm-scene.is-multi-puzzle {
+  max-width: 1040px;
   aspect-ratio: auto;
   min-height: 290px;
+  display: flex;
+  flex-direction: column;
   background: linear-gradient(135deg, #ECFDF5 0%, #E0F2FE 100%);
   padding-bottom: 14px;
 }
 
+.farm-scene.is-multi-puzzle .farm-top-hud {
+  order: -1;
+  padding: 10px 14px 4px;
+}
+
+.farm-bg-img.is-jigsaw-ambient {
+  filter: blur(8px) saturate(0.88) brightness(1.06);
+  opacity: 0.38;
+  transform: scale(1.06);
+}
+
 .farm-multi-puzzle-stage {
-  display: grid;
-  gap: 12px;
-  padding: 12px 14px 4px;
-}
-
-.farm-multi-puzzle-stage.cols-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.farm-multi-puzzle-stage.cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.farm-puzzle-piece-card {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: 18px;
-  overflow: hidden;
-  border: 3px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
-  cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  background: #8CCCF0;
-}
-
-.farm-puzzle-piece-card:hover {
-  transform: translateY(-2px);
-}
-
-.farm-puzzle-piece-card.is-active {
-  border-color: #F59E0B;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32), 0 10px 24px rgba(217, 119, 6, 0.24);
-}
-
-.puzzle-piece-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-}
-
-.puzzle-piece-head {
   position: relative;
   z-index: 3;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 4px;
+  width: 100%;
+}
+
+.jigsaw-clusters-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+
+.jigsaw-clusters-tray.is-single .jigsaw-cluster-wrap {
+  width: min(100%, 540px);
+  margin: 0 auto;
+}
+
+.jigsaw-cluster-wrap {
+  position: relative;
+  max-width: 100%;
+  flex: 0 1 auto;
+  user-select: none;
+}
+
+.jigsaw-cluster-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.jigsaw-piece-seam {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.jigsaw-unlit-veil {
+  fill: rgba(241, 245, 249, 0.58);
+  pointer-events: none;
+  transition: fill 0.2s ease;
+}
+
+.jigsaw-piece-active-ring {
+  fill: none;
+  stroke: #F59E0B;
+  stroke-width: 3.8;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.jigsaw-piece-selected-ring {
+  fill: none;
+  stroke: #0EA5E9;
+  stroke-width: 2.6;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.jigsaw-cluster-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.jigsaw-cell-box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6px 8px;
+  pointer-events: none;
+}
+
+.jigsaw-cell-box.is-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.jigsaw-cell-head {
+  position: relative;
+  z-index: 4;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 7px 9px 0;
+  gap: 4px;
 }
 
-.puzzle-piece-title {
+.jigsaw-cell-badge {
   background: rgba(255, 255, 255, 0.92);
   color: #1E293B;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 900;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
 }
 
-.puzzle-piece-zoom-btn {
+.jigsaw-cell-badge.bonus {
+  background: rgba(254, 243, 199, 0.94);
+  color: #92400E;
+}
+
+.jigsaw-cell-zoom {
+  pointer-events: auto;
   border: 1.5px solid #FDE047;
   background: #FFFBEB;
   color: #78350F;
   border-radius: 999px;
-  padding: 2px 9px;
+  padding: 1px 7px;
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
 }
 
-.puzzle-piece-animals {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+.jigsaw-cell-status {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.9);
+  color: #475569;
+  white-space: nowrap;
 }
 
-.puzzle-piece-animal {
-  transform: translate(-50%, -50%) scale(0.64) !important;
+.jigsaw-cell-status.lit {
+  background: #DCFCE7;
+  color: #166534;
 }
 
-.puzzle-piece-foot {
+.jigsaw-cell-animals {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  pointer-events: none;
+}
+
+.jigsaw-cell-animal {
+  pointer-events: auto;
+}
+
+.jigsaw-cell-animal.is-compact {
+  transform: translate(-50%, -50%) scale(0.62) !important;
+}
+
+.jigsaw-mini-animal {
   position: absolute;
-  left: 8px;
-  bottom: 7px;
-  z-index: 3;
-  padding: 2px 9px;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.jigsaw-mini-animal svg {
+  width: 100%;
+  height: 100%;
+}
+
+.jigsaw-cell-foot {
+  position: relative;
+  z-index: 4;
+  align-self: center;
+  max-width: 96%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.72);
   color: #FFFFFF;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+.jigsaw-foot-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 96px;
+}
+
+.farm-puzzle-cluster-hint {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #FDE047;
+  color: #78350F;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
 }
 
 .farm-town-hub-btn {
@@ -7937,6 +8058,31 @@ body.writing-focus-mode .global-voice-caption {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 10px;
+}
+
+.town-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.town-preview-btn {
+  border: 2px solid #FDE047;
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF08A 100%);
+  color: #78350F;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+.town-preview-btn.is-active {
+  background: linear-gradient(135deg, #FEF08A 0%, #F59E0B 100%);
+  color: #451A03;
 }
 
 .town-page-badge {
@@ -7995,7 +8141,7 @@ body.writing-focus-mode .global-voice-caption {
 }
 
 .town-jigsaw-board-wrap {
-  padding: 10px;
+  padding: 12px;
   border-radius: 22px;
   background: linear-gradient(135deg, #FEF3C7 0%, #BAE6FD 50%, #DCFCE7 100%);
   border: 3px solid #FCD34D;
@@ -8003,183 +8149,34 @@ body.writing-focus-mode .global-voice-caption {
 }
 
 .town-giant-jigsaw-map {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  border-radius: 16px;
-  overflow: visible;
-}
-
-.town-jigsaw-piece {
-  position: relative;
-  aspect-ratio: 16 / 11;
-  border: 2.5px solid rgba(255, 255, 255, 0.92);
-  border-radius: 10px;
-  padding: 0;
-  overflow: visible;
-  cursor: pointer;
-  background: #94A3B8;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
-  text-align: left;
-}
-
-.town-jigsaw-piece:hover {
-  z-index: 6;
-  transform: scale(1.03);
-  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.25);
-}
-
-.town-jigsaw-piece.is-current {
-  border-color: #F59E0B;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
-}
-
-.town-jigsaw-bg {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 8px;
-  transition: filter 0.25s ease, opacity 0.25s ease;
+  max-width: 1040px;
+  margin: 0 auto;
 }
 
-.town-jigsaw-piece.is-unlit .town-jigsaw-bg {
-  filter: grayscale(0.55) brightness(0.92);
-  opacity: 0.72;
-}
-
-.jigsaw-tab-right {
-  position: absolute;
-  right: -9px;
-  top: 50%;
-  width: 16px;
-  height: 24px;
-  margin-top: -12px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  border: 2px solid #FCD34D;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.town-jigsaw-piece:nth-child(4n) .jigsaw-tab-right {
-  display: none;
-}
-
-.jigsaw-tab-bottom {
-  position: absolute;
-  bottom: -9px;
-  left: 50%;
-  width: 24px;
-  height: 16px;
-  margin-left: -12px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  border: 2px solid #FCD34D;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.town-jigsaw-piece:nth-last-child(-n+4) .jigsaw-tab-bottom {
-  display: none;
-}
-
-.town-jigsaw-top {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 5px 7px 0;
-}
-
-.town-jigsaw-num,
-.town-jigsaw-status {
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 900;
-  background: rgba(255, 255, 255, 0.92);
-  color: #1E293B;
-  white-space: nowrap;
-}
-
-.town-jigsaw-piece.is-lit .town-jigsaw-status {
-  background: #DCFCE7;
-  color: #166534;
-}
-
-.town-jigsaw-animals {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow: hidden;
-  border-radius: 8px;
-  pointer-events: none;
-}
-
-.town-jigsaw-sprite {
-  position: absolute;
-  width: 34px;
-  height: 34px;
-  transform: translate(-50%, -50%);
-}
-
-.town-jigsaw-sprite svg {
+.town-giant-jigsaw-map .jigsaw-cluster-wrap {
   width: 100%;
-  height: 100%;
 }
 
-.town-jigsaw-foot {
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 5px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  color: #FFFFFF;
-  font-size: 0.66rem;
-  font-weight: 800;
-}
-
-.town-jigsaw-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 900px) {
-  .farm-multi-puzzle-stage.cols-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 680px) {
+  .jigsaw-cell-box {
+    padding: 3px 4px;
   }
-  .town-giant-jigsaw-map {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .jigsaw-cell-badge {
+    font-size: 0.58rem;
+    padding: 1px 5px;
   }
-  .town-jigsaw-piece:nth-child(4n) .jigsaw-tab-right { display: block; }
-  .town-jigsaw-piece:nth-child(3n) .jigsaw-tab-right { display: none; }
-}
-
-@media (max-width: 560px) {
-  .farm-multi-puzzle-stage.cols-2,
-  .farm-multi-puzzle-stage.cols-3 {
-    grid-template-columns: 1fr;
+  .jigsaw-cell-status,
+  .jigsaw-cell-foot {
+    font-size: 0.54rem;
+    padding: 1px 5px;
   }
-  .town-giant-jigsaw-map {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .jigsaw-foot-title {
+    display: none;
   }
-  .town-jigsaw-piece:nth-child(3n) .jigsaw-tab-right { display: block; }
-  .town-jigsaw-piece:nth-child(2n) .jigsaw-tab-right { display: none; }
-  .jigsaw-tab-right,
-  .jigsaw-tab-bottom {
-    display: none !important;
+  .jigsaw-mini-animal {
+    width: 20px;
+    height: 20px;
   }
 }
 

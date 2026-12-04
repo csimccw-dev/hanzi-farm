@@ -55,6 +55,7 @@
     lastTestedChar: null,
     farmSubView: 'hub', // 'hub' | 'care' | 'town'
     farmSingleFocus: false,
+    townPreviewFull: false,
     reviewQueues: {}
   };
 
@@ -1462,11 +1463,14 @@
     if (els.brandPrefix) els.brandPrefix.textContent = grade.publisher;
     if (els.statAnimalCount) els.statAnimalCount.textContent = String(gate.adoptedCount);
     if (els.statCharCount) els.statCharCount.textContent = `${gate.done} / ${gate.total}`;
-    if (els.farmBgImg && lesson.bgImage) {
-      const targetSrc = `./images/${lesson.bgImage}?v=14`;
-      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(lesson.bgImage)) {
+    if (els.farmBgImg) {
+      const targetSrc = window.TownJigsaw
+        ? window.TownJigsaw.getTownImageUrl(grade.gradeNum || state.portalGradeNum)
+        : `./images/${lesson.bgImage}?v=14`;
+      if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(targetSrc)) {
         els.farmBgImg.src = targetSrc;
       }
+      els.farmBgImg.classList.add('is-jigsaw-ambient');
       els.farmBgImg.alt = `${lesson.worldName || '動物樂園'}背景`;
     }
     const townPill = document.getElementById('farm-town-puzzle-pill');
@@ -1942,11 +1946,17 @@
     } else if (state.decorUnequipMode) {
       els.farmBanner.innerHTML = '✋ 點戴裝飾的動物即可取下';
     } else {
+      const grade = getGrade();
+      const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+      const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+      const allSorted = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
+      const lesIdx = allSorted.findIndex((l) => l.id === lesson.id);
+      const tileName = (lesIdx >= 0 && town.tiles[lesIdx]) || lesson.worldName || '動物樂園';
       const selected = getSelectedLessons();
       if (selected.length > 1 && !state.farmSingleFocus) {
-        els.farmBanner.innerHTML = `🧩 <strong>動物城鎮拼圖</strong>（${formatLessonRangeChip(selected)}・共 ${selected.length} 片）`;
+        els.farmBanner.innerHTML = `${town.icon} <strong>${town.name}拼圖</strong>（${formatLessonRangeChip(selected)}・共 ${selected.length} 片）`;
       } else {
-        els.farmBanner.innerHTML = `${lesson.worldIcon || '🏡'} <strong>${lesson.worldName || '動物樂園'}</strong>（第 ${lesson.num} 課）`;
+        els.farmBanner.innerHTML = `${town.icon} <strong>${town.name}・${tileName}</strong>（第 ${lesson.num} 課）`;
       }
     }
   }
@@ -2017,88 +2027,105 @@
     }
   }
 
-  function renderMultiLessonPuzzleStage(selectedLessons) {
-    if (!els.farmMultiPuzzleStage) return;
+  function handlePuzzlePieceAnimalClick(les, animal, entry, sprite) {
+    if (state.currentLessonId !== les.id) {
+      state.currentLessonId = les.id;
+    }
+    handleScenicAnimalClick(les, animal, entry, sprite);
+  }
+
+  function renderMultiLessonPuzzleStage(selectedLessons, singleFocusLesson = null) {
+    if (!els.farmMultiPuzzleStage || !window.TownJigsaw) return;
     els.farmMultiPuzzleStage.innerHTML = '';
-    els.farmMultiPuzzleStage.dataset.puzzleCount = String(selectedLessons.length);
-    const colsClass = selectedLessons.length === 2 || selectedLessons.length === 4 ? 'cols-2' : 'cols-3';
-    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${colsClass}`;
 
-    selectedLessons.forEach((les) => {
-      const save = window.FarmStorage.getLessonState(les.id);
-      const isCurrent = les.id === state.currentLessonId;
-      const card = document.createElement('div');
-      card.className = `farm-puzzle-piece-card ${isCurrent ? 'is-active' : ''}`.trim();
-      card.dataset.lessonId = les.id;
+    const grade = getGrade();
+    const allLessons = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
+    const totalLessons = allLessons.length || 12;
+    const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+    const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+    const isSingle = Boolean(singleFocusLesson);
 
-      card.innerHTML = `
-        <img class="puzzle-piece-bg" src="./images/${les.bgImage}?v=14" alt="${les.worldName || '動物樂園'}">
-        <div class="puzzle-piece-head">
-          <span class="puzzle-piece-title">🧩 第 ${les.num} 課・${les.worldName || '動物樂園'}</span>
-          <button type="button" class="puzzle-piece-zoom-btn" title="放大檢視這一課">🔍 放大</button>
-        </div>
-        <div class="puzzle-piece-animals"></div>
-        <div class="puzzle-piece-foot">🐾 ${(save.adopted || []).length} 隻動物・✍️ ${(save.masteredChars || []).length}/${(les.characters || []).length} 字</div>
-      `;
+    const targetIndices = isSingle
+      ? [Math.max(0, allLessons.findIndex((l) => l.id === singleFocusLesson.id))]
+      : selectedLessons
+        .map((les) => allLessons.findIndex((l) => l.id === les.id))
+        .filter((i) => i >= 0);
 
-      const animalsWrap = card.querySelector('.puzzle-piece-animals');
-      (les.animals || []).forEach((animal) => {
-        const residents = (save.adopted || []).filter((entry) => entry.animalId === animal.id);
-        const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
-        residents.forEach((entry, idx) => {
-          const pose = entry.pose || POSES[idx % POSES.length];
-          const baseSlot = slots[idx % slots.length];
-          const cycle = Math.floor(idx / slots.length);
-          const posX = Math.min(90, Math.max(10, baseSlot.x + (cycle % 2 === 0 ? cycle * 2.5 : -cycle * 2.5)));
-          const posY = Math.min(88, Math.max(36, baseSlot.y + cycle * 2));
-          const sprite = document.createElement('button');
-          sprite.type = 'button';
-          sprite.className = 'scenic-animal-sprite puzzle-piece-animal';
-          sprite.style.left = `${posX}%`;
-          sprite.style.top = `${posY}%`;
-          sprite.dataset.uid = entry.uid;
-          sprite.title = `${les.worldName}・${animal.name}`;
-          sprite.innerHTML = `<div class="sprite-body">${renderAnimalSVG(animal.id, pose)}</div>`;
-          sprite.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (state.currentLessonId !== les.id) {
-              state.currentLessonId = les.id;
-            }
-            handleScenicAnimalClick(les, animal, entry, sprite);
-          });
-          animalsWrap.appendChild(sprite);
-        });
-      });
+    const clusters = window.TownJigsaw.clusterAdjacentPieces(targetIndices, totalLessons);
+    els.farmMultiPuzzleStage.dataset.puzzleCount = String(isSingle ? 1 : selectedLessons.length);
+    els.farmMultiPuzzleStage.dataset.clusterCount = String(clusters.length);
+    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-piece' : 'is-multi-cluster'}`;
 
-      const zoomBtn = card.querySelector('.puzzle-piece-zoom-btn');
-      if (zoomBtn) {
-        zoomBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
+    const tray = document.createElement('div');
+    tray.className = `jigsaw-clusters-tray ${isSingle ? 'is-single' : ''}`.trim();
+
+    const maxClusterW = Math.max(1, ...clusters.map((cl) => cl.width));
+    const sumW = clusters.reduce((acc, cl) => acc + cl.width, 0);
+    // Keep uniform tile scale across all clusters; allow up to ~1.5x board width per row before wrapping
+    const rowUnitBudget = isSingle
+      ? maxClusterW
+      : Math.max(maxClusterW, Math.min(1650, sumW * (clusters.length > 1 ? 1.06 : 1)));
+
+    const activeId = isSingle ? singleFocusLesson.id : state.currentLessonId;
+    const selectedSet = new Set((selectedLessons || []).map((l) => l.id));
+
+    clusters.forEach((cluster) => {
+      const el = window.TownJigsaw.createClusterElement({
+        cluster,
+        allLessons,
+        gradeNum,
+        townTiles: town.tiles,
+        totalLessons,
+        activeLessonId: activeId,
+        selectedSet,
+        mode: isSingle ? 'care-single' : 'care-multi',
+        getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
+        renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
+        onSelectLesson: (les) => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          if (state.currentLessonId !== les.id) {
+            state.currentLessonId = les.id;
+            renderFarm();
+          }
+        },
+        onZoomLesson: (les) => {
           window.FarmSound.unlockVoice();
           window.FarmSound.strokeOk();
           state.currentLessonId = les.id;
           state.farmSingleFocus = true;
           renderFarm();
-        });
-      }
-
-      card.addEventListener('click', () => {
-        window.FarmSound.unlockVoice();
-        window.FarmSound.strokeOk();
-        if (state.currentLessonId !== les.id) {
-          state.currentLessonId = les.id;
-          renderFarm();
-        }
+        },
+        onClickAnimal: handlePuzzlePieceAnimalClick
       });
 
-      els.farmMultiPuzzleStage.appendChild(card);
+      if (!isSingle) {
+        const pct = Math.min(100, (cluster.width / rowUnitBudget) * 100);
+        el.style.width = `${pct.toFixed(2)}%`;
+        el.dataset.clusterLessons = cluster.indices
+          .map((idx) => (allLessons[idx] ? allLessons[idx].num : idx + 1))
+          .join(',');
+      }
+      tray.appendChild(el);
     });
+
+    els.farmMultiPuzzleStage.appendChild(tray);
+
+    if (!isSingle) {
+      const summaryTxt = window.TownJigsaw.formatClusterSummary(clusters, allLessons);
+      if (summaryTxt) {
+        const hint = document.createElement('div');
+        hint.className = 'farm-puzzle-cluster-hint';
+        hint.textContent = summaryTxt;
+        els.farmMultiPuzzleStage.appendChild(hint);
+      }
+    }
   }
 
   function renderFarmZones() {
     const lesson = getLesson();
     const selected = getSelectedLessons();
-    const isMultiMode = selected.length > 1 && !state.farmSingleFocus;
+    const isSingleView = selected.length <= 1 || state.farmSingleFocus;
 
     if (els.btnFarmPuzzleToggle) {
       if (selected.length > 1) {
@@ -2112,68 +2139,18 @@
     }
 
     if (els.farmScene) {
-      els.farmScene.classList.toggle('is-multi-puzzle', isMultiMode);
-    }
-
-    if (isMultiMode) {
-      if (els.farmBgImg) els.farmBgImg.classList.add('hidden');
-      if (els.farmScenicLayer) {
-        els.farmScenicLayer.classList.add('hidden');
-        els.farmScenicLayer.innerHTML = '';
-      }
-      if (els.farmMultiPuzzleStage) els.farmMultiPuzzleStage.classList.remove('hidden');
-      renderMultiLessonPuzzleStage(selected);
-      return;
+      els.farmScene.classList.add('is-multi-puzzle');
+      els.farmScene.classList.toggle('is-single-puzzle', isSingleView);
     }
 
     if (els.farmBgImg) els.farmBgImg.classList.remove('hidden');
-    if (els.farmScenicLayer) els.farmScenicLayer.classList.remove('hidden');
-    if (els.farmMultiPuzzleStage) {
-      els.farmMultiPuzzleStage.classList.add('hidden');
-      els.farmMultiPuzzleStage.innerHTML = '';
+    if (els.farmScenicLayer) {
+      els.farmScenicLayer.classList.add('hidden');
+      els.farmScenicLayer.innerHTML = '';
     }
+    if (els.farmMultiPuzzleStage) els.farmMultiPuzzleStage.classList.remove('hidden');
 
-    const save = window.FarmStorage.getLessonState(lesson.id);
-    els.farmScenicLayer.innerHTML = '';
-
-    lesson.animals.forEach((animal) => {
-      const residents = save.adopted.filter((entry) => entry.animalId === animal.id);
-      const slots = (lesson.zoneSlots && lesson.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
-
-      residents.forEach((entry, idx) => {
-        const pose = entry.pose || POSES[idx % POSES.length];
-        const baseSlot = slots[idx % slots.length];
-        const cycle = Math.floor(idx / slots.length);
-        const posX = Math.min(93, Math.max(7, baseSlot.x + (cycle % 2 === 0 ? cycle * 2.5 : -cycle * 2.5)));
-        const posY = Math.min(93, Math.max(40, baseSlot.y + cycle * 2));
-
-        const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
-        const giftBadgeHtml = entry.equippedDecorEmoji
-          ? (entry.equippedDecorId === 'crown'
-            ? `<span class="sprite-crown" title="戴著：${entry.equippedDecorName || '閃耀王冠'}">${entry.equippedDecorEmoji}</span>`
-            : `<span class="sprite-gift-badge" title="戴著：${entry.equippedDecorName || '動物裝飾'}">${entry.equippedDecorEmoji}</span>`)
-          : '';
-
-        const sprite = document.createElement('button');
-        sprite.type = 'button';
-        sprite.className = `scenic-animal-sprite ${talentLv >= 3 ? 'talent-king' : ''}`.trim();
-        sprite.style.left = `${posX}%`;
-        sprite.style.top = `${posY}%`;
-        sprite.dataset.uid = entry.uid;
-        sprite.title = animal.name;
-        sprite.innerHTML = `
-          ${giftBadgeHtml}
-          <div class="sprite-body">${renderAnimalSVG(animal.id, pose)}</div>
-          <span class="sprite-tag">❤️${entry.hearts || 1}${talentLv > 0 ? ` ★${talentLv}` : ''}</span>
-        `;
-
-        sprite.addEventListener('click', () => {
-          handleScenicAnimalClick(lesson, animal, entry, sprite);
-        });
-
-        els.farmScenicLayer.appendChild(sprite);
-      });
-    });
+    renderMultiLessonPuzzleStage(selected, isSingleView ? lesson : null);
   }
 
   function renderBlindDockStats(lesson, save) {
@@ -2312,7 +2289,7 @@
   }
 
   function triggerEatingAnimation(uid, foodEmoji, bubbleText) {
-    const target = els.farmScenicLayer.querySelector(`[data-uid="${uid}"]`);
+    const target = (els.farmScene || document).querySelector(`[data-uid="${uid}"]`);
     if (!target) return;
 
     target.classList.remove('eating-happy');
@@ -2344,7 +2321,7 @@
   }
 
   function showSpriteBubble(uid, text) {
-    const target = els.farmScenicLayer.querySelector(`[data-uid="${uid}"]`);
+    const target = (els.farmScene || document).querySelector(`[data-uid="${uid}"]`);
     if (!target) return;
     const old = target.querySelector('.sprite-bubble');
     if (old) old.remove();
@@ -4952,88 +4929,64 @@
     const titleEl = document.getElementById('town-page-title');
     const subEl = document.getElementById('town-page-subtitle');
     const statsEl = document.getElementById('town-page-stats');
-    if (!mapEl) return;
+    const previewBtn = document.getElementById('btn-town-preview-full');
+    if (!mapEl || !window.TownJigsaw) return;
 
     const grade = getGrade();
     const lessons = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
+    const totalLessons = lessons.length || 12;
     const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
     const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
     const summary = getLitTownLessonsSummary(grade);
+    const dims = window.TownJigsaw.getGridDims(totalLessons);
+    const totalSlots = dims.cols * dims.rows;
 
     if (titleEl) {
-      titleEl.textContent = `${town.icon} ${grade.name || `${gradeNum}年級`}・動物城鎮拼圖大地圖`;
+      titleEl.textContent = `${town.icon} ${grade.name || `${gradeNum}年級`}・${town.name}（${totalSlots} 等分大拼圖）`;
     }
     if (subEl) {
-      subEl.textContent = `每一課都是這座動物城鎮的一片拼圖！已拼亮 ${summary.litCount} / ${summary.totalLessons} 片，點任一拼圖即可前往該課照顧動物。`;
+      subEl.textContent = `這是一幅完整的「${town.name}」大圖，切分為 ${dims.cols}×${dims.rows}（共 ${totalSlots} 片）互鎖拼圖！已點亮 ${summary.litCount} / ${summary.totalLessons} 課，點任一片即可前往該課照顧動物。`;
+    }
+    if (previewBtn) {
+      previewBtn.textContent = state.townPreviewFull ? '🧩 回到點亮進度' : '👁️ 預覽完整大圖';
+      previewBtn.classList.toggle('is-active', Boolean(state.townPreviewFull));
     }
     if (statsEl) {
       statsEl.innerHTML = `
-        <span class="town-stat-pill">🧩 已拼亮城鎮拼圖 <strong>${summary.litCount} / ${summary.totalLessons}</strong> 片</span>
+        <span class="town-stat-pill">🧩 已拼亮拼圖 <strong>${summary.litCount} / ${summary.totalLessons}</strong> 課</span>
         <span class="town-stat-pill">🐾 城鎮動物居民 <strong>${summary.totalAdopted}</strong> 隻</span>
         <span class="town-stat-pill">✍️ 本冊累計練寫 <strong>${summary.totalMastered}</strong> 字</span>
       `;
     }
 
     mapEl.innerHTML = '';
-    lessons.forEach((les, idx) => {
-      const save = window.FarmStorage.getLessonState(les.id);
-      const adopted = save.adopted || [];
-      const mastered = save.masteredChars || [];
-      const totalChars = (les.characters || []).length;
-      const isLit = adopted.length > 0 || mastered.length > 0;
-      const isCurrent = les.id === state.currentLessonId;
+    const allIndices = Array.from({ length: totalSlots }, (_, i) => i);
+    const fullCluster = window.TownJigsaw.clusterAdjacentPieces(allIndices, totalLessons)[0];
+    const selectedSet = new Set(getSelectedLessons().map((l) => l.id));
 
-      const piece = document.createElement('button');
-      piece.type = 'button';
-      piece.className = `town-jigsaw-piece ${isLit ? 'is-lit' : 'is-unlit'} ${isCurrent ? 'is-current' : ''}`.trim();
-      piece.setAttribute('role', 'listitem');
-      piece.dataset.lessonId = les.id;
-      piece.title = `第 ${les.num} 課〈${les.title}〉・${les.worldName}（已養 ${adopted.length} 隻動物）`;
-
-      piece.innerHTML = `
-        <img class="town-jigsaw-bg" src="./images/${les.bgImage}?v=14" alt="${les.worldName || '動物樂園'}">
-        <span class="jigsaw-tab-right" aria-hidden="true"></span>
-        <span class="jigsaw-tab-bottom" aria-hidden="true"></span>
-        <div class="town-jigsaw-top">
-          <span class="town-jigsaw-num">第 ${les.num} 課・${les.worldName || '動物樂園'}</span>
-          <span class="town-jigsaw-status">${isLit ? `🐾 ${adopted.length} 隻` : '🧩 待點亮'}</span>
-        </div>
-        <div class="town-jigsaw-animals"></div>
-        <div class="town-jigsaw-foot">
-          <span class="town-jigsaw-title">${les.title || ''}</span>
-          <span class="town-jigsaw-chars">${mastered.length}/${totalChars} 字</span>
-        </div>
-      `;
-
-      const animalsLayer = piece.querySelector('.town-jigsaw-animals');
-      (les.animals || []).forEach((animal) => {
-        const residents = adopted.filter((entry) => entry.animalId === animal.id);
-        const slots = (les.zoneSlots && les.zoneSlots[animal.id]) || [{ x: 50, y: 70 }];
-        residents.slice(0, 4).forEach((entry, rIdx) => {
-          const pose = entry.pose || POSES[rIdx % POSES.length];
-          const baseSlot = slots[rIdx % slots.length];
-          const posX = Math.min(88, Math.max(12, baseSlot.x));
-          const posY = Math.min(86, Math.max(36, baseSlot.y));
-          const miniAnimal = document.createElement('span');
-          miniAnimal.className = 'town-jigsaw-sprite';
-          miniAnimal.style.left = `${posX}%`;
-          miniAnimal.style.top = `${posY}%`;
-          miniAnimal.innerHTML = renderAnimalSVG(animal.id, pose);
-          animalsLayer.appendChild(miniAnimal);
-        });
-      });
-
-      piece.addEventListener('click', () => {
+    const boardEl = window.TownJigsaw.createClusterElement({
+      cluster: fullCluster,
+      allLessons: lessons,
+      gradeNum,
+      townTiles: town.tiles,
+      totalLessons,
+      activeLessonId: state.currentLessonId,
+      selectedSet,
+      mode: 'town-full',
+      previewFull: Boolean(state.townPreviewFull),
+      getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
+      renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
+      onSelectLesson: (les) => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
         state.currentLessonId = les.id;
         state.farmSingleFocus = true;
         setFarmSubView('care');
         renderFarm();
-      });
-
-      mapEl.appendChild(piece);
+      }
     });
+
+    mapEl.appendChild(boardEl);
   }
 
   bindById('btn-farm-puzzle-toggle', 'click', () => {
@@ -5051,6 +5004,12 @@
     window.FarmSound.unlockVoice();
     window.FarmSound.strokeOk();
     setFarmSubView('care');
+  });
+  bindById('btn-town-preview-full', 'click', () => {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    state.townPreviewFull = !state.townPreviewFull;
+    renderAnimalTownPage();
   });
 
   renderProfilePills();
