@@ -1371,16 +1371,52 @@ window.PetBattle = (() => {
       if (curQ.category !== 'typo' || !Array.isArray(curQ.options) || curQ.options.length < 2) return null;
       const singleOpts = curQ.options.map((o) => String(o || '').trim());
       if (!singleOpts.every((o) => /^[\u4e00-\u9fff]$/.test(o))) return null;
-      const rawPrompt = String(curQ.prompt || '').replace(/『([\u4e00-\u9fff])』/g, '$1');
-      const quoteStart = rawPrompt.indexOf('「');
-      const colonIdx = rawPrompt.indexOf('：');
-      const splitAt = quoteStart >= 0 ? quoteStart : (colonIdx >= 0 ? colonIdx + 1 : 0);
-      const leadText = splitAt > 0 ? rawPrompt.slice(0, splitAt) : '';
-      const bodyText = splitAt > 0 ? rawPrompt.slice(splitAt) : rawPrompt;
-      const bodyChars = Array.from(bodyText);
+      const rawWithMarks = String(curQ.prompt || '');
+      const quoteStartRaw = rawWithMarks.indexOf('「');
+      const colonIdxRaw = rawWithMarks.indexOf('：');
+      const splitAtRaw = quoteStartRaw >= 0 ? quoteStartRaw : (colonIdxRaw >= 0 ? colonIdxRaw + 1 : 0);
+      const leadText = splitAtRaw > 0
+        ? rawWithMarks.slice(0, splitAtRaw).replace(/『([\u4e00-\u9fff])』/g, '$1')
+        : '';
+      const bodyRaw = splitAtRaw > 0 ? rawWithMarks.slice(splitAtRaw) : rawWithMarks;
+
+      // Preserve explicit 『x』 marker positions before stripping 『』
+      const bodyChars = [];
+      const explicitMarks = new Map();
+      const rawChars = Array.from(bodyRaw);
+      for (let i = 0; i < rawChars.length; i += 1) {
+        if (
+          rawChars[i] === '『' &&
+          i + 2 < rawChars.length &&
+          /^[\u4e00-\u9fff]$/.test(rawChars[i + 1]) &&
+          rawChars[i + 2] === '』'
+        ) {
+          const ch = rawChars[i + 1];
+          const pos = bodyChars.length;
+          bodyChars.push(ch);
+          if (!explicitMarks.has(ch)) explicitMarks.set(ch, []);
+          explicitMarks.get(ch).push(pos);
+          i += 2;
+        } else {
+          bodyChars.push(rawChars[i]);
+        }
+      }
+
       const posToOpt = new Map();
       const usedPositions = new Set();
+      const matchedOptIndices = new Set();
       for (let oi = 0; oi < singleOpts.length; oi += 1) {
+        const targetChar = singleOpts[oi];
+        const marks = explicitMarks.get(targetChar) || [];
+        const markedPos = marks.find((p) => !usedPositions.has(p));
+        if (markedPos !== undefined) {
+          usedPositions.add(markedPos);
+          posToOpt.set(markedPos, oi);
+          matchedOptIndices.add(oi);
+        }
+      }
+      for (let oi = 0; oi < singleOpts.length; oi += 1) {
+        if (matchedOptIndices.has(oi)) continue;
         const targetChar = singleOpts[oi];
         const foundPos = bodyChars.findIndex((c, pos) => c === targetChar && !usedPositions.has(pos));
         if (foundPos < 0) return null;
