@@ -223,6 +223,14 @@ window.TownJigsaw = (() => {
         sprite.style.left = `${posX}%`;
         sprite.style.top = `${posY}%`;
         sprite.dataset.uid = entry.uid;
+        sprite.dataset.animalId = animal.id;
+        sprite.dataset.animalName = animal.name || '小夥伴';
+        sprite.dataset.tileName = tileName;
+        sprite.dataset.baseX = String(posX);
+        sprite.dataset.baseY = String(posY);
+        sprite.dataset.initialPose = entry.pose || 'standing';
+        sprite.dataset.hearts = String(entry.hearts || 1);
+        sprite.dataset.talentLv = String(talentLv);
         sprite.title = `${tileName}・${animal.name}`;
         const giftHtml = entry.equippedDecorEmoji
           ? `<span class="${entry.equippedDecorId === 'crown' ? 'sprite-crown' : 'sprite-gift-badge'}" title="${escapeAttr(entry.equippedDecorName || '動物裝飾')}">${entry.equippedDecorEmoji}</span>`
@@ -241,6 +249,10 @@ window.TownJigsaw = (() => {
         animalsLayer.appendChild(sprite);
       });
     });
+
+    if (window.AnimalRoam && typeof window.AnimalRoam.attachLayer === 'function') {
+      window.AnimalRoam.attachLayer(animalsLayer, { isCompact });
+    }
   }
 
   function buildLessonZoneCol(opts) {
@@ -306,6 +318,9 @@ window.TownJigsaw = (() => {
     if (window.LivingScene && typeof window.LivingScene.pruneDetached === 'function') {
       window.LivingScene.pruneDetached();
     }
+    if (window.AnimalRoam && typeof window.AnimalRoam.pruneDetached === 'function') {
+      window.AnimalRoam.pruneDetached();
+    }
     const {
       run,
       allLessons = [],
@@ -364,6 +379,9 @@ window.TownJigsaw = (() => {
   function createGridMuralElement(opts) {
     if (window.LivingScene && typeof window.LivingScene.pruneDetached === 'function') {
       window.LivingScene.pruneDetached();
+    }
+    if (window.AnimalRoam && typeof window.AnimalRoam.pruneDetached === 'function') {
+      window.AnimalRoam.pruneDetached();
     }
     const {
       indices = [],

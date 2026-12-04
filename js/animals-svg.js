@@ -311,11 +311,11 @@ window.FarmAnimalsSVG = (() => {
         ? (isWater ? 'pose-swimming' : 'pose-walking')
         : (isWater ? 'pose-swimming' : 'pose-standing'));
     const extraCls = (typeof cls === 'string' && cls.trim()) ? cls.trim() : '';
-    const zzzHtml = pose === 'sleeping' ? '<span class="animal-zzz" aria-hidden="true">zZ</span>' : '';
     return `<div class="animal-art-wrap ${poseCls} ${extraCls}" data-animal-id="${id}">
       <span class="animal-ground-shadow" aria-hidden="true"></span>
-      <img class="animal-art-img" src="./images/animals/${id}.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
-      ${zzzHtml}
+      <div class="animal-pose-inner">
+        <img class="animal-art-img" src="./images/animals/${id}.png?v=${ANIMAL_ART_VERSION}" alt="" draggable="false" decoding="async">
+      </div>
     </div>`;
   }
 

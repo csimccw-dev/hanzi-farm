@@ -9726,3 +9726,186 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
   font-weight: 900;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
+
+/* ==================== V87 LIVING ANIMAL ROAM & LIFE STATES ==================== */
+.pano-zones-overlay.is-grid-mural .pano-zone-col {
+  overflow: visible;
+}
+
+.animal-art-wrap {
+  transition: transform 0.18s ease;
+}
+
+.animal-art-wrap.is-flipped {
+  transform: scaleX(-1);
+}
+
+.animal-pose-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: bottom center;
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+/* Hover pause + soft visual lift */
+.scenic-animal-sprite:hover {
+  transform: translate(-50%, -78%) scale(1.09);
+}
+
+/* 1. Walking State: lively jaunty step + slight waddle */
+.scenic-animal-sprite.roam-state-walking .animal-pose-inner {
+  animation: roamWalkGait 0.58s infinite ease-in-out;
+}
+
+.scenic-animal-sprite.roam-state-walking .animal-ground-shadow {
+  animation: roamWalkShadow 0.58s infinite ease-in-out;
+}
+
+@keyframes roamWalkGait {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg) scaleY(1); }
+  25% { transform: translateY(-5px) rotate(1.5deg) scaleY(1.03); }
+  50% { transform: translateY(0) rotate(3deg) scaleY(0.97); }
+  75% { transform: translateY(-5px) rotate(-1.5deg) scaleY(1.03); }
+}
+
+@keyframes roamWalkShadow {
+  0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.92; }
+  25%, 75% { transform: translateX(-50%) scaleX(0.84); opacity: 0.65; }
+}
+
+/* 2. Swimming State (aquatic species): smooth wave glide */
+.scenic-animal-sprite.roam-state-swimming .animal-pose-inner {
+  animation: roamSwimGlide 1.6s infinite ease-in-out;
+}
+
+@keyframes roamSwimGlide {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+
+/* 3. Sitting / Resting State: cozy settled squat posture */
+.scenic-animal-sprite.roam-state-sitting .animal-pose-inner {
+  animation: roamSitBreath 2.8s infinite ease-in-out;
+}
+
+.scenic-animal-sprite.roam-state-sitting .animal-ground-shadow {
+  transform: translateX(-50%) scaleX(1.16);
+}
+
+@keyframes roamSitBreath {
+  0%, 100% { transform: translateY(5px) scaleY(0.89) scaleX(1.06); }
+  50% { transform: translateY(6px) scaleY(0.86) scaleX(1.08); }
+}
+
+/* 4. Sleeping State: curled warm nap posture + floating Zzz stack */
+.scenic-animal-sprite.roam-state-sleeping .animal-pose-inner {
+  filter: brightness(0.95) saturate(0.95);
+  animation: roamSleepBreath 3.2s infinite ease-in-out;
+}
+
+.scenic-animal-sprite.roam-state-sleeping .animal-ground-shadow {
+  transform: translateX(-50%) scaleX(1.24);
+  opacity: 0.95;
+}
+
+@keyframes roamSleepBreath {
+  0%, 100% { transform: translateY(7px) scaleY(0.83) scaleX(1.10) rotate(-4deg); }
+  50% { transform: translateY(8px) scaleY(0.79) scaleX(1.13) rotate(-5.5deg); }
+}
+
+/* 5. Playing / Happy State: double bounce + musical sparkles */
+.scenic-animal-sprite.roam-state-playing .animal-pose-inner {
+  animation: roamPlayHop 0.72s infinite ease-in-out;
+}
+
+@keyframes roamPlayHop {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  30% { transform: translateY(-10px) scale(1.06) rotate(-5deg); }
+  65% { transform: translateY(-4px) scale(1.03) rotate(5deg); }
+}
+
+/* 6. Standing / Looking Around State: calm breathing */
+.scenic-animal-sprite.roam-state-standing .animal-pose-inner {
+  animation: animalIdleBreath 3.4s infinite ease-in-out;
+}
+
+/* Floating Sleep Zzz Stack & Happy Mood Notes (outside .is-flipped so never mirrored!) */
+.roam-zzz-stack,
+.roam-mood-fx {
+  position: absolute;
+  top: -8px;
+  right: 2px;
+  width: 28px;
+  height: 30px;
+  pointer-events: none;
+  z-index: 12;
+  display: none;
+}
+
+.scenic-animal-sprite.roam-state-sleeping .roam-zzz-stack {
+  display: block;
+}
+
+.scenic-animal-sprite.roam-state-playing .roam-mood-fx {
+  display: block;
+}
+
+.roam-zzz-stack .zzz-b {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+  font-weight: 900;
+  color: #DBEAFE;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.85);
+  animation: zzzFloatUp 2.4s infinite ease-out;
+  opacity: 0;
+}
+
+.roam-zzz-stack .zzz-b.z1 { font-size: 0.72rem; animation-delay: 0s; left: 2px; }
+.roam-zzz-stack .zzz-b.z2 { font-size: 0.92rem; animation-delay: 0.75s; left: 10px; color: #FEF08A; }
+.roam-zzz-stack .zzz-b.z3 { font-size: 0.78rem; animation-delay: 1.5s; left: 17px; }
+
+@keyframes zzzFloatUp {
+  0% { transform: translate(0, 4px) scale(0.75); opacity: 0; }
+  25% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translate(9px, -22px) scale(1.18); opacity: 0; }
+}
+
+.roam-mood-fx .mood-n {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #FDE047;
+  text-shadow: 0 1px 4px rgba(15, 23, 42, 0.85);
+  animation: moodFloatUp 1.6s infinite ease-out;
+  opacity: 0;
+}
+
+.roam-mood-fx .mood-n.m2 {
+  left: 14px;
+  font-size: 0.82rem;
+  animation-delay: 0.8s;
+}
+
+@keyframes moodFloatUp {
+  0% { transform: translateY(4px) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(-4px, -20px) scale(1.15); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenic-animal-sprite .animal-pose-inner,
+  .scenic-animal-sprite .animal-ground-shadow,
+  .roam-zzz-stack .zzz-b,
+  .roam-mood-fx .mood-n {
+    animation: none !important;
+  }
+}

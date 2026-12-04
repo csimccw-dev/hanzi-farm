@@ -1928,6 +1928,9 @@
 
   function handleScenicAnimalClick(lessonObj, animal, entry, sprite) {
     window.FarmSound.unlockVoice();
+    if (window.AnimalRoam && typeof window.AnimalRoam.triggerHappy === 'function' && entry && entry.uid) {
+      window.AnimalRoam.triggerHappy(entry.uid);
+    }
     const favFeed = lessonObj.feeds.find((f) => f.id === animal.favFoodId);
     if (state.selectedFeedId) {
       const usedFeed = lessonObj.feeds.find((f) => f.id === state.selectedFeedId);
@@ -2238,6 +2241,9 @@
   }
 
   function triggerEatingAnimation(uid, foodEmoji, bubbleText) {
+    if (window.AnimalRoam && typeof window.AnimalRoam.triggerHappy === 'function') {
+      window.AnimalRoam.triggerHappy(uid);
+    }
     const target = (els.farmScene || document).querySelector(`[data-uid="${uid}"]`);
     if (!target) return;
 
