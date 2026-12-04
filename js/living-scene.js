@@ -1,11 +1,12 @@
-// v82 Physically-Grounded Multi-Layer Living Scenery Engine
-// Base architecture, fences, characters, and towns remain 100% static and crisp.
-// Curated scenes with a 3-channel windMask (home) animate ONLY real painted grass (R) & tree canopy (G)
-// while locking static objects (B) and occluder boundaries to 0.00px displacement via WebGL.
+// v83 True 5-Layer Depth-Separated Living Scenery Engine
+// Zero base-image warping: Layer 0 static base & Layer 3 static foreground fence/baskets stay 100% crisp & still.
+// Layers 1-2 animate independent transparent watercolor canopy boughs, grass tufts, and cohesive whole wildflower sprigs.
 window.LivingScene = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const PANO_W = 3888;
   const PANO_H = 768;
+  const HOME_W = 1376;
+  const HOME_H = 768;
 
   const REDUCED_MOTION = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -22,10 +23,10 @@ window.LivingScene = (() => {
 
   const imageCache = new Map();
 
-  let bgCanvasGL = null;
-  let bgMaskPainter = null;
-  let bgMaskDpr = 1;
-  let lastGlDrawMs = 0;
+  let homeLayersWrap = null;
+  let homeStageEl = null;
+  let homeSpriteCount = 0;
+  let lastLayoutKey = '';
   let bgCanvasFX = null;
   let bgCtxFX = null;
   let currentBgSpec = null;
@@ -69,8 +70,8 @@ window.LivingScene = (() => {
   // Coordinates calibrated against reference grids (1376x768) so zero static objects wobble or get covered.
   const VIEWPORT_SCENES = {
     home: {
-      url: './images/grade/game-home-bg.jpg?v=55',
-      windMask: './images/grade/home-wind-mask.png?v=82',
+      url: './images/grade/game-home-bg-base.jpg?v=83',
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: true,
       clouds: 5,
@@ -1203,175 +1204,138 @@ window.LivingScene = (() => {
     return root;
   }
 
-  // ==================== MASKED WEBGL WIND LAYER (CURATED SCENES ONLY) ====================
-  function createMaskedWindPainter(canvas) {
-    if (!canvas) return null;
-    const gl = canvas.getContext('webgl', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      preserveDrawingBuffer: true
+  // ==================== TRUE 5-LAYER DEPTH-SEPARATED HOME STAGE ====================
+  const HOME_CANOPY_BOUGHS = [
+    { file: 'canopy-branch-1.png', x: -12, y: 112, w: 126, h: 116, dur: 5.2, amp: 1.5, delay: 0.0, op: 0.82 },
+    { file: 'canopy-branch-2.png', x: 34, y: 142, w: 118, h: 108, dur: 5.8, amp: 1.8, delay: 1.4, op: 0.85 },
+    { file: 'canopy-branch-3.png', x: -6, y: 204, w: 130, h: 118, dur: 6.2, amp: 1.4, delay: 2.3, op: 0.80 },
+    { file: 'canopy-branch-2.png', x: 52, y: 235, w: 102, h: 94, dur: 5.4, amp: 1.7, delay: 0.8, op: 0.78 }
+  ];
+
+  const HOME_GRASS_TUFTS = [
+    // Mid & open sunlit meadow well inside hillside (never on hillside silhouette crest)
+    { file: 'grass-tuft-1.png', x: 295, y: 588, w: 56, h: 42, dur: 4.1, amp: 2.1, skew: 0.9, delay: 0.2 },
+    { file: 'grass-tuft-2.png', x: 405, y: 648, w: 62, h: 46, dur: 4.4, amp: 2.3, skew: 1.0, delay: 1.1 },
+    { file: 'grass-tuft-3.png', x: 512, y: 652, w: 60, h: 44, dur: 3.9, amp: 2.0, skew: 0.9, delay: 1.9 },
+    { file: 'grass-tuft-4.png', x: 618, y: 590, w: 56, h: 42, dur: 4.6, amp: 1.9, skew: 0.8, delay: 0.5 },
+    { file: 'grass-tuft-1.png', x: 685, y: 622, w: 60, h: 45, dur: 4.2, amp: 2.2, skew: 1.0, delay: 2.4 },
+    { file: 'grass-tuft-2.png', x: 752, y: 668, w: 64, h: 48, dur: 4.0, amp: 2.4, skew: 1.1, delay: 1.5 },
+    { file: 'grass-tuft-3.png', x: 820, y: 718, w: 68, h: 50, dur: 4.5, amp: 2.2, skew: 1.0, delay: 0.8 },
+    { file: 'grass-tuft-4.png', x: 655, y: 705, w: 70, h: 50, dur: 3.8, amp: 2.5, skew: 1.1, delay: 2.9 },
+    { file: 'grass-tuft-1.png', x: 735, y: 742, w: 72, h: 52, dur: 4.3, amp: 2.4, skew: 1.1, delay: 1.2 },
+    { file: 'grass-tuft-2.png', x: 285, y: 688, w: 60, h: 45, dur: 4.7, amp: 2.1, skew: 0.9, delay: 2.1 },
+    // Tucked directly BEHIND center-bottom static wooden fence (Layer 4 occludes front rails)
+    { file: 'grass-tuft-3.png', x: 390, y: 725, w: 66, h: 48, dur: 4.1, amp: 2.2, skew: 1.0, delay: 0.4 },
+    { file: 'grass-tuft-1.png', x: 462, y: 692, w: 68, h: 50, dur: 4.4, amp: 2.4, skew: 1.1, delay: 1.7 },
+    { file: 'grass-tuft-2.png', x: 534, y: 672, w: 64, h: 48, dur: 3.9, amp: 2.3, skew: 1.0, delay: 2.6 },
+    { file: 'grass-tuft-4.png', x: 592, y: 708, w: 68, h: 50, dur: 4.5, amp: 2.1, skew: 0.9, delay: 1.0 },
+    // Right-side twilight magical grass tufts surrounding fox (excluding bottom-right dark silhouette leaves)
+    { file: 'grass-twilight-1.png', x: 875, y: 635, w: 60, h: 44, dur: 4.8, amp: 1.8, skew: 0.8, delay: 0.7, cls: 'home-grass-twilight' },
+    { file: 'grass-twilight-2.png', x: 955, y: 675, w: 62, h: 46, dur: 5.0, amp: 2.0, skew: 0.9, delay: 1.9, cls: 'home-grass-twilight' },
+    { file: 'grass-twilight-1.png', x: 1020, y: 712, w: 60, h: 44, dur: 4.6, amp: 1.9, skew: 0.8, delay: 2.8, cls: 'home-grass-twilight' }
+  ];
+
+  const HOME_FLOWER_SPRIGS = [
+    { file: 'flower-sprig-1.png', x: 312, y: 696, w: 50, h: 60, dur: 4.1, amp: 2.1, delay: 0.2 },
+    { file: 'flower-sprig-2.png', x: 368, y: 668, w: 46, h: 56, dur: 4.5, amp: 2.3, delay: 1.1 },
+    { file: 'flower-sprig-4.png', x: 432, y: 676, w: 48, h: 58, dur: 4.0, amp: 2.0, delay: 2.0 },
+    { file: 'flower-sprig-3.png', x: 505, y: 658, w: 48, h: 58, dur: 4.7, amp: 2.4, delay: 0.6 },
+    { file: 'flower-sprig-1.png', x: 575, y: 682, w: 52, h: 62, dur: 4.3, amp: 2.2, delay: 1.8 },
+    { file: 'flower-sprig-2.png', x: 642, y: 642, w: 48, h: 56, dur: 4.8, amp: 2.0, delay: 2.7 },
+    { file: 'flower-sprig-3.png', x: 695, y: 698, w: 54, h: 64, dur: 4.2, amp: 2.3, delay: 0.9 },
+    { file: 'flower-sprig-4.png', x: 768, y: 734, w: 52, h: 62, dur: 4.6, amp: 2.5, delay: 1.5 },
+    { file: 'flower-sprig-1.png', x: 855, y: 742, w: 50, h: 60, dur: 4.4, amp: 2.1, delay: 2.3 },
+    { file: 'flower-sprig-2.png', x: 582, y: 604, w: 44, h: 52, dur: 5.0, amp: 1.9, delay: 3.1 }
+  ];
+
+  function createLayerSprite(item, className, topLeftOrigin = false) {
+    const img = document.createElement('img');
+    img.className = item.cls ? `home-sprite ${className} ${item.cls}` : `home-sprite ${className}`;
+    img.src = `./images/grade/layers/${item.file}?v=83`;
+    img.alt = '';
+    img.decoding = 'async';
+    const left = topLeftOrigin ? item.x : Math.round(item.x - item.w * 0.5);
+    const top = topLeftOrigin ? item.y : Math.round(item.y - item.h);
+    img.style.left = `${left}px`;
+    img.style.top = `${top}px`;
+    img.style.width = `${item.w}px`;
+    img.style.height = `${item.h}px`;
+    if (typeof item.op === 'number') img.style.opacity = String(item.op);
+    img.style.setProperty('--sway-dur', `${item.dur}s`);
+    img.style.setProperty('--amp', `${item.amp}deg`);
+    if (typeof item.skew === 'number') img.style.setProperty('--skew', `${item.skew}deg`);
+    img.style.animationDelay = `-${item.delay}s`;
+    return img;
+  }
+
+  function mountHomeLayers() {
+    homeLayersWrap = document.getElementById('living-home-layers');
+    if (!homeLayersWrap || homeStageEl) return;
+
+    const stage = document.createElement('div');
+    stage.className = 'home-world-stage';
+
+    // Layer 0: Pure crisp static background (zero flower dots on open grass, zero hill distortion)
+    const baseImg = document.createElement('img');
+    baseImg.className = 'home-layer-base';
+    baseImg.src = './images/grade/game-home-bg-base.jpg?v=83';
+    baseImg.alt = '';
+    stage.appendChild(baseImg);
+
+    // Layer 1A: Left tree crown foliage boughs
+    const canopyLayer = document.createElement('div');
+    canopyLayer.className = 'home-layer-canopy';
+    HOME_CANOPY_BOUGHS.forEach((b) => {
+      canopyLayer.appendChild(createLayerSprite(b, 'home-canopy-sprite', true));
     });
-    if (!gl) return null;
+    stage.appendChild(canopyLayer);
 
-    const vertSrc = `
-      attribute vec2 a_pos;
-      varying vec2 v_uv;
-      void main() {
-        v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
-        gl_Position = vec4(a_pos, 0.0, 1.0);
-      }
-    `;
+    // Layer 1B: Independent swaying sunlit & twilight meadow grass tufts
+    const grassLayer = document.createElement('div');
+    grassLayer.className = 'home-layer-grass-back';
+    HOME_GRASS_TUFTS.forEach((t) => {
+      grassLayer.appendChild(createLayerSprite(t, 'home-grass-sprite', false));
+    });
+    stage.appendChild(grassLayer);
 
-    const fragSrc = `
-      precision highp float;
-      varying vec2 v_uv;
-      uniform sampler2D u_tex;
-      uniform sampler2D u_mask;
-      uniform vec2 u_res;
-      uniform vec2 u_texSize;
-      uniform vec2 u_bgAlign;
-      uniform float u_time;
+    // Layer 2: Independent cohesive whole wildflower sprigs (stem + leaves + petals + center together)
+    const flowerLayer = document.createElement('div');
+    flowerLayer.className = 'home-layer-flowers';
+    HOME_FLOWER_SPRIGS.forEach((f) => {
+      flowerLayer.appendChild(createLayerSprite(f, 'home-flower-sprite', false));
+    });
+    stage.appendChild(flowerLayer);
 
-      void main() {
-        float scale = max(u_res.x / u_texSize.x, u_res.y / u_texSize.y);
-        vec2 drawn = u_texSize * scale;
-        vec2 offset = (u_res - drawn) * u_bgAlign;
-        vec2 px = v_uv * u_res;
-        vec2 uv = (px - offset) / drawn;
+    // Layer 3: Static foreground occluder (center wooden fence + bottom-left carrot baskets)
+    const fgImg = document.createElement('img');
+    fgImg.className = 'home-layer-fg-static';
+    fgImg.src = './images/grade/layers/home-fg-fence.png?v=83';
+    fgImg.alt = '';
+    stage.appendChild(fgImg);
 
-        vec4 m = texture2D(u_mask, uv);
-        vec2 safeUV = uv;
-        vec3 sheen = vec3(0.0);
+    homeLayersWrap.appendChild(stage);
+    homeStageEl = stage;
+    homeSpriteCount = HOME_CANOPY_BOUGHS.length + HOME_GRASS_TUFTS.length + HOME_FLOWER_SPRIGS.length;
+    layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+  }
 
-        if (m.b <= 0.02 && (m.r > 0.005 || m.g > 0.005)) {
-          vec2 disp = vec2(0.0);
+  function layoutHomeLayers(vw, vh) {
+    if (!homeStageEl) return;
+    const key = `${vw}x${vh}`;
+    if (key === lastLayoutKey) return;
+    lastLayoutKey = key;
+    const scale = Math.max(vw / HOME_W, vh / HOME_H);
+    const offsetX = (vw - HOME_W * scale) * 0.5;
+    const offsetY = (vh - HOME_H * scale) * 0.5;
+    homeStageEl.style.transform = `translate(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px) scale(${scale.toFixed(6)})`;
+  }
 
-          if (m.r > 0.005) {
-            float gust = 0.5 + 0.5 * sin(uv.x * 8.5 - uv.y * 3.2 - u_time * 1.55);
-            float w1 = sin(u_time * 2.15 + uv.x * 22.0 + uv.y * 10.0);
-            float w2 = sin(u_time * 3.85 + uv.x * 46.0 - uv.y * 18.0) * 0.45;
-            float bend = (w1 + w2) * (0.75 + 0.65 * gust) * m.r;
-            disp += vec2(bend * 0.0034, abs(bend) * 0.0009);
-            float isLeft = smoothstep(0.66, 0.44, uv.x);
-            sheen += mix(vec3(0.015, 0.040, 0.068), vec3(0.055, 0.068, 0.018), isLeft) * gust * m.r * (0.4 + 0.6 * max(0.0, w1));
-          }
-
-          if (m.g > 0.005) {
-            float tw1 = sin(u_time * 1.75 + uv.y * 26.0 + uv.x * 16.0);
-            float tw2 = cos(u_time * 2.95 + uv.y * 44.0 - uv.x * 20.0) * 0.45;
-            disp += vec2((tw1 + tw2) * 0.0032, (tw2 * 0.8) * 0.0018) * m.g;
-            sheen += vec3(0.032, 0.048, 0.012) * (0.5 + 0.5 * tw1) * m.g;
-          }
-
-          vec2 sampleUV = uv + disp;
-          float hit1 = texture2D(u_mask, sampleUV).b;
-          safeUV = mix(sampleUV, uv - disp * 0.5, smoothstep(0.02, 0.20, hit1));
-          float hit2 = texture2D(u_mask, safeUV).b;
-          safeUV = mix(safeUV, uv, smoothstep(0.02, 0.20, hit2));
-        }
-
-        vec3 col = texture2D(u_tex, clamp(safeUV, 0.001, 0.999)).rgb + sheen;
-        float gradA = v_uv.y < 0.5 ? mix(0.14, 0.05, v_uv.y * 2.0) : mix(0.05, 0.20, (v_uv.y - 0.5) * 2.0);
-        col = mix(col, vec3(0.059, 0.090, 0.165), gradA);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `;
-
-    function compile(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh);
-        return null;
-      }
-      return sh;
+  function setHomeLayersVisible(active) {
+    if (!homeLayersWrap) return;
+    const shouldHide = !active;
+    if (homeLayersWrap.classList.contains('hidden') !== shouldHide) {
+      homeLayersWrap.classList.toggle('hidden', shouldHide);
     }
-
-    const vs = compile(gl.VERTEX_SHADER, vertSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
-    if (!vs || !fs) return null;
-
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-    const aPos = gl.getAttribLocation(prog, 'a_pos');
-    const u = {
-      tex: gl.getUniformLocation(prog, 'u_tex'),
-      mask: gl.getUniformLocation(prog, 'u_mask'),
-      res: gl.getUniformLocation(prog, 'u_res'),
-      texSize: gl.getUniformLocation(prog, 'u_texSize'),
-      bgAlign: gl.getUniformLocation(prog, 'u_bgAlign'),
-      time: gl.getUniformLocation(prog, 'u_time')
-    };
-
-    const texMap = new Map();
-    function getTexture(imgEntry) {
-      if (!imgEntry || !imgEntry.ready || !imgEntry.img) return null;
-      if (texMap.has(imgEntry.url)) return texMap.get(imgEntry.url);
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgEntry.img);
-      texMap.set(imgEntry.url, tex);
-      return tex;
-    }
-
-    function draw(width, height, imgEntry, maskEntry, params) {
-      const texBase = getTexture(imgEntry);
-      const texMask = getTexture(maskEntry);
-      if (!texBase || !texMask) return false;
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-      gl.viewport(0, 0, width, height);
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, texBase);
-      gl.uniform1i(u.tex, 0);
-
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, texMask);
-      gl.uniform1i(u.mask, 1);
-
-      gl.uniform2f(u.res, width, height);
-      gl.uniform2f(u.texSize, imgEntry.w || 1376, imgEntry.h || 768);
-      gl.uniform2f(u.bgAlign, params.bgPosX ?? 0.5, params.bgPosY ?? 0.5);
-      gl.uniform1f(u.time, params.time || 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      return true;
-    }
-
-    function readPixelsBox(cx, cy, halfPx) {
-      const bw = Math.max(1, halfPx * 2);
-      const bh = Math.max(1, halfPx * 2);
-      const x0 = Math.max(0, Math.min(canvas.width - bw, Math.round(cx - halfPx)));
-      const yBottomUp = Math.round(canvas.height - 1 - cy - halfPx);
-      const y0 = Math.max(0, Math.min(canvas.height - bh, yBottomUp));
-      const pixels = new Uint8Array(bw * bh * 4);
-      gl.readPixels(x0, y0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      return pixels;
-    }
-
-    return { draw, readPixelsBox, canvas, gl };
   }
 
   // ==================== SCENE RESOLUTION & LIFECYCLE ====================
@@ -1395,16 +1359,6 @@ window.LivingScene = (() => {
     return 'farm-page';
   }
 
-  function setMaskReadyClass(active) {
-    if (typeof document === 'undefined' || !document.body) return;
-    const has = document.body.classList.contains('living-mask-ready');
-    if (active && !has) {
-      document.body.classList.add('living-mask-ready');
-    } else if (!active && has) {
-      document.body.classList.remove('living-mask-ready');
-    }
-  }
-
   function sync() {
     if (!started) return;
     const key = detectViewportSceneKey();
@@ -1412,15 +1366,9 @@ window.LivingScene = (() => {
     if (!currentBgSpec || currentBgSpec.url !== spec.url || currentBgSpec.particles !== spec.particles) {
       currentBgSpec = { key, ...spec };
       loadImage(spec.url);
-      if (spec.windMask) {
-        loadImage(spec.windMask);
-      } else {
-        setMaskReadyClass(false);
-      }
       bgParticles = seedParticles(spec.particles, spec.particleCount || 64);
-    } else if (!spec.windMask) {
-      setMaskReadyClass(false);
     }
+    setHomeLayersVisible(Boolean(spec.layeredHome));
     pruneDetached();
   }
 
@@ -1476,27 +1424,8 @@ window.LivingScene = (() => {
       const vh = Math.max(240, window.innerHeight || 720);
       const imgEntry = loadImage(currentBgSpec.url);
 
-      if (currentBgSpec.windMask && bgMaskPainter) {
-        const maskEntry = loadImage(currentBgSpec.windMask);
-        if (imgEntry && imgEntry.ready && maskEntry && maskEntry.ready) {
-          if (now - lastGlDrawMs >= 33 || !document.body.classList.contains('living-mask-ready')) {
-            lastGlDrawMs = now;
-            bgMaskDpr = Math.min(1.0, window.devicePixelRatio || 1);
-            const rw = Math.round(vw * bgMaskDpr);
-            const rh = Math.round(vh * bgMaskDpr);
-            const drawn = bgMaskPainter.draw(rw, rh, imgEntry, maskEntry, {
-              time: t,
-              bgPosX: currentBgSpec.bgPosX ?? 0.5,
-              bgPosY: currentBgSpec.bgPosY ?? 0.5
-            });
-            if (drawn) {
-              setMaskReadyClass(true);
-            }
-          }
-        }
-      } else if (document.body.classList.contains('living-mask-ready')) {
-        lastGlDrawMs = 0;
-        setMaskReadyClass(false);
+      if (currentBgSpec.layeredHome) {
+        layoutHomeLayers(vw, vh);
       }
 
       if (bgCtxFX) {
@@ -1536,10 +1465,13 @@ window.LivingScene = (() => {
   function init() {
     if (started || REDUCED_MOTION || typeof document === 'undefined') return;
     started = true;
-    bgCanvasGL = document.getElementById('living-bg-webgl');
-    bgMaskPainter = bgCanvasGL ? createMaskedWindPainter(bgCanvasGL) : null;
+    mountHomeLayers();
     bgCanvasFX = document.getElementById('living-bg-fx');
     if (bgCanvasFX) bgCtxFX = bgCanvasFX.getContext('2d');
+
+    window.addEventListener('resize', () => {
+      layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+    }, { passive: true });
 
     const observer = new MutationObserver(() => sync());
     observer.observe(document.body, {
@@ -1585,28 +1517,16 @@ window.LivingScene = (() => {
         startLoop();
       } else {
         stopLoop();
-        setMaskReadyClass(false);
+        setHomeLayersVisible(false);
       }
-    },
-    readMaskedBgPatch(nx, ny, halfPx = 8) {
-      if (!bgMaskPainter || !bgCanvasGL || !currentBgSpec || !currentBgSpec.windMask) return null;
-      const vw = Math.max(320, window.innerWidth || 1280);
-      const vh = Math.max(240, window.innerHeight || 720);
-      const imgEntry = loadImage(currentBgSpec.url);
-      const iw = imgEntry ? imgEntry.w : 1376;
-      const ih = imgEntry ? imgEntry.h : 768;
-      const pt = mapCoverPoint(nx, ny, iw, ih, vw, vh, currentBgSpec.bgPosX ?? 0.5, currentBgSpec.bgPosY ?? 0.5);
-      const cx = pt.x * bgMaskDpr;
-      const cy = pt.y * bgMaskDpr;
-      const pixels = bgMaskPainter.readPixelsBox(cx, cy, halfPx);
-      return { cx: Math.round(cx), cy: Math.round(cy), halfPx, len: pixels.length, data: Array.from(pixels) };
     },
     getDiagnostics() {
       return {
         enabled,
-        maskedWindReady: Boolean(bgMaskPainter && document.body.classList.contains('living-mask-ready')),
+        layeredHomeReady: Boolean(homeLayersWrap && !homeLayersWrap.classList.contains('hidden')),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
         particleCount: bgParticles.length,
+        homeSpriteCount,
         activePanoramas: activePanos.size,
         fps: Math.round(fpsAvg)
       };

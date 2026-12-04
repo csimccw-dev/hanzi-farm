@@ -1,5 +1,6 @@
-/* ==================== V82 MULTI-LAYER LIVING SCENERY CSS ==================== */
-/* Base images remain static and crisp; masked wind layer moves ONLY pure grass & tree canopy on curated scenes. */
+/* ==================== V83 5-LAYER DEPTH-SEPARATED LIVING SCENERY CSS ==================== */
+/* Base scene & foreground fence remain 100% static and crisp (zero base-image distortion). */
+/* Independent transparent flora sprites (canopy, meadow grass, cohesive wildflowers) pivot gently from roots. */
 #living-bg-stage {
   position: fixed;
   inset: 0;
@@ -8,7 +9,105 @@
   overflow: hidden;
 }
 
-#living-bg-webgl,
+.living-home-layers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.living-home-layers.hidden {
+  display: none;
+}
+
+.home-world-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1376px;
+  height: 768px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.home-world-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 0%, rgba(15, 23, 42, 0.05) 50%, rgba(15, 23, 42, 0.20) 100%);
+}
+
+.home-layer-base,
+.home-layer-fg-static {
+  position: absolute;
+  inset: 0;
+  width: 1376px;
+  height: 768px;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-layer-base {
+  z-index: 1;
+}
+
+.home-layer-canopy,
+.home-layer-grass-back {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.home-layer-flowers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.home-layer-fg-static {
+  z-index: 4;
+}
+
+.home-sprite {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.home-grass-sprite {
+  opacity: 0.88;
+  transform-origin: 50% 96%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  animation: homeGrassSway var(--sway-dur, 4.2s) ease-in-out infinite;
+}
+
+.home-grass-twilight {
+  opacity: 0.78;
+  filter: brightness(0.76) saturate(0.95);
+}
+
+.home-flower-sprite {
+  opacity: 0.92;
+  transform-origin: 50% 96%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  animation: homeFlowerSway var(--sway-dur, 4.5s) ease-in-out infinite;
+}
+
+.home-canopy-sprite {
+  transform-origin: 15% 65%;
+  animation: homeCanopySway var(--sway-dur, 5.6s) ease-in-out infinite;
+}
+
 #living-bg-fx {
   position: absolute;
   inset: 0;
@@ -16,20 +115,7 @@
   height: 100%;
   display: block;
   pointer-events: none;
-}
-
-#living-bg-webgl {
-  z-index: 1;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-body.living-mask-ready #living-bg-webgl {
-  opacity: 1;
-}
-
-#living-bg-fx {
-  z-index: 2;
+  z-index: 5;
 }
 
 #app.app-shell {
@@ -234,8 +320,24 @@ body.living-mask-ready #living-bg-webgl {
   animation: ghibliShootingStar 11s ease-in infinite;
 }
 
+@keyframes homeGrassSway {
+  0%, 100% { transform: rotate(calc(var(--amp, 2.2deg) * -1)) skewX(calc(var(--skew, 1.0deg) * -1)); }
+  50%      { transform: rotate(var(--amp, 2.2deg)) skewX(var(--skew, 1.0deg)); }
+}
+
+@keyframes homeFlowerSway {
+  0%, 100% { transform: rotate(calc(var(--amp, 2.2deg) * -1)); }
+  50%      { transform: rotate(var(--amp, 2.2deg)); }
+}
+
+@keyframes homeCanopySway {
+  0%, 100% { transform: rotate(calc(var(--amp, 1.6deg) * -1)) translateY(0px); }
+  50%      { transform: rotate(var(--amp, 1.6deg)) translateY(1.5px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #living-bg-stage,
+  .living-home-layers,
   .pano-fx-canvas,
   .pano-live-props {
     display: none !important;
