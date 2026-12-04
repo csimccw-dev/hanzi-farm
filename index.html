@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=85">
+  <link rel="stylesheet" href="./css/styles.css?v=86">
   <link rel="stylesheet" href="./css/alchemy.css?v=74">
   <link rel="stylesheet" href="./css/battle.css?v=79">
   <link rel="stylesheet" href="./css/living-scene.css?v=83">
@@ -387,6 +387,17 @@
               <div id="stroke-progress-bar" class="progress-fill" style="width: 0%"></div>
             </div>
           </div>
+        </div>
+
+        <div id="stroke-char-picker-bar" class="stroke-char-picker-bar hidden" aria-label="選擇要練習筆順的生字">
+          <div class="stroke-picker-head">
+            <span id="stroke-picker-scope" class="stroke-picker-scope">📋 點選想練的生字</span>
+            <div class="stroke-picker-actions">
+              <button type="button" id="btn-stroke-random-next" class="stroke-picker-mini-btn">🔀 隨機換字</button>
+              <button type="button" id="btn-stroke-picker-toggle" class="stroke-picker-mini-btn">📂 展開全部生字</button>
+            </div>
+          </div>
+          <div id="stroke-char-chips" class="stroke-char-chips" role="listbox" aria-label="生字選單"></div>
         </div>
 
         <div id="write-instruction-box" class="demo-notice write-notice-bar">
@@ -1474,7 +1485,7 @@
   <script src="./js/network.js?v=40"></script>
   <script src="./js/studio-voices-manifest.js?v=69"></script>
   <script src="./js/sound.js?v=69"></script>
-  <script src="./js/storage.js?v=72"></script>
+  <script src="./js/storage.js?v=86"></script>
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
   <script src="./js/blind-games.js?v=70"></script>
   <script src="./js/zhuyin-ruby.js?v=79"></script>
@@ -1483,8 +1494,8 @@
   <script src="./js/battle.js?v=80"></script>
   <script src="./js/zhuyin-word-quiz.js?v=42"></script>
   <script src="./js/vocab-study.js?v=72"></script>
-  <script src="./js/living-scene.js?v=83"></script>
-  <script src="./js/town-jigsaw.js?v=85"></script>
-  <script src="./js/app.js?v=85"></script>
+  <script src="./js/living-scene.js?v=86"></script>
+  <script src="./js/town-jigsaw.js?v=86"></script>
+  <script src="./js/app.js?v=86"></script>
 </body>
 </html>

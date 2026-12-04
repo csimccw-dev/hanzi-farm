@@ -874,6 +874,18 @@ window.FarmStorage = (() => {
     return lesson;
   }
 
+  function markCharMastered(lessonId, char) {
+    if (!lessonId || !char) return null;
+    const root = loadRoot();
+    const lesson = normalizeLesson(root.lessons[lessonId]);
+    if (!lesson.masteredChars.includes(char)) {
+      lesson.masteredChars.push(char);
+      root.lessons[lessonId] = lesson;
+      saveRoot(root);
+    }
+    return lesson;
+  }
+
   function recordFeedPurchaseChar(lessonId, feedId, char) {
     const root = loadRoot();
     const lesson = normalizeLesson(root.lessons[lessonId]);
@@ -1787,6 +1799,7 @@ window.FarmStorage = (() => {
     getGradeStats,
     addAdoption,
     addFeed,
+    markCharMastered,
     recordFeedPurchaseChar,
     completeBatchAdoption,
     spinCareGacha,

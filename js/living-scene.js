@@ -730,18 +730,19 @@ window.LivingScene = (() => {
     ctx.clearRect(0, 0, w, h);
 
     const cropX = entry.cropX;
+    const cropY = entry.cropY || 0;
     const cropW = entry.cropW || PANO_W;
     const cropH = entry.cropH || PANO_H;
 
-    // 1) Soft radial-gradient drifting sky clouds mapped in panorama world space
-    if (entry.preset.clouds > 0) {
+    // 1) Soft radial-gradient drifting sky clouds mapped in panorama world space (sky band only)
+    if (entry.preset.clouds > 0 && cropY < 160) {
       const nClouds = entry.preset.clouds;
       for (let i = 0; i < nClouds; i += 1) {
         const wx = ((t * (16 + (i % 3) * 5) + i * (PANO_W / nClouds)) % (PANO_W + 400)) - 200;
         const wy = 56 + ((i * 31) % 68);
-        if (wx >= cropX - 220 && wx <= cropX + cropW + 220) {
+        if (wx >= cropX - 220 && wx <= cropX + cropW + 220 && wy >= cropY - 80 && wy <= cropY + cropH) {
           const sx = ((wx - cropX) / cropW) * w;
-          const sy = (wy / cropH) * h;
+          const sy = ((wy - cropY) / cropH) * h;
           const sc = (0.65 + (i % 3) * 0.16) * (h / 360);
           drawSoftCloud(ctx, sx, sy, Math.max(0.42, sc), 0.26);
         }
@@ -749,7 +750,7 @@ window.LivingScene = (() => {
     }
 
     // 2) Sky-ONLY aurora shimmer for Grade 4 Winter Panorama (strictly confined to upper sky, above mountain peaks)
-    if (entry.preset.fxMode === 'winter') {
+    if (entry.preset.fxMode === 'winter' && cropY < 140) {
       ctx.save();
       const skyBottom = h * 0.19;
       ctx.beginPath();
@@ -1393,6 +1394,7 @@ window.LivingScene = (() => {
       ctxFX: canvasFX.getContext('2d'),
       gradeNum,
       cropX: Number(opts.cropX) || 0,
+      cropY: Number(opts.cropY) || 0,
       cropW: Number(opts.cropW) || PANO_W,
       cropH: Number(opts.cropH) || PANO_H,
       preset: gradePreset,

@@ -56,7 +56,9 @@
     farmSubView: 'hub', // 'hub' | 'care' | 'town'
     farmSingleFocus: false,
     townPreviewFull: false,
-    reviewQueues: {}
+    reviewQueues: {},
+    strokeRandomDeck: { key: '', queue: [] },
+    dictationRandomDeck: { key: '', queue: [] }
   };
 
   const legacyInitKey = catalog ? catalog.resolveStorageKey(state.currentGradeId) : 'g4';
@@ -216,6 +218,11 @@
     strokeProgressBar: document.getElementById('stroke-progress-bar'),
     writeLayout: document.querySelector('#screen-write .write-layout'),
     writeBoardWrap: document.getElementById('write-board-wrap'),
+    strokeCharPickerBar: document.getElementById('stroke-char-picker-bar'),
+    strokePickerScope: document.getElementById('stroke-picker-scope'),
+    strokeCharChips: document.getElementById('stroke-char-chips'),
+    btnStrokeRandomNext: document.getElementById('btn-stroke-random-next'),
+    btnStrokePickerToggle: document.getElementById('btn-stroke-picker-toggle'),
     writeDemoPanel: document.getElementById('write-demo-panel'),
     hanziDemoTarget: document.getElementById('hanzi-demo-target'),
     btnReplayDemoBox: document.getElementById('btn-replay-demo-box'),
@@ -447,66 +454,69 @@
     };
   }
 
-  function pickNextFeedChar(lesson = getLesson()) {
+  function areAllSelectedZhuyin() {
+    const sel = getSelectedLessons();
+    return sel.length > 0 && sel.every((les) => isLessonZhuyin(les));
+  }
+
+  function getSelectedPracticePool() {
     const selectedLessons = getSelectedLessons();
-    if (selectedLessons.length <= 1) {
-      const save = window.FarmStorage.getLessonState(lesson.id);
-      const pending = Array.isArray(save.pendingAdoptChars) ? save.pendingAdoptChars : [];
-      const unmasteredNotPending = lesson.characters.filter(
-        (c) => !save.masteredChars.includes(c.char) && !pending.includes(c.char)
-      );
-      if (unmasteredNotPending.length > 0) {
-        let pool = unmasteredNotPending;
-        if (pool.length > 1 && state.lastTestedChar) {
-          pool = pool.filter((c) => c.char !== state.lastTestedChar);
+    const raw = [];
+    selectedLessons.forEach((les) => {
+      (Array.isArray(les.characters) ? les.characters : []).forEach((cObj) => {
+        raw.push({
+          ...cObj,
+          _lessonId: les.id,
+          _lessonNum: les.num,
+          _lessonTitle: les.title
+        });
+      });
+    });
+    const hasHanzi = raw.some((c) => !c.isZhuyin);
+    return hasHanzi ? raw.filter((c) => !c.isZhuyin) : raw;
+  }
+
+  function drawRandomFromDeck(mode = 'feed', excludeChar = '') {
+    const selectedLessons = getSelectedLessons();
+    const poolAll = getSelectedPracticePool();
+    if (poolAll.length === 0) return null;
+
+    const deckKey = selectedLessons.map((l) => l.id).join(',') + '|' + mode;
+    const deck = mode === 'dictation' ? state.dictationRandomDeck : state.strokeRandomDeck;
+    const validLookup = new Set(poolAll.map((c) => `${c._lessonId}|${c.char}`));
+
+    if (deck.key !== deckKey || !Array.isArray(deck.queue) || deck.queue.length === 0) {
+      const unmastered = [];
+      const mastered = [];
+      poolAll.forEach((cObj) => {
+        const s = window.FarmStorage.getLessonState(cObj._lessonId);
+        if (Array.isArray(s.masteredChars) && s.masteredChars.includes(cObj.char)) {
+          mastered.push(cObj);
+        } else {
+          unmastered.push(cObj);
         }
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
-        state.lastTestedChar = chosen.char;
-        return { ...chosen, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
+      });
+      deck.key = deckKey;
+      deck.queue = [...shuffle(unmastered), ...shuffle(mastered)];
+    } else {
+      deck.queue = deck.queue.filter((item) => validLookup.has(`${item._lessonId}|${item.char}`));
+      if (deck.queue.length === 0) {
+        deck.queue = shuffle(poolAll);
       }
-      const anyNotPending = lesson.characters.filter((c) => !pending.includes(c.char));
-      if (anyNotPending.length > 0) {
-        let pool = anyNotPending;
-        if (pool.length > 1 && state.lastTestedChar) {
-          pool = pool.filter((c) => c.char !== state.lastTestedChar);
-        }
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
-        state.lastTestedChar = chosen.char;
-        return { ...chosen, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title };
-      }
-      return pickNextCharacter(lesson);
     }
 
-    const poolAll = getSelectedCharsPool();
-    const pendingSet = new Set();
-    selectedLessons.forEach((les) => {
-      const s = window.FarmStorage.getLessonState(les.id);
-      (s.pendingAdoptChars || []).forEach((ch) => pendingSet.add(ch));
-    });
-    const unmasteredNotPending = poolAll.filter((c) => {
-      const s = window.FarmStorage.getLessonState(c._lessonId);
-      return !s.masteredChars.includes(c.char) && !pendingSet.has(c.char);
-    });
-    if (unmasteredNotPending.length > 0) {
-      let pool = unmasteredNotPending;
-      if (pool.length > 1 && state.lastTestedChar) {
-        pool = pool.filter((c) => c.char !== state.lastTestedChar);
-      }
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      state.lastTestedChar = chosen.char;
-      return chosen;
+    if (deck.queue.length > 1 && excludeChar && deck.queue[0].char === excludeChar) {
+      const swapIdx = 1 + Math.floor(Math.random() * (deck.queue.length - 1));
+      [deck.queue[0], deck.queue[swapIdx]] = [deck.queue[swapIdx], deck.queue[0]];
     }
-    const anyNotPending = poolAll.filter((c) => !pendingSet.has(c.char));
-    if (anyNotPending.length > 0) {
-      let pool = anyNotPending;
-      if (pool.length > 1 && state.lastTestedChar) {
-        pool = pool.filter((c) => c.char !== state.lastTestedChar);
-      }
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      state.lastTestedChar = chosen.char;
-      return chosen;
-    }
-    return pickNextCharacter(lesson);
+
+    const chosen = deck.queue.shift() || poolAll[0];
+    if (chosen) state.lastTestedChar = chosen.char;
+    return chosen;
+  }
+
+  function pickNextFeedChar() {
+    return drawRandomFromDeck('feed', state.lastTestedChar);
   }
 
   function maskWordForDictation(char, word) {
@@ -568,7 +578,7 @@
       return;
     }
 
-    const msg = '歡迎來到打造動物樂園！先在飼料區寫筆順拿飼料，點下方動物聽考一字就能領養，也可以轉扭蛋機拿點心和裝飾喔！';
+    const msg = '歡迎來到打造動物樂園！寫筆順拿飼料，或直接聽考生字領養動物，兩邊都依勾選課次隨機出題喔！';
     showFeedGuideHighlight();
     showCaption(msg);
     if (els.feedDockCard) {
@@ -585,7 +595,7 @@
     clearVoiceGuide();
     const gid = state.guideSessionId;
 
-    const msg = '點飼料寫一個生字筆順就能拿到一份飼料，點下方動物聽考一字就能領養喔！';
+    const msg = '寫筆順拿飼料或直接聽考領養動物，還能轉扭蛋拿點心和裝飾喔！';
     showFeedGuideHighlight();
     showCaption(msg);
     if (els.feedDockCard) {
@@ -1534,8 +1544,8 @@
   function renderAnimalDock() {
     const selected = getSelectedLessons();
     const lesson = selected[0] || getLesson();
-    const isZy = isLessonZhuyin(lesson);
-    const scopeLabel = selected.length > 1 ? `已選 ${selected.length} 課` : `第 ${lesson.num} 課`;
+    const allZy = areAllSelectedZhuyin();
+    const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第 ${lesson.num} 課`;
     const totalAdopted = selected.reduce(
       (sum, l) => sum + ((window.FarmStorage.getLessonState(l.id).adopted) || []).length,
       0
@@ -1546,7 +1556,7 @@
     const subEl = document.getElementById('animal-dock-sub');
 
     if (tagEl) {
-      tagEl.textContent = isZy ? '🎧 玩法二・注音寫字' : '🎧 玩法二・聽考生字';
+      tagEl.textContent = allZy ? '🎧 玩法二・注音寫字' : '🎧 玩法二・聽考生字（隨機出題）';
     }
     if (els.animalDockHeading) {
       els.animalDockHeading.textContent = '聽考生字領養動物';
@@ -1555,94 +1565,64 @@
       progEl.textContent = `${scopeLabel}・已養 ${totalAdopted} 隻`;
     }
     if (subEl) {
-      subEl.textContent = isZy
+      subEl.textContent = allZy
         ? '寫對注音符號，答對由系統隨機送出可愛動物進樂園'
-        : '聽聲音寫對生字，答對由系統隨機送出動物進樂園';
+        : '依勾選課次隨機聽考 1 字，寫對就送動物進樂園';
     }
     if (!els.animalDockList) return;
     els.animalDockList.innerHTML = '';
   }
 
-  function startWriteForFeed(feed) {
-    const lesson = getLesson();
-    if (!feed) return;
-    if (isLessonZhuyin(lesson)) {
-      openDirectBuyFeed(feed);
+  function startWriteForFeed(feed, explicitCharObj = null) {
+    const selected = getSelectedLessons();
+    const fallbackLesson = selected[0] || getLesson();
+    if (areAllSelectedZhuyin() && !explicitCharObj) {
+      if (feed) openDirectBuyFeed(feed);
       return;
     }
+    const chosen = explicitCharObj || drawRandomFromDeck('feed', state.lastTestedChar);
+    if (!chosen) return;
+    const grade = getGrade();
+    const targetLesson = (grade && grade.lessons || []).find((l) => l.id === chosen._lessonId) || fallbackLesson;
+    const resolvedFeed = feed || pickSurpriseFeed(targetLesson) || (targetLesson.feeds && targetLesson.feeds[0]);
+    if (!resolvedFeed) return;
+
+    state.lastTestedChar = chosen.char;
     state.writeMode = 'feed';
-    state.writingFeed = feed;
+    state.writingFeed = resolvedFeed;
     state.selectedAnimal = null;
     state.adoptDictationQueue = [];
     state.adoptDictationIdx = 0;
-    state.selectedChar = pickNextFeedChar(lesson);
+    state.selectedChar = chosen;
     startDemoThenWrite();
   }
 
-  function startAdoptDictation(animal, feed, pendingChars = []) {
+  function startAdoptDictation(animal, feed) {
     const selectedLessons = getSelectedLessons();
-    const lesson = selectedLessons[0] || getLesson();
-    const poolAll = selectedLessons.length > 1
-      ? getSelectedCharsPool()
-      : (lesson.characters || []).map((c) => ({ ...c, _lessonId: lesson.id, _lessonNum: lesson.num, _lessonTitle: lesson.title }));
-    const targetLen = Math.min(1, Math.max(0, poolAll.length));
-    const queue = [];
-    const seen = new Set();
-    const pushUnique = (cObj) => {
-      if (!cObj || !cObj.char || seen.has(cObj.char) || queue.length >= targetLen) return;
-      seen.add(cObj.char);
-      queue.push(cObj);
-    };
+    const fallbackLesson = selectedLessons[0] || getLesson();
+    const chosen = drawRandomFromDeck('dictation', state.lastTestedChar);
+    if (!chosen) return;
 
-    const isMastered = (cObj) => {
-      const s = window.FarmStorage.getLessonState((cObj && cObj._lessonId) || lesson.id);
-      return Array.isArray(s.masteredChars) && s.masteredChars.includes(cObj.char);
-    };
+    const grade = getGrade();
+    const targetLesson = (grade && grade.lessons || []).find((l) => l.id === chosen._lessonId) || fallbackLesson;
+    const chosenAnimal = pickSurpriseAnimal(targetLesson) || animal || (targetLesson.animals && targetLesson.animals[0]) || null;
+    const chosenFeed = feed || pickSurpriseFeed(targetLesson) || (targetLesson.feeds && targetLesson.feeds[0]) || null;
 
-    const validPending = (Array.isArray(pendingChars) ? pendingChars : [])
-      .map((ch) => poolAll.find((c) => c.char === ch))
-      .filter(Boolean);
-    const unmasteredPending = validPending.find((c) => !isMastered(c));
-    if (unmasteredPending) {
-      pushUnique(unmasteredPending);
-    } else if (validPending.length > 0) {
-      pushUnique(validPending[0]);
-    }
-    if (queue.length < targetLen) {
-      let pool = poolAll.filter((c) => !isMastered(c) && !seen.has(c.char));
-      if (pool.length > 1 && state.lastTestedChar) {
-        pool = pool.filter((c) => c.char !== state.lastTestedChar);
-      }
-      if (pool.length > 0) {
-        pushUnique(pool[Math.floor(Math.random() * pool.length)]);
-      }
-    }
-    if (queue.length < targetLen) {
-      let pool = poolAll.filter((c) => !seen.has(c.char));
-      if (pool.length > 1 && state.lastTestedChar) {
-        pool = pool.filter((c) => c.char !== state.lastTestedChar);
-      }
-      if (pool.length > 0) {
-        pushUnique(pool[Math.floor(Math.random() * pool.length)]);
-      }
-    }
-    if (queue.length === 0) return;
-
-    state.lastTestedChar = queue[0].char;
+    state.lastTestedChar = chosen.char;
     state.writeMode = 'adopt-dictation';
-    state.writingFeed = feed || (lesson.feeds && lesson.feeds[0]) || null;
-    state.selectedAnimal = animal;
-    state.adoptDictationQueue = queue;
+    state.writingFeed = chosenFeed;
+    state.selectedAnimal = chosenAnimal;
+    state.adoptDictationQueue = [chosen];
     state.adoptDictationIdx = 0;
-    state.selectedChar = queue[0];
+    state.selectedChar = chosen;
     startDemoThenWrite();
   }
 
   function renderFeedDock() {
     const selected = getSelectedLessons();
     const lesson = selected[0] || getLesson();
-    const isZy = isLessonZhuyin(lesson);
-    const scopeLabel = selected.length > 1 ? `已選 ${selected.length} 課` : `第 ${lesson.num} 課`;
+    const allZy = areAllSelectedZhuyin();
+    const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第 ${lesson.num} 課`;
 
     let totalChars = 0;
     let doneChars = 0;
@@ -1659,10 +1639,14 @@
       });
     });
 
+    const tagEl = document.querySelector('#feed-dock-card .farm-quest-tag');
     const progEl = document.getElementById('farm-prog-feed');
     const stockEl = document.getElementById('farm-feed-stock-pill');
     const headingEl = document.getElementById('feed-dock-heading');
 
+    if (tagEl) {
+      tagEl.textContent = allZy ? '✏️ 玩法一・注音練習' : '✏️ 玩法一・筆順練習（可選字／隨機）';
+    }
     if (headingEl) {
       headingEl.textContent = '學習筆順領取飼料';
     }
@@ -1670,9 +1654,9 @@
       progEl.textContent = `${scopeLabel}・已寫 ${doneChars} / ${totalChars} 字`;
     }
     if (els.feedTrayHint) {
-      els.feedTrayHint.textContent = isZy
-        ? '答對注音題，答對由系統隨機送出驚喜飼料'
-        : '跟著筆順寫對生字，答對由系統隨機送出驚喜飼料';
+      els.feedTrayHint.textContent = allZy
+        ? '答對注音題，由系統隨機送出驚喜飼料'
+        : '依勾選課次隨機練習，也能自選不會的生字練習筆順';
     }
     if (stockEl) {
       stockEl.classList.toggle('hidden', totalFeedStock <= 0);
@@ -2039,7 +2023,6 @@
 
     const grade = getGrade();
     const allLessons = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
-    const totalLessons = allLessons.length || 12;
     const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
     const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
     const isSingle = Boolean(singleFocusLesson);
@@ -2053,107 +2036,39 @@
 
     const activeId = isSingle ? singleFocusLesson.id : state.currentLessonId;
     const tray = document.createElement('div');
-    const useGridMural = !isSingle
-      && targetIndices.length >= 5
-      && typeof window.TownJigsaw.createGridMuralElement === 'function';
+    els.farmMultiPuzzleStage.dataset.puzzleCount = String(isSingle ? 1 : targetIndices.length);
+    els.farmMultiPuzzleStage.dataset.clusterCount = '1';
+    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-pano' : 'is-multi-pano'} is-grid-mural`;
+    tray.className = `pano-runs-tray ${isSingle ? 'is-single' : ''} is-grid-mural`.trim();
 
-    if (useGridMural) {
-      els.farmMultiPuzzleStage.dataset.puzzleCount = String(targetIndices.length);
-      els.farmMultiPuzzleStage.dataset.clusterCount = '1';
-      els.farmMultiPuzzleStage.className = 'farm-multi-puzzle-stage is-multi-pano is-grid-mural';
-      tray.className = 'pano-runs-tray is-grid-mural';
-
-      const muralEl = window.TownJigsaw.createGridMuralElement({
-        indices: targetIndices,
-        allLessons,
-        gradeNum,
-        townTiles: town.tiles,
-        activeLessonId: activeId,
-        getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
-        renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
-        onSelectLesson: (les) => {
-          window.FarmSound.unlockVoice();
-          window.FarmSound.strokeOk();
-          if (state.currentLessonId !== les.id) {
-            state.currentLessonId = les.id;
-            renderFarm();
-          }
-        },
-        onZoomLesson: (les) => {
-          window.FarmSound.unlockVoice();
-          window.FarmSound.strokeOk();
+    const muralEl = window.TownJigsaw.createGridMuralElement({
+      indices: targetIndices,
+      allLessons,
+      gradeNum,
+      townTiles: town.tiles,
+      activeLessonId: activeId,
+      isSingleFocus: isSingle,
+      getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
+      renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
+      onSelectLesson: (les) => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        if (state.currentLessonId !== les.id) {
           state.currentLessonId = les.id;
-          state.farmSingleFocus = true;
           renderFarm();
-        },
-        onClickAnimal: handlePuzzlePieceAnimalClick
-      });
-      tray.appendChild(muralEl);
-      els.farmMultiPuzzleStage.appendChild(tray);
-
-      if (typeof window.TownJigsaw.formatGridSummary === 'function') {
-        const summaryTxt = window.TownJigsaw.formatGridSummary(targetIndices, allLessons);
-        if (summaryTxt) {
-          const hint = document.createElement('div');
-          hint.className = 'farm-puzzle-cluster-hint';
-          hint.textContent = summaryTxt;
-          els.farmMultiPuzzleStage.appendChild(hint);
         }
-      }
-      return;
-    }
-
-    const runs = window.TownJigsaw.clusterAdjacentLessons(targetIndices, totalLessons, 4);
-    els.farmMultiPuzzleStage.dataset.puzzleCount = String(isSingle ? 1 : selectedLessons.length);
-    els.farmMultiPuzzleStage.dataset.clusterCount = String(runs.length);
-    els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-pano' : 'is-multi-pano'}`;
-    tray.className = `pano-runs-tray ${isSingle ? 'is-single' : ''}`.trim();
-
-    runs.forEach((run) => {
-      const el = window.TownJigsaw.createPanoRunElement({
-        run,
-        allLessons,
-        gradeNum,
-        townTiles: town.tiles,
-        activeLessonId: activeId,
-        mode: isSingle ? 'care-single' : 'care-multi',
-        getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
-        renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
-        onSelectLesson: (les) => {
-          window.FarmSound.unlockVoice();
-          window.FarmSound.strokeOk();
-          if (state.currentLessonId !== les.id) {
-            state.currentLessonId = les.id;
-            renderFarm();
-          }
-        },
-        onZoomLesson: (les) => {
-          window.FarmSound.unlockVoice();
-          window.FarmSound.strokeOk();
-          state.currentLessonId = les.id;
-          state.farmSingleFocus = true;
-          renderFarm();
-        },
-        onClickAnimal: handlePuzzlePieceAnimalClick
-      });
-
-      if (!isSingle) {
-        el.style.flex = `${run.aspect.toFixed(3)} 1 0`;
-      }
-      tray.appendChild(el);
+      },
+      onZoomLesson: (les) => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        state.currentLessonId = les.id;
+        state.farmSingleFocus = true;
+        renderFarm();
+      },
+      onClickAnimal: handlePuzzlePieceAnimalClick
     });
-
+    tray.appendChild(muralEl);
     els.farmMultiPuzzleStage.appendChild(tray);
-
-    if (!isSingle) {
-      const summaryTxt = window.TownJigsaw.formatRunSummary(runs, allLessons);
-      if (summaryTxt) {
-        const hint = document.createElement('div');
-        hint.className = 'farm-puzzle-cluster-hint';
-        hint.textContent = summaryTxt;
-        els.farmMultiPuzzleStage.appendChild(hint);
-      }
-    }
   }
 
   function renderFarmZones() {
@@ -2529,6 +2444,101 @@
     return null;
   }
 
+  function renderStrokeCharPicker() {
+    if (!els.strokeCharPickerBar || !els.strokeCharChips) return;
+    const isFeedMode = state.writeMode === 'feed';
+    els.strokeCharPickerBar.classList.toggle('hidden', !isFeedMode);
+    if (!isFeedMode) {
+      els.strokeCharPickerBar.classList.remove('is-expanded');
+      if (els.btnStrokePickerToggle) {
+        els.btnStrokePickerToggle.textContent = '📂 展開全部生字';
+      }
+      return;
+    }
+
+    const selectedLessons = getSelectedLessons();
+    const lessonsToShow = selectedLessons.length > 0 ? selectedLessons : [getLesson()];
+    const hasAnyHanzi = lessonsToShow.some((l) => (l.characters || []).some((c) => !c.isZhuyin));
+    const scopeText = lessonsToShow.length > 1
+      ? formatLessonRangeChip(lessonsToShow)
+      : `第 ${lessonsToShow[0].num} 課`;
+
+    let totalChars = 0;
+    const frag = document.createDocumentFragment();
+    let activeBtn = null;
+
+    lessonsToShow.forEach((les) => {
+      const chars = (les.characters || []).filter((c) => (hasAnyHanzi ? !c.isZhuyin : true));
+      if (chars.length === 0) return;
+      totalChars += chars.length;
+
+      if (lessonsToShow.length > 1) {
+        const div = document.createElement('span');
+        div.className = 'stroke-lesson-divider';
+        div.textContent = `第 ${les.num} 課`;
+        frag.appendChild(div);
+      }
+
+      const save = window.FarmStorage.getLessonState(les.id);
+      const masteredSet = new Set(save.masteredChars || []);
+
+      chars.forEach((cObj) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isMastered = masteredSet.has(cObj.char);
+        const curLesId = (state.selectedChar && state.selectedChar._lessonId) || les.id;
+        const isActive = Boolean(
+          state.selectedChar
+          && state.selectedChar.char === cObj.char
+          && curLesId === les.id
+        );
+        btn.className = `stroke-char-chip ${isMastered ? 'is-mastered' : ''} ${isActive ? 'is-active' : ''}`.trim();
+        btn.dataset.char = cObj.char;
+        btn.dataset.lessonId = les.id;
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.title = `${cObj.char}（${cObj.word || ''}）${cObj.zhuyin ? ` ${cObj.zhuyin}` : ''}${isMastered ? '・已練過' : ''}`;
+        btn.innerHTML = `<span class="stroke-chip-glyph">${cObj.char}</span>${isMastered ? '<span class="stroke-chip-check" aria-hidden="true">✓</span>' : ''}`;
+        btn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          const chosenObj = {
+            ...cObj,
+            _lessonId: les.id,
+            _lessonNum: les.num,
+            _lessonTitle: les.title
+          };
+          const chosenFeed = pickSurpriseFeed(les) || state.writingFeed || (les.feeds && les.feeds[0]);
+          if (els.strokeCharPickerBar) {
+            els.strokeCharPickerBar.classList.remove('is-expanded');
+          }
+          if (els.btnStrokePickerToggle) {
+            els.btnStrokePickerToggle.textContent = '📂 展開全部生字';
+          }
+          startWriteForFeed(chosenFeed, chosenObj);
+        });
+        if (isActive) activeBtn = btn;
+        frag.appendChild(btn);
+      });
+    });
+
+    els.strokeCharChips.innerHTML = '';
+    els.strokeCharChips.appendChild(frag);
+    if (els.strokePickerScope) {
+      els.strokePickerScope.textContent = `📋 選不會的字來寫（${scopeText}・共 ${totalChars} 字）`;
+    }
+    if (activeBtn) {
+      requestAnimationFrame(() => {
+        try {
+          els.strokeCharChips.scrollLeft = Math.max(
+            0,
+            activeBtn.offsetLeft - (els.strokeCharChips.clientWidth / 2) + (activeBtn.offsetWidth / 2)
+          );
+        } catch (_) {}
+      });
+    }
+  }
+
   function runWriteSymbolStep(sessionId, options = {}) {
     if (sessionId !== state.writeSessionId) return;
     const isFeedMode = state.writeMode === 'feed';
@@ -2558,6 +2568,7 @@
     if (els.writeBoardWrap) els.writeBoardWrap.classList.toggle('dual-write-mode', isDualFeedWrite);
     if (els.writeDemoPanel) els.writeDemoPanel.classList.toggle('hidden', !isDualFeedWrite);
     if (els.writePracticeTag) els.writePracticeTag.classList.toggle('hidden', !isDualFeedWrite);
+    renderStrokeCharPicker();
     showScreen('write');
 
     if (els.btnWritePeekDemo) {
@@ -2846,33 +2857,18 @@
     const prevChar = state.selectedChar ? state.selectedChar.char : '';
     const lesson = getLesson();
     state.lastTestedChar = prevChar;
-    let nextObj = pickNextCharacter(lesson);
-    if (nextObj && nextObj.char === prevChar) {
-      // Force choosing a different character if the lesson has more than one char
-      const selectedLessons = getSelectedLessons();
-      const pool = [];
-      (selectedLessons.length > 0 ? selectedLessons : [lesson]).forEach((les) => {
-        (les.characters || []).forEach((c) => {
-          if (!c.isZhuyin && c.char !== prevChar) {
-            pool.push({ ...c, _lessonId: les.id, _lessonNum: les.num, _lessonTitle: les.title });
-          }
-        });
-      });
-      if (pool.length > 0) {
-        nextObj = pool[Math.floor(Math.random() * pool.length)];
-      }
-    }
+    const nextObj = state.writeMode === 'adopt-dictation'
+      ? drawRandomFromDeck('dictation', prevChar)
+      : pickNextCharacter(lesson);
     if (!nextObj) return;
     state.selectedChar = nextObj;
     if (state.writeMode === 'adopt-dictation') {
-      const q = Array.isArray(state.adoptDictationQueue) ? state.adoptDictationQueue : [];
-      const idx = Math.min(Math.max(0, state.adoptDictationIdx || 0), Math.max(0, q.length - 1));
-      if (q.length > 0) {
-        q[idx] = nextObj;
-      } else {
-        state.adoptDictationQueue = [nextObj];
-        state.adoptDictationIdx = 0;
-      }
+      const grade = getGrade();
+      const targetLesson = (grade && grade.lessons || []).find((l) => l.id === nextObj._lessonId) || lesson;
+      state.selectedAnimal = pickSurpriseAnimal(targetLesson) || state.selectedAnimal;
+      state.writingFeed = pickSurpriseFeed(targetLesson) || state.writingFeed;
+      state.adoptDictationQueue = [nextObj];
+      state.adoptDictationIdx = 0;
       startDemoThenWrite({ keepDictationQueue: true });
     } else {
       startDemoThenWrite();
@@ -2950,21 +2946,23 @@
       window.FarmSound.success();
       const targetLessonId = (target && target._lessonId) || lesson.id;
       if (isFeedMode) {
-        const batchRes = (typeof window.FarmStorage.recordFeedPurchaseChar === 'function')
-          ? window.FarmStorage.recordFeedPurchaseChar(targetLessonId, feed.id, target.char)
-          : { data: { inventory: { [feed.id]: 1 } }, pendingChars: [target.char], pendingCount: 1 };
-        if (targetLessonId !== lesson.id && typeof window.FarmStorage.grantFeed === 'function') {
-          window.FarmStorage.grantFeed(lesson.id, feed.id, 1);
+        if (typeof window.FarmStorage.addFeed === 'function') {
+          window.FarmStorage.addFeed(targetLessonId, feed.id, 1);
+        }
+        if (typeof window.FarmStorage.markCharMastered === 'function') {
+          window.FarmStorage.markCharMastered(targetLessonId, target.char);
         }
         clearCareSelections();
-        state.lastPracticedCharForFeed = target.char;
-        const feedTotal = (window.FarmStorage.getLessonState(lesson.id).inventory[feed.id]) || ((batchRes.data && batchRes.data.inventory && batchRes.data.inventory[feed.id]) || 1);
+        const feedTotal = (window.FarmStorage.getLessonState(targetLessonId).inventory[feed.id]) || 1;
         setTimeout(() => {
           if (sessionId !== state.writeSessionId) return;
           els.adoptedAvatar.innerHTML = `<div class="adopted-feed-emoji">${feed.emoji}</div>`;
           els.adoptedTitle.textContent = `🎉 系統送出「${feed.name} ×1」！`;
           els.adoptedDesc.textContent = `「${target.char}」寫對了！共有 ${feedTotal} 份 ${feed.emoji} ${feed.name}，回樂園點動物就能直接餵牠吃！`;
-          if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.remove('hidden');
+          if (els.btnWriteNextFeed) {
+            els.btnWriteNextFeed.textContent = '✍️ 繼續隨機寫下一字';
+            els.btnWriteNextFeed.classList.remove('hidden');
+          }
           if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🥕 回樂園餵動物';
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
@@ -2990,22 +2988,19 @@
         }
 
         const batchChars = state.adoptDictationQueue.map((c) => c.char);
-        const save = window.FarmStorage.getLessonState(lesson.id);
-        const existingCount = save.adopted.filter((a) => a.animalId === animal.id).length;
+        const saveTarget = window.FarmStorage.getLessonState(targetLessonId);
+        const existingCount = saveTarget.adopted.filter((a) => a.animalId === animal.id).length;
         const pose = POSES[existingCount % POSES.length];
 
-        if (targetLessonId !== lesson.id && typeof window.FarmStorage.markCharMastered === 'function') {
-          batchChars.forEach((ch) => window.FarmStorage.markCharMastered(targetLessonId, ch));
-        }
         if (typeof window.FarmStorage.completeBatchAdoption === 'function') {
-          window.FarmStorage.completeBatchAdoption(lesson.id, {
-            chars: targetLessonId === lesson.id ? batchChars : [],
+          window.FarmStorage.completeBatchAdoption(targetLessonId, {
+            chars: batchChars,
             animalId: animal.id,
             pose,
             consumeFeedId: null
           });
         } else {
-          window.FarmStorage.addAdoption(lesson.id, { char: batchChars[0], animalId: animal.id, pose });
+          window.FarmStorage.addAdoption(targetLessonId, { char: batchChars[0], animalId: animal.id, pose });
         }
 
         let petRewardMsg = '';
@@ -3022,8 +3017,11 @@
           if (sessionId !== state.writeSessionId) return;
           els.adoptedAvatar.innerHTML = renderAnimalSVG(animal.id, pose);
           els.adoptedTitle.textContent = `🎉 系統送出新夥伴「${animal.name}」！`;
-          els.adoptedDesc.textContent = `「${batchChars.join('、')}」寫對了！系統送出可愛的${animal.name}住進動物城鎮囉！${petRewardMsg}${unlockMsg}`;
-          if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
+          els.adoptedDesc.textContent = `「${batchChars.join('、')}」寫對了！系統送出可愛的${animal.name}住進第 ${target._lessonNum || lesson.num} 課城鎮囉！${petRewardMsg}${unlockMsg}`;
+          if (els.btnWriteNextFeed) {
+            els.btnWriteNextFeed.textContent = '🎧 繼續隨機聽考下一字';
+            els.btnWriteNextFeed.classList.remove('hidden');
+          }
           if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🐾 回樂園看牠';
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
@@ -4337,9 +4335,35 @@
     els.btnChangeChar.addEventListener('click', () => {
       els.modalFail.classList.add('hidden');
       const lesson = getLesson();
-      state.selectedChar = state.writeMode === 'feed' ? pickNextFeedChar(lesson) : pickNextCharacter(lesson);
+      state.selectedChar = state.writeMode === 'feed'
+        ? pickNextFeedChar(lesson)
+        : (state.writeMode === 'adopt-dictation'
+          ? drawRandomFromDeck('dictation', state.lastTestedChar)
+          : pickNextCharacter(lesson));
       startDemoThenWrite();
     });
+
+    if (els.btnStrokeRandomNext) {
+      els.btnStrokeRandomNext.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const nextChar = drawRandomFromDeck('feed', state.selectedChar ? state.selectedChar.char : state.lastTestedChar);
+        if (!nextChar) return;
+        const grade = getGrade();
+        const targetLesson = (grade && grade.lessons || []).find((l) => l.id === nextChar._lessonId) || getLesson();
+        const nextFeed = pickSurpriseFeed(targetLesson) || state.writingFeed || (targetLesson.feeds && targetLesson.feeds[0]);
+        startWriteForFeed(nextFeed, nextChar);
+      });
+    }
+
+    if (els.btnStrokePickerToggle && els.strokeCharPickerBar) {
+      els.btnStrokePickerToggle.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const expanded = els.strokeCharPickerBar.classList.toggle('is-expanded');
+        els.btnStrokePickerToggle.textContent = expanded ? '🔼 收合選單' : '📂 展開全部生字';
+      });
+    }
 
     if (els.feedDockCard) {
       els.feedDockCard.addEventListener('click', () => {
@@ -4348,7 +4372,7 @@
         window.FarmSound.strokeOk();
         const lesson = getLesson();
         const surpriseFeed = pickSurpriseFeed(lesson);
-        if (surpriseFeed) startWriteForFeed(surpriseFeed);
+        startWriteForFeed(surpriseFeed);
       });
     }
 
@@ -4360,7 +4384,7 @@
         const lesson = getLesson();
         const surpriseAnimal = pickSurpriseAnimal(lesson);
         if (!surpriseAnimal) return;
-        if (isLessonZhuyin(lesson)) {
+        if (areAllSelectedZhuyin()) {
           state.writeMode = 'adopt';
           state.writingFeed = null;
           state.selectedAnimal = surpriseAnimal;
@@ -4368,7 +4392,7 @@
           startDemoThenWrite();
           return;
         }
-        startAdoptDictation(surpriseAnimal, pickSurpriseFeed(lesson), getAdoptBatchInfo(lesson).pending);
+        startAdoptDictation(surpriseAnimal, pickSurpriseFeed(lesson));
       });
     }
 
@@ -4378,10 +4402,12 @@
         window.FarmSound.strokeOk();
         els.modalAdopted.classList.add('hidden');
         const lesson = getLesson();
-        const nextFeed = pickSurpriseFeed(lesson) || state.writingFeed || (lesson.feeds && lesson.feeds[0]);
-        if (nextFeed) {
-          startWriteForFeed(nextFeed);
+        if (state.writeMode === 'adopt-dictation') {
+          startAdoptDictation(pickSurpriseAnimal(lesson), pickSurpriseFeed(lesson));
+          return;
         }
+        const nextFeed = pickSurpriseFeed(lesson) || state.writingFeed || (lesson.feeds && lesson.feeds[0]);
+        startWriteForFeed(nextFeed);
       });
     }
 
