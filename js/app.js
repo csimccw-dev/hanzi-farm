@@ -1484,7 +1484,7 @@
     if (els.statCharCount) els.statCharCount.textContent = `${gate.done} / ${gate.total}`;
     if (els.farmBgImg) {
       const targetSrc = window.TownJigsaw
-        ? window.TownJigsaw.getTownImageUrl(grade.gradeNum || state.portalGradeNum)
+        ? window.TownJigsaw.getTownImageUrl(grade.gradeNum || state.portalGradeNum, Array.isArray(grade && grade.lessons) ? grade.lessons.length : (townStats.totalLessons || 12))
         : `./images/${lesson.bgImage}?v=14`;
       if (!els.farmBgImg.getAttribute('src') || !els.farmBgImg.getAttribute('src').includes(targetSrc)) {
         els.farmBgImg.src = targetSrc;

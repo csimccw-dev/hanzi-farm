@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '92';
+  const CACHE_VER = '93';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
@@ -17,7 +17,8 @@ window.CurriculumLoader = (() => {
 
   // Tile-specific world alignment so fish/aquatic species stay on water-rich tiles and meadow animals on farm meadows
   const GRADE_TILE_WORLDS = {
-    1: { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 5, 10: 0, 11: 3 },
+    '1_10': { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 0 },
+    1: { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 3, 10: 0, 11: 0 },
     2: { 0: 1, 1: 1, 2: 0, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1, 8: 4, 9: 1, 10: 1, 11: 1 }
   };
 
@@ -98,7 +99,10 @@ window.CurriculumLoader = (() => {
     const biomePalette = GRADE_BIOME_WORLDS[gNum] || [0, 1, 2, 3, 4, 5];
 
     // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON with biome-matched animals
-    const tileOverrides = GRADE_TILE_WORLDS[gNum] || null;
+    const lessonCount = (bookJson.lessons || []).length;
+    const tileOverrides = (gNum === 1 && lessonCount === 10 && GRADE_TILE_WORLDS['1_10'])
+      ? GRADE_TILE_WORLDS['1_10']
+      : (GRADE_TILE_WORLDS[gNum] || null);
     const hydratedLessons = [...(bookJson.lessons || [])]
       .sort((a, b) => Number(a.num) - Number(b.num))
       .map((les) => {

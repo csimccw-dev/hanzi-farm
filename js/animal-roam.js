@@ -8,6 +8,26 @@ window.AnimalRoam = (() => {
   const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus']);
   const SWIM_CAPABLE = new Set(['clownfish', 'turtle', 'octopus', 'duck', 'seal', 'penguin']);
   const ALL_STATES = ['walking', 'sitting', 'sleeping', 'playing', 'standing'];
+  const SPECIES_SIZE_SCALE = {
+    clownfish: 0.68,
+    squirrel: 0.74,
+    rabbit: 0.78,
+    duck: 0.78,
+    owl: 0.80,
+    octopus: 0.80,
+    turtle: 0.82,
+    penguin: 0.84,
+    monkey: 0.88,
+    fox: 0.90,
+    seal: 0.94,
+    sheep: 0.96,
+    deer: 1.04,
+    panda: 1.06,
+    lion: 1.12,
+    polarbear: 1.16,
+    elephant: 1.22,
+    giraffe: 1.28
+  };
 
   const REDUCED_MOTION = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -94,7 +114,9 @@ window.AnimalRoam = (() => {
     el.classList.toggle('is-in-water', inWater);
 
     const depthScale = clamp(0.84 + (y / 100) * 0.22, 0.88, 1.05);
+    const speciesScale = SPECIES_SIZE_SCALE[animalId] || 0.94;
     el.style.setProperty('--roam-depth-scale', depthScale.toFixed(3));
+    el.style.setProperty('--species-scale', speciesScale.toFixed(3));
 
     const wrap = el.querySelector('.animal-art-wrap');
     if (wrap) {
@@ -121,10 +143,10 @@ window.AnimalRoam = (() => {
     }
   }
 
-  function resolveZoneForActor(gradeNum, tileIdx, animalId, idx = 0) {
+  function resolveZoneForActor(gradeNum, tileIdx, animalId, idx = 0, totalLessons = 12) {
     const sh = window.SceneHabitats;
     if (sh && typeof sh.getZonesForAnimal === 'function') {
-      const info = sh.getZonesForAnimal(gradeNum, tileIdx, animalId);
+      const info = sh.getZonesForAnimal(gradeNum, tileIdx, animalId, totalLessons);
       const list = info && Array.isArray(info.matchingZones) && info.matchingZones.length > 0
         ? info.matchingZones
         : (info && info.primaryZone ? [info.primaryZone] : []);
@@ -222,6 +244,7 @@ window.AnimalRoam = (() => {
     savedPositions.set(actor.uid, {
       gradeNum: actor.gradeNum,
       tileIdx: actor.tileIdx,
+      totalLessons: actor.totalLessons,
       x: actor.x,
       y: actor.y,
       facingRight: actor.facingRight,
@@ -316,6 +339,7 @@ window.AnimalRoam = (() => {
     const isCompact = Boolean(opts && opts.isCompact);
     const layerGrade = Number((opts && opts.gradeNum !== undefined ? opts.gradeNum : animalsLayer.dataset.gradeNum) || 4);
     const layerTileIdx = Number((opts && opts.tileIdx !== undefined ? opts.tileIdx : animalsLayer.dataset.tileIdx) || 0);
+    const layerTotalLessons = Number((opts && opts.totalLessons !== undefined ? opts.totalLessons : animalsLayer.dataset.totalLessons) || 12);
     const sprites = Array.from(animalsLayer.querySelectorAll('.scenic-animal-sprite'));
     const showcaseStates = ['walking', 'sleeping', 'sitting', 'walking', 'playing', 'standing'];
     const sh = window.SceneHabitats;
@@ -328,16 +352,17 @@ window.AnimalRoam = (() => {
       const tileName = sprite.dataset.tileName || '動物樂園';
       const gradeNum = Number(sprite.dataset.gradeNum || layerGrade) || 4;
       const tileIdx = Number(sprite.dataset.tileIdx !== undefined ? sprite.dataset.tileIdx : layerTileIdx) || 0;
+      const totalLessons = Number(sprite.dataset.totalLessons || layerTotalLessons) || 12;
       const hearts = Math.max(1, Number(sprite.dataset.hearts) || 1);
       const talentLv = Math.max(0, Number(sprite.dataset.talentLv) || 0);
-      const zone = resolveZoneForActor(gradeNum, tileIdx, animalId, idx);
+      const zone = resolveZoneForActor(gradeNum, tileIdx, animalId, idx, totalLessons);
 
       ensureFxElements(sprite);
 
       const saved = savedPositions.get(uid);
-      const sameTileSaved = saved && saved.gradeNum === gradeNum && saved.tileIdx === tileIdx ? saved : null;
+      const sameTileSaved = saved && saved.gradeNum === gradeNum && saved.tileIdx === tileIdx && saved.totalLessons === totalLessons ? saved : null;
       const spawnPt = sh && typeof sh.getSpawnPoint === 'function'
-        ? sh.getSpawnPoint(gradeNum, tileIdx, animalId, idx)
+        ? sh.getSpawnPoint(gradeNum, tileIdx, animalId, idx, totalLessons)
         : { x: parseFloat(sprite.dataset.baseX) || 50, y: parseFloat(sprite.dataset.baseY) || 74 };
 
       let startX = parseFloat(sprite.dataset.baseX) || spawnPt.x;
@@ -358,6 +383,7 @@ window.AnimalRoam = (() => {
         tileName,
         gradeNum,
         tileIdx,
+        totalLessons,
         zone,
         isCompact,
         hearts,
@@ -431,7 +457,9 @@ window.AnimalRoam = (() => {
           animalId: actor.animalId,
           gradeNum: actor.gradeNum,
           tileIdx: actor.tileIdx,
+          totalLessons: actor.totalLessons,
           zoneType: actor.zone ? actor.zone.type : '',
+          speciesScale: SPECIES_SIZE_SCALE[actor.animalId] || 0.94,
           x: Number(actor.x.toFixed(2)),
           y: Number(actor.y.toFixed(2)),
           state: actor.state,

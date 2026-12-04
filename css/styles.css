@@ -9033,8 +9033,8 @@ body.writing-focus-mode .global-voice-caption {
 }
 
 .sprite-body {
-  width: clamp(58px, 7.6vw, 86px);
-  height: clamp(58px, 7.6vw, 86px);
+  width: clamp(48px, 6.0vw, 70px);
+  height: clamp(48px, 6.0vw, 70px);
   filter: none;
 }
 
@@ -10040,15 +10040,20 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
 }
 
 .scenic-animal-sprite {
-  transform: translate(-50%, -74%) scale(var(--roam-depth-scale, 1));
+  transform: translate(-50%, -74%) scale(calc(var(--roam-depth-scale, 1) * var(--species-scale, 1)));
 }
 
 .scenic-animal-sprite:hover {
-  transform: translate(-50%, -80%) scale(calc(var(--roam-depth-scale, 1) * 1.08));
+  transform: translate(-50%, -80%) scale(calc(var(--roam-depth-scale, 1) * var(--species-scale, 1) * 1.08));
 }
 
 .pano-zones-overlay.is-iso-mural .pano-animal-compact {
-  transform: translate(-50%, -74%) scale(calc(0.58 * var(--roam-depth-scale, 1))) !important;
+  transform: translate(-50%, -74%) scale(calc(var(--grid-animal-scale, 0.45) * var(--roam-depth-scale, 1) * var(--species-scale, 1))) !important;
+}
+
+.pano-zones-overlay.is-iso-mural .pano-animal-compact .sprite-tag {
+  font-size: 0.64rem;
+  padding: 1px 5px;
 }
 
 .scenic-animal-sprite.is-in-water .animal-ground-shadow {
