@@ -1,4 +1,6 @@
-/* ==================== V80 STUDIO GHIBLI LIVING SCENERY LAYER ==================== */
+/* ==================== V81 MULTI-LAYER LIVING SCENERY CSS ==================== */
+/* Base images remain 100% static and crisp (zero distortion). */
+/* Only independent physical overlays (waterfalls, windmills, grass tufts, foliage, sparkles, motes) animate. */
 #living-bg-stage {
   position: fixed;
   inset: 0;
@@ -7,7 +9,6 @@
   overflow: hidden;
 }
 
-#living-bg-webgl,
 #living-bg-fx {
   position: absolute;
   inset: 0;
@@ -17,25 +18,11 @@
   pointer-events: none;
 }
 
-#living-bg-webgl {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-body.living-webgl-ready #living-bg-webgl {
-  opacity: 1;
-}
-
-body.living-webgl-ready {
-  background-attachment: fixed;
-}
-
 #app.app-shell {
   position: relative;
   z-index: 1;
 }
 
-.pano-living-canvas,
 .pano-fx-canvas {
   position: absolute;
   inset: 0;
@@ -43,26 +30,13 @@ body.living-webgl-ready {
   height: 100%;
   display: block;
   pointer-events: none;
-}
-
-.pano-living-canvas {
-  z-index: 1;
+  z-index: 3;
 }
 
 .pano-run-svg,
 .town-pano-svg {
   position: relative;
   z-index: 2;
-}
-
-/* When living canvas is active inside a pano card, let the SVG hold ONLY live animated props above the canvas */
-.pano-run-card.has-living-canvas .pano-run-svg .pano-static-img,
-.town-pano-row.has-living-canvas .town-pano-svg .pano-static-img {
-  opacity: 0;
-}
-
-.pano-fx-canvas {
-  z-index: 3;
 }
 
 .pano-zones-overlay,
@@ -81,11 +55,6 @@ body.living-webgl-ready {
   to   { transform: rotate(-360deg); }
 }
 
-@keyframes ghibliDriftCloudSlow {
-  0%, 100% { transform: translateX(-28px); }
-  50%      { transform: translateX(34px); }
-}
-
 @keyframes ghibliSmokeRise {
   0%   { transform: translate(0px, 8px) scale(0.75); opacity: 0; }
   25%  { opacity: 0.72; }
@@ -99,29 +68,57 @@ body.living-webgl-ready {
   100% { transform: translate(8px, -36px) scale(1.42); opacity: 0; }
 }
 
+@keyframes ghibliWaterfallFlow {
+  from { transform: translateY(-48px); }
+  to   { transform: translateY(0px); }
+}
+
+@keyframes ghibliStreamFlow {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: -44; }
+}
+
+@keyframes ghibliCrystalTwinkle {
+  0%, 100% { opacity: 0.22; transform: scale(0.58) rotate(0deg); }
+  45%      { opacity: 1;    transform: scale(1.18) rotate(12deg); }
+  65%      { opacity: 0.85; transform: scale(0.95) rotate(-6deg); }
+}
+
+@keyframes ghibliButterflyFlutter {
+  0%, 100% { transform: translate(0px, 0px) scaleX(1); }
+  25%      { transform: translate(8px, -6px) scaleX(0.55); }
+  50%      { transform: translate(16px, 2px) scaleX(1); }
+  75%      { transform: translate(7px, 7px) scaleX(0.55); }
+}
+
+@keyframes ghibliWaveShimmer {
+  0%, 100% { transform: translateX(-8px); opacity: 0.35; }
+  50%      { transform: translateX(8px);  opacity: 0.78; }
+}
+
 @keyframes ghibliLighthouseSweep {
-  0%, 100% { transform: rotate(-18deg); opacity: 0.30; }
-  50%      { transform: rotate(20deg);  opacity: 0.62; }
+  0%, 100% { transform: rotate(-18deg); opacity: 0.28; }
+  50%      { transform: rotate(20deg);  opacity: 0.58; }
 }
 
 @keyframes ghibliSunbeamBreath {
-  0%, 100% { opacity: 0.22; transform: translateX(-14px) skewX(-2deg); }
-  50%      { opacity: 0.50; transform: translateX(18px) skewX(2deg); }
+  0%, 100% { opacity: 0.16; transform: translateX(-14px) skewX(-2deg); }
+  50%      { opacity: 0.42; transform: translateX(18px) skewX(2deg); }
 }
 
 @keyframes ghibliGrassSway {
-  0%, 100% { transform: rotate(-5.5deg); }
-  50%      { transform: rotate(6.5deg); }
+  0%, 100% { transform: rotate(-6.5deg); }
+  50%      { transform: rotate(7.5deg); }
 }
 
 @keyframes ghibliLampGlow {
-  0%, 100% { opacity: 0.42; transform: scale(0.92); }
-  50%      { opacity: 0.85; transform: scale(1.12); }
+  0%, 100% { opacity: 0.40; transform: scale(0.92); }
+  50%      { opacity: 0.88; transform: scale(1.14); }
 }
 
 @keyframes ghibliStarTwinkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.75); }
-  50%      { opacity: 1;    transform: scale(1.2); }
+  0%, 100% { opacity: 0.28; transform: scale(0.75); }
+  50%      { opacity: 1;    transform: scale(1.25); }
 }
 
 @keyframes ghibliBirdSoar {
@@ -133,10 +130,10 @@ body.living-webgl-ready {
 }
 
 @keyframes ghibliShootingStar {
-  0%, 72%  { transform: translate(0, 0) scale(0.5); opacity: 0; }
-  76%      { opacity: 0.95; }
-  84%      { transform: translate(180px, 72px) scale(1); opacity: 0.85; }
-  88%, 100%{ transform: translate(230px, 92px) scale(0.2); opacity: 0; }
+  0%, 72%   { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  76%       { opacity: 0.95; }
+  84%       { transform: translate(180px, 72px) scale(1); opacity: 0.85; }
+  88%, 100% { transform: translate(230px, 92px) scale(0.2); opacity: 0; }
 }
 
 .ghibli-windmill-rotor {
@@ -158,8 +155,29 @@ body.living-webgl-ready {
   animation: ghibliSpinCCW 14s linear infinite;
 }
 
-.ghibli-cloud-prop {
-  animation: ghibliDriftCloudSlow var(--cloud-dur, 26s) ease-in-out infinite;
+.ghibli-waterfall-scroll {
+  animation: ghibliWaterfallFlow var(--wf-dur, 1.35s) linear infinite;
+}
+
+.ghibli-stream-flow {
+  stroke-dasharray: 12 10;
+  animation: ghibliStreamFlow var(--stream-dur, 1.8s) linear infinite;
+}
+
+.ghibli-crystal-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghibliCrystalTwinkle var(--twinkle-dur, 2.6s) ease-in-out infinite;
+}
+
+.ghibli-butterfly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghibliButterflyFlutter var(--fly-dur, 7.5s) ease-in-out infinite;
+}
+
+.ghibli-wave-shimmer {
+  animation: ghibliWaveShimmer var(--wave-dur, 4.2s) ease-in-out infinite;
 }
 
 .ghibli-smoke-puff {
@@ -181,7 +199,7 @@ body.living-webgl-ready {
 
 .ghibli-grass-tuft {
   transform-box: view-box;
-  animation: ghibliGrassSway var(--sway-dur, 3.6s) ease-in-out infinite;
+  animation: ghibliGrassSway var(--sway-dur, 3.4s) ease-in-out infinite;
 }
 
 .ghibli-lamp-halo {
@@ -204,13 +222,8 @@ body.living-webgl-ready {
 
 @media (prefers-reduced-motion: reduce) {
   #living-bg-stage,
-  .pano-living-canvas,
   .pano-fx-canvas,
   .pano-live-props {
     display: none !important;
-  }
-  .pano-run-card.has-living-canvas .pano-run-svg .pano-static-img,
-  .town-pano-row.has-living-canvas .town-pano-svg .pano-static-img {
-    opacity: 1 !important;
   }
 }

@@ -1,5 +1,7 @@
-// v80 Studio Ghibli Living Animated Backgrounds Engine
-// Combines real-time WebGL foliage/water/light shader + 2D atmospheric canvas FX + world-anchored SVG props
+// v81 Physically-Grounded Multi-Layer Living Scenery Engine
+// Zero base-image warping or WebGL UV distortion: static architecture, fences, characters, and terrain stay 100% crisp.
+// Animates only physical moving elements: downward clip-masked waterfalls, spinning windmills, swaying grass/foliage,
+// drifting painterly radial-gradient clouds, butterflies/birds, 2x floating air light motes, and twinkling crystals/stars/potions.
 window.LivingScene = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const PANO_W = 3888;
@@ -16,411 +18,479 @@ window.LivingScene = (() => {
   let startMs = performance.now();
   let lastFrameMs = startMs;
   let fpsAvg = 60;
+  let wfIdSeq = 0;
 
-  // Texture cache keyed by resolved image URL
   const imageCache = new Map();
 
-  // Viewport stage references
-  let bgCanvasGL = null;
   let bgCanvasFX = null;
   let bgCtxFX = null;
-  let bgPainter = null;
   let currentBgSpec = null;
   let bgParticles = [];
 
-  // Shared offscreen WebGL painter for all mounted Panorama cards (avoids WebGL context limit)
-  let sharedPanoCanvasGL = null;
-  let sharedPanoPainter = null;
   const activePanos = new Map(); // id -> entry
 
-  const VIEWPORT_SCENES = {
-    home: {
-      url: './images/grade/game-home-bg.jpg?v=55',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 1.05, water: 0.0, sun: 1.0, aurora: 0.0, lantern: 0.35, isSplitHome: 1.0,
-      clouds: 5, birds: 2, sunbeams: 1, grassEdge: 'left', particles: 'home-mixed'
-    },
-    'farm-page': {
-      url: './images/farm/farm-page-bg.jpg?v=58',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 0.9, water: 0.3, sun: 0.85, aurora: 0.0, lantern: 0.15, isSplitHome: 0.0,
-      clouds: 4, birds: 2, sunbeams: 1, grassEdge: 'corners', particles: 'petals'
-    },
-    'alchemy-hub': {
-      url: './images/alchemy-hub-bg.png?v=40',
-      bgPosX: 1.0, bgPosY: 0.5,
-      wind: 0.15, water: 0.0, sun: 0.0, aurora: 0.0, lantern: 1.0, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 0, grassEdge: 'none', particles: 'alchemy-lamps',
-      lamps: [{ x: 0.52, y: 0.19, r: 120 }, { x: 0.30, y: 0.21, r: 78 }, { x: 0.73, y: 0.18, r: 58 }, { x: 0.78, y: 0.25, r: 64 }]
-    },
-    'alchemy-pets': {
-      url: './images/pet-sanctuary-bg.jpg?v=40',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 0.45, water: 0.2, sun: 0.25, aurora: 0.35, lantern: 0.7, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 0, grassEdge: 'none', particles: 'magic-sparks'
-    },
-    'alchemy-potion': {
-      url: './images/alchemy-potion-bg.png?v=40',
-      bgPosX: 0.0, bgPosY: 0.5,
-      wind: 0.12, water: 0.2, sun: 0.0, aurora: 0.0, lantern: 1.0, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 0, grassEdge: 'none', particles: 'potion-motes'
-    },
-    'alchemy-ore': {
-      url: './images/alchemy-ore-bg.png?v=40',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 0.12, water: 0.0, sun: 0.0, aurora: 0.0, lantern: 0.95, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 0, grassEdge: 'none', particles: 'forge-embers'
-    },
-    'alchemy-fusion': {
-      url: './images/alchemy-fusion-bg.png?v=40',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 0.15, water: 0.0, sun: 0.0, aurora: 0.45, lantern: 0.7, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 0, grassEdge: 'none', particles: 'magic-sparks'
-    },
-    'battle-forest': {
-      url: './images/battle/battle-rpg-forest.jpg?v=50',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 1.15, water: 0.0, sun: 1.0, aurora: 0.0, lantern: 0.15, isSplitHome: 0.0,
-      clouds: 0, birds: 0, sunbeams: 1, grassEdge: 'corners', particles: 'forest-fireflies'
-    },
-    'battle-meadow': {
-      url: './images/battle/battle-rpg-meadow.jpg?v=50',
-      bgPosX: 0.5, bgPosY: 0.5,
-      wind: 1.2, water: 0.0, sun: 1.05, aurora: 0.0, lantern: 0.35, isSplitHome: 0.0,
-      clouds: 2, birds: 0, sunbeams: 1, grassEdge: 'corners', particles: 'meadow-seeds'
-    }
-  };
-
-  const GRADE_PANO_PROPS = {
-    1: { wind: 1.25, water: 1.0, sun: 0.95, aurora: 0.0, lantern: 0.15, particles: 'meadow-petals', fxMode: 'day' },
-    2: { wind: 1.05, water: 1.25, sun: 1.0, aurora: 0.0, lantern: 0.25, particles: 'sea-bubbles', fxMode: 'coast' },
-    3: { wind: 1.15, water: 1.1, sun: 0.9, aurora: 0.0, lantern: 0.75, particles: 'forest-spores', fxMode: 'forest' },
-    4: { wind: 0.75, water: 0.85, sun: 0.0, aurora: 1.15, lantern: 0.95, particles: 'snow-aurora', fxMode: 'winter' },
-    5: { wind: 1.25, water: 1.0, sun: 1.05, aurora: 0.0, lantern: 0.2, particles: 'sky-petals', fxMode: 'sky' },
-    6: { wind: 0.7, water: 0.95, sun: 0.0, aurora: 0.45, lantern: 1.0, particles: 'star-motes', fxMode: 'night' }
-  };
-
-  // ==================== WEBGL GHIBLI LIVING SHADER ====================
-  const VERT_SRC = `
-    attribute vec2 a_pos;
-    varying vec2 v_ndc;
-    void main() {
-      v_ndc = a_pos;
-      gl_Position = vec4(a_pos, 0.0, 1.0);
-    }
-  `;
-
-  const FRAG_SRC = `
-    precision mediump float;
-    uniform sampler2D u_tex;
-    uniform vec2 u_res;
-    uniform vec2 u_texSize;
-    uniform vec2 u_bgAlign;
-    uniform vec4 u_uvRect;
-    uniform float u_time;
-    uniform float u_wind;
-    uniform float u_water;
-    uniform float u_sun;
-    uniform float u_aurora;
-    uniform float u_lantern;
-    uniform float u_isSplitHome;
-    uniform float u_darken;
-    varying vec2 v_ndc;
-
-    vec2 computeCoverUv(vec2 ndc) {
-      // Standard screen UV: (0,0) top-left -> (1,1) bottom-right
-      vec2 screenUv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-      float viewAspect = max(0.01, u_res.x / max(1.0, u_res.y));
-      float subAspect = max(0.01, (u_texSize.x * u_uvRect.z) / max(1.0, (u_texSize.y * u_uvRect.w)));
-      vec2 cropUv = screenUv;
-      if (viewAspect > subAspect) {
-        float scale = subAspect / viewAspect;
-        cropUv.y = (screenUv.y - u_bgAlign.y) * scale + u_bgAlign.y;
-      } else {
-        float scale = viewAspect / subAspect;
-        cropUv.x = (screenUv.x - u_bgAlign.x) * scale + u_bgAlign.x;
-      }
-      return u_uvRect.xy + clamp(cropUv, 0.001, 0.999) * u_uvRect.zw;
-    }
-
-    void main() {
-      vec2 uv = computeCoverUv(v_ndc);
-      vec2 sUv = vec2(v_ndc.x * 0.5 + 0.5, 0.5 - v_ndc.y * 0.5);
-      vec4 base = texture2D(u_tex, uv);
-
-      // 1) Detect vegetation (green trees, bushes, grass, golden sunlit meadow) - reject red/brown houses
-      float greenDominance = clamp((base.g - max(base.r * 0.92, base.b * 0.98)) * 7.5, 0.0, 1.0);
-      float oliveGold = clamp(((base.r * 0.45 + base.g * 0.65) - base.b * 1.25) * 3.2, 0.0, 1.0)
-                        * step(base.r, base.g * 1.15)
-                        * smoothstep(0.28, 0.72, uv.y);
-      float skySuppress = smoothstep(0.06, 0.24, uv.y);
-      float vegMask = clamp(max(greenDominance, oliveGold * 0.85) * skySuppress, 0.0, 1.0);
-      // Foreground grass sways even more noticeably than distant ridges
-      float fgBoost = mix(0.65, 1.55, smoothstep(0.45, 0.96, uv.y));
-
-      // 2) Detect water (streams, coastlines, waterfalls, hot springs) below sky horizon
-      float blueWater = clamp((base.b - base.r * 1.05) * 4.8, 0.0, 1.0)
-                      * clamp((base.g + base.b) * 0.5 - base.r * 0.92, 0.0, 1.0) * 3.5;
-      float waterMask = clamp(blueWater * smoothstep(0.28, 0.52, uv.y), 0.0, 1.0);
-
-      // Rolling Ghibli wind wave
-      float gust = 0.52 + 0.48 * sin(uv.x * 5.2 - u_time * 0.72 + sin(u_time * 0.29) * 1.3);
-      float waveX = sin(uv.y * 28.0 + uv.x * 18.0 - u_time * 2.1) * 0.68
-                  + sin(uv.y * 52.0 - u_time * 3.3 + uv.x * 7.0) * 0.32;
-      float waveY = cos(uv.x * 24.0 + u_time * 1.75) * 0.35;
-      vec2 vegDisp = vec2(waveX, waveY) * vegMask * fgBoost * u_wind * vec2(0.0028, 0.0014);
-
-      vec2 waterDisp = vec2(
-        sin(uv.y * 85.0 + u_time * 3.2 + uv.x * 20.0) * 0.0018,
-        cos(uv.x * 50.0 - u_time * 2.4) * 0.0009
-      ) * waterMask * u_water;
-
-      vec2 finalUv = clamp(uv + vegDisp + waterDisp, vec2(0.001), vec2(0.999));
-      vec4 col = texture2D(u_tex, finalUv);
-
-      // Slight sunlit highlight shimmer on swaying grass tips
-      float grassHighlight = max(0.0, waveX) * vegMask * u_wind * u_sun * 0.045;
-      col.rgb += vec3(0.95, 0.98, 0.65) * grassHighlight;
-
-      // Water surface sunlight sparkles
-      if (u_water > 0.01) {
-        float sp1 = sin(uv.x * 165.0 + u_time * 2.6) * sin(uv.y * 120.0 - u_time * 1.9);
-        float sp2 = sin(uv.x * 95.0 - u_time * 2.1) * cos(uv.y * 145.0 + u_time * 2.3);
-        float glint = pow(clamp((sp1 + sp2) * 0.5, 0.0, 1.0), 8.0) * waterMask * u_water;
-        col.rgb += vec3(0.88, 0.97, 1.0) * glint * 0.34;
-      }
-
-      // 3) Dynamic Sunlight, Cloud Shadows & Split Home Magic
-      float sunRegion = u_isSplitHome > 0.5 ? (1.0 - smoothstep(0.42, 0.72, sUv.x)) : 1.0;
-      if (u_sun > 0.01) {
-        // Slowly drifting dappled cloud shadow across terrain
-        float cloudShadow = sin(sUv.x * 4.4 - u_time * 0.22 + sUv.y * 1.6 + sin(sUv.y * 3.0) * 0.5);
-        float terrainMask = smoothstep(0.24, 0.65, sUv.y);
-        col.rgb *= (1.0 + cloudShadow * 0.055 * terrainMask * u_sun * sunRegion);
-
-        // Breathing diagonal golden sunbeams from upper-left
-        float diag = sUv.x * 1.15 - sUv.y * 0.68;
-        float ray1 = pow(0.5 + 0.5 * sin(diag * 7.5 - u_time * 0.25), 3.0);
-        float ray2 = pow(0.5 + 0.5 * sin(diag * 12.5 + u_time * 0.18 + 1.4), 4.0);
-        float rayBreath = 0.65 + 0.35 * sin(u_time * 0.55);
-        float beamMask = (1.0 - smoothstep(0.15, 0.95, sUv.y)) * sunRegion;
-        col.rgb += vec3(1.0, 0.93, 0.72) * (ray1 * 0.065 + ray2 * 0.045) * rayBreath * beamMask * u_sun;
-      }
-
-      // 4) Flowing Aurora Borealis (Grade 4 & night sky magic)
-      if (u_aurora > 0.01) {
-        float nightSide = u_isSplitHome > 0.5 ? smoothstep(0.48, 0.78, sUv.x) : 1.0;
-        float skyMask = (1.0 - smoothstep(0.08, 0.46, uv.y)) * nightSide;
-        float ribbonA = 0.5 + 0.5 * sin(uv.x * 9.0 + u_time * 0.55 + sin(uv.y * 8.0 + u_time * 0.35));
-        float ribbonB = 0.5 + 0.5 * sin(uv.x * 14.0 - u_time * 0.42 + cos(uv.y * 6.0));
-        vec3 aurCol = mix(vec3(0.25, 0.95, 0.72), vec3(0.68, 0.45, 1.0), ribbonB);
-        col.rgb += aurCol * pow(ribbonA, 2.5) * skyMask * 0.16 * u_aurora;
-      }
-
-      // 5) Warm flickering lantern / crystal glow
-      if (u_lantern > 0.01) {
-        float warmGlow = clamp((col.r - col.b) * 2.2 * smoothstep(0.50, 0.85, col.r), 0.0, 1.0);
-        float flicker = 0.5 + 0.5 * (sin(u_time * 2.9 + sUv.x * 9.0) * 0.6 + sin(u_time * 5.1) * 0.4);
-        col.rgb += vec3(1.0, 0.76, 0.35) * warmGlow * flicker * 0.14 * u_lantern;
-      }
-
-      if (u_darken > 0.0) {
-        col.rgb *= (1.0 - u_darken);
-      }
-
-      gl_FragColor = vec4(clamp(col.rgb, 0.0, 1.0), 1.0);
-    }
-  `;
-
-  function compileShader(gl, type, src) {
-    const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-      gl.deleteShader(sh);
-      return null;
-    }
-    return sh;
-  }
-
-  function createWebGLPainter(canvas) {
-    if (!canvas) return null;
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'default', preserveDrawingBuffer: false })
-      || canvas.getContext('experimental-webgl');
-    if (!gl) return null;
-
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return null;
-
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-
-    const aPos = gl.getAttribLocation(prog, 'a_pos');
-    const u = {
-      tex: gl.getUniformLocation(prog, 'u_tex'),
-      res: gl.getUniformLocation(prog, 'u_res'),
-      texSize: gl.getUniformLocation(prog, 'u_texSize'),
-      bgAlign: gl.getUniformLocation(prog, 'u_bgAlign'),
-      uvRect: gl.getUniformLocation(prog, 'u_uvRect'),
-      time: gl.getUniformLocation(prog, 'u_time'),
-      wind: gl.getUniformLocation(prog, 'u_wind'),
-      water: gl.getUniformLocation(prog, 'u_water'),
-      sun: gl.getUniformLocation(prog, 'u_sun'),
-      aurora: gl.getUniformLocation(prog, 'u_aurora'),
-      lantern: gl.getUniformLocation(prog, 'u_lantern'),
-      isSplitHome: gl.getUniformLocation(prog, 'u_isSplitHome'),
-      darken: gl.getUniformLocation(prog, 'u_darken')
+  // ==================== COVER-CROP COORDINATE MAPPING ====================
+  function mapCoverPoint(nx, ny, imgW, imgH, vw, vh, alignX = 0.5, alignY = 0.5) {
+    const iw = imgW || 1376;
+    const ih = imgH || 768;
+    const scale = Math.max(vw / iw, vh / ih);
+    const drawnW = iw * scale;
+    const drawnH = ih * scale;
+    const offsetX = (vw - drawnW) * alignX;
+    const offsetY = (vh - drawnH) * alignY;
+    return {
+      x: offsetX + nx * drawnW,
+      y: offsetY + ny * drawnH,
+      scale
     };
-
-    const texMap = new Map();
-
-    function getTexture(imgEntry) {
-      if (!imgEntry || !imgEntry.ready || !imgEntry.img) return null;
-      if (texMap.has(imgEntry.url)) return texMap.get(imgEntry.url);
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgEntry.img);
-      texMap.set(imgEntry.url, tex);
-      return tex;
-    }
-
-    function draw(width, height, imgEntry, params) {
-      const tex = getTexture(imgEntry);
-      if (!tex) return false;
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
-      gl.viewport(0, 0, width, height);
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.enableVertexAttribArray(aPos);
-      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.uniform1i(u.tex, 0);
-      gl.uniform2f(u.res, width, height);
-      gl.uniform2f(u.texSize, imgEntry.img.naturalWidth || width, imgEntry.img.naturalHeight || height);
-      gl.uniform2f(u.bgAlign, params.bgPosX ?? 0.5, params.bgPosY ?? 0.5);
-      const r = params.uvRect || [0, 0, 1, 1];
-      gl.uniform4f(u.uvRect, r[0], r[1], r[2], r[3]);
-      gl.uniform1f(u.time, params.time || 0);
-      gl.uniform1f(u.wind, params.wind ?? 1.0);
-      gl.uniform1f(u.water, params.water ?? 0.0);
-      gl.uniform1f(u.sun, params.sun ?? 0.8);
-      gl.uniform1f(u.aurora, params.aurora ?? 0.0);
-      gl.uniform1f(u.lantern, params.lantern ?? 0.0);
-      gl.uniform1f(u.isSplitHome, params.isSplitHome ?? 0.0);
-      gl.uniform1f(u.darken, params.darken ?? 0.0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      return true;
-    }
-
-    return { draw, canvas };
   }
 
   function loadImage(url) {
     if (!url) return null;
     if (imageCache.has(url)) return imageCache.get(url);
-    const entry = { url, img: new Image(), ready: false, failed: false };
+    const entry = { url, img: new Image(), ready: false, failed: false, w: 1376, h: 768 };
     entry.img.decoding = 'async';
-    entry.img.onload = () => { entry.ready = true; };
+    entry.img.onload = () => {
+      entry.ready = true;
+      entry.w = entry.img.naturalWidth || 1376;
+      entry.h = entry.img.naturalHeight || 768;
+    };
     entry.img.onerror = () => { entry.failed = true; };
     entry.img.src = url;
     imageCache.set(url, entry);
     return entry;
   }
 
-  // ==================== 2D GHIBLI ATMOSPHERIC FX ====================
-  function seedParticles(kind, count = 34) {
+  // ==================== VIEWPORT SCENE SPECIFICATIONS ====================
+  // Coordinates calibrated against reference grids (1376x768) so zero static objects wobble or get covered.
+  const VIEWPORT_SCENES = {
+    home: {
+      url: './images/grade/game-home-bg.jpg?v=55',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: true,
+      clouds: 5,
+      birds: 2,
+      particles: 'home-mixed',
+      particleCount: 76,
+      grassTufts: [
+        { x: 0.16, y: 0.78, color: '#4E9438', s: 0.9 },
+        { x: 0.29, y: 0.86, color: '#498D34', s: 1.0 },
+        { x: 0.44, y: 0.72, color: '#5DA642', s: 0.85 },
+        { x: 0.47, y: 0.84, color: '#4E9438', s: 1.05 },
+        { x: 0.54, y: 0.89, color: '#458430', s: 0.95 },
+        { x: 0.61, y: 0.94, color: '#3E7A2E', s: 0.95 }
+      ],
+      canopyClusters: [
+        { x: 0.03, y: 0.18, r: 22, color: '#478936' },
+        { x: 0.06, y: 0.24, r: 26, color: '#58A141' },
+        { x: 0.04, y: 0.31, r: 24, color: '#3F7D30' },
+        { x: 0.08, y: 0.35, r: 20, color: '#63AD48' },
+        { x: 0.02, y: 0.26, r: 21, color: '#4C9238' }
+      ],
+      butterflies: [
+        { x: 0.31, y: 0.68, c1: '#FDE047', c2: '#F59E0B', speed: 1.1 },
+        { x: 0.43, y: 0.74, c1: '#FBCFE8', c2: '#F472B6', speed: 0.9 }
+      ],
+      castleSparkles: [
+        { x: 0.840, y: 0.230, r: 15, phase: 0.0, core: '#FFFFFF', glow: '196, 181, 253' },
+        { x: 0.840, y: 0.300, r: 13, phase: 1.1, core: '#FEF9C3', glow: '125, 211, 252' },
+        { x: 0.790, y: 0.340, r: 12, phase: 2.0, core: '#FFFFFF', glow: '167, 139, 250' },
+        { x: 0.900, y: 0.350, r: 13, phase: 0.7, core: '#FFFFFF', glow: '147, 197, 253' },
+        { x: 0.755, y: 0.430, r: 12, phase: 2.8, core: '#E0F2FE', glow: '192, 132, 252' },
+        { x: 0.865, y: 0.430, r: 12, phase: 1.8, core: '#FEF9C3', glow: '167, 139, 250' },
+        { x: 0.730, y: 0.540, r: 11, phase: 3.4, core: '#FFFFFF', glow: '125, 211, 252' },
+        { x: 0.925, y: 0.510, r: 11, phase: 4.1, core: '#FFFFFF', glow: '196, 181, 253' },
+        { x: 0.653, y: 0.600, r: 11, phase: 0.9, core: '#FDE68A', glow: '244, 114, 182' },
+        { x: 0.702, y: 0.590, r: 10, phase: 2.4, core: '#E0F2FE', glow: '56, 189, 248' },
+        { x: 0.895, y: 0.600, r: 11, phase: 3.1, core: '#FFFFFF', glow: '167, 139, 250' },
+        { x: 0.952, y: 0.560, r: 10, phase: 1.5, core: '#FEF9C3', glow: '52, 211, 153' },
+        { x: 0.595, y: 0.710, r: 12, phase: 2.7, core: '#E0F2FE', glow: '125, 211, 252' }
+      ],
+      potionGlows: [
+        { x: 0.695, y: 0.455, r: 28, phase: 0.4, glow: '192, 132, 252', rim: '#F5D0FE' },
+        { x: 0.956, y: 0.415, r: 26, phase: 2.1, glow: '52, 211, 153', rim: '#A7F3D0' }
+      ],
+      stars: [
+        { x: 0.780, y: 0.110, r: 9, phase: 0.2 },
+        { x: 0.800, y: 0.170, r: 8, phase: 1.4 },
+        { x: 0.940, y: 0.090, r: 10, phase: 2.5 },
+        { x: 0.890, y: 0.050, r: 9, phase: 3.3 },
+        { x: 0.740, y: 0.240, r: 8, phase: 4.0 },
+        { x: 0.640, y: 0.140, r: 7, phase: 1.9 }
+      ]
+    },
+    'farm-page': {
+      url: './images/farm/farm-page-bg.jpg?v=58',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 4,
+      birds: 2,
+      particles: 'petals',
+      particleCount: 64,
+      grassTufts: [
+        { x: 0.06, y: 0.95, color: '#458932', s: 1.0 },
+        { x: 0.14, y: 0.97, color: '#58A241', s: 0.95 },
+        { x: 0.23, y: 0.96, color: '#4D9538', s: 0.9 },
+        { x: 0.78, y: 0.96, color: '#4D9538', s: 0.95 },
+        { x: 0.88, y: 0.97, color: '#58A241', s: 1.0 },
+        { x: 0.95, y: 0.94, color: '#458932', s: 0.9 }
+      ],
+      butterflies: [
+        { x: 0.18, y: 0.72, c1: '#FDE047', c2: '#FB923C', speed: 1.0 },
+        { x: 0.82, y: 0.68, c1: '#BAE6FD', c2: '#38BDF8', speed: 1.15 }
+      ]
+    },
+    'alchemy-hub': {
+      url: './images/alchemy-hub-bg.png?v=40',
+      bgPosX: 1.0, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'alchemy-lamps',
+      particleCount: 68,
+      lamps: [
+        { x: 0.520, y: 0.200, r: 105 },
+        { x: 0.304, y: 0.190, r: 78 },
+        { x: 0.731, y: 0.160, r: 64 },
+        { x: 0.779, y: 0.240, r: 66 },
+        { x: 0.569, y: 0.330, r: 58 }
+      ],
+      potionGlows: [
+        { x: 0.228, y: 0.410, r: 24, phase: 0.2, glow: '52, 211, 153', rim: '#A7F3D0' },
+        { x: 0.250, y: 0.280, r: 22, phase: 1.0, glow: '192, 132, 252', rim: '#F3E8FF' },
+        { x: 0.262, y: 0.410, r: 23, phase: 1.9, glow: '251, 191, 36', rim: '#FEF3C7' },
+        { x: 0.286, y: 0.420, r: 23, phase: 2.7, glow: '56, 189, 248', rim: '#E0F2FE' },
+        { x: 0.308, y: 0.420, r: 22, phase: 3.5, glow: '244, 114, 182', rim: '#FCE7F3' },
+        { x: 0.266, y: 0.120, r: 22, phase: 0.8, glow: '167, 139, 250', rim: '#EDE9FE' },
+        { x: 0.232, y: 0.540, r: 24, phase: 2.2, glow: '52, 211, 153', rim: '#D1FAE5' },
+        { x: 0.273, y: 0.540, r: 24, phase: 3.0, glow: '250, 204, 21', rim: '#FEF9C3' },
+        { x: 0.306, y: 0.540, r: 23, phase: 4.1, glow: '125, 211, 252', rim: '#E0F2FE' },
+        { x: 0.517, y: 0.440, r: 24, phase: 1.5, glow: '192, 132, 252', rim: '#F5D0FE' }
+      ],
+      stars: [
+        { x: 0.620, y: 0.270, r: 8, phase: 0.3 },
+        { x: 0.660, y: 0.320, r: 7, phase: 1.6 },
+        { x: 0.700, y: 0.280, r: 8, phase: 2.9 },
+        { x: 0.640, y: 0.390, r: 7, phase: 3.8 }
+      ]
+    },
+    'alchemy-pets': {
+      url: './images/pet-sanctuary-bg.jpg?v=40',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'magic-sparks',
+      particleCount: 64,
+      lamps: [
+        { x: 0.24, y: 0.26, r: 82 },
+        { x: 0.76, y: 0.26, r: 82 }
+      ],
+      castleSparkles: [
+        { x: 0.50, y: 0.22, r: 12, phase: 0.5, core: '#FFFFFF', glow: '196, 181, 253' },
+        { x: 0.36, y: 0.34, r: 10, phase: 1.7, core: '#FEF9C3', glow: '125, 211, 252' },
+        { x: 0.64, y: 0.34, r: 10, phase: 2.9, core: '#FFFFFF', glow: '167, 139, 250' }
+      ]
+    },
+    'alchemy-potion': {
+      url: './images/alchemy-potion-bg.png?v=40',
+      bgPosX: 0.0, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'potion-motes',
+      particleCount: 68,
+      lamps: [
+        { x: 0.42, y: 0.22, r: 95 },
+        { x: 0.75, y: 0.28, r: 72 }
+      ],
+      potionGlows: [
+        { x: 0.24, y: 0.62, r: 30, phase: 0.4, glow: '52, 211, 153', rim: '#A7F3D0' },
+        { x: 0.34, y: 0.58, r: 28, phase: 1.8, glow: '192, 132, 252', rim: '#F5D0FE' },
+        { x: 0.45, y: 0.65, r: 32, phase: 3.1, glow: '56, 189, 248', rim: '#E0F2FE' }
+      ]
+    },
+    'alchemy-ore': {
+      url: './images/alchemy-ore-bg.png?v=40',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'forge-embers',
+      particleCount: 68,
+      lamps: [
+        { x: 0.50, y: 0.48, r: 110 },
+        { x: 0.28, y: 0.35, r: 70 }
+      ],
+      castleSparkles: [
+        { x: 0.46, y: 0.38, r: 12, phase: 0.3, core: '#FEF9C3', glow: '56, 189, 248' },
+        { x: 0.54, y: 0.35, r: 13, phase: 1.5, core: '#FFFFFF', glow: '167, 139, 250' },
+        { x: 0.62, y: 0.46, r: 11, phase: 2.7, core: '#FEF3C7', glow: '251, 191, 36' }
+      ]
+    },
+    'alchemy-fusion': {
+      url: './images/alchemy-fusion-bg.png?v=40',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'magic-sparks',
+      particleCount: 72,
+      lamps: [
+        { x: 0.50, y: 0.44, r: 120 }
+      ],
+      stars: [
+        { x: 0.25, y: 0.16, r: 9, phase: 0.5 },
+        { x: 0.74, y: 0.18, r: 9, phase: 1.9 },
+        { x: 0.50, y: 0.12, r: 10, phase: 3.1 }
+      ]
+    },
+    'battle-forest': {
+      url: './images/battle/battle-rpg-forest.jpg?v=50',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      sunbeams: true,
+      particles: 'forest-fireflies',
+      particleCount: 68,
+      grassTufts: [
+        { x: 0.08, y: 0.96, color: '#2F6C2B', s: 1.0 },
+        { x: 0.18, y: 0.97, color: '#3E8235', s: 0.9 },
+        { x: 0.82, y: 0.97, color: '#3E8235', s: 0.95 },
+        { x: 0.92, y: 0.96, color: '#2F6C2B', s: 1.0 }
+      ],
+      canopyClusters: [
+        { x: 0.05, y: 0.08, r: 30, color: '#295D26' },
+        { x: 0.14, y: 0.06, r: 28, color: '#35742E' },
+        { x: 0.86, y: 0.06, r: 28, color: '#35742E' },
+        { x: 0.95, y: 0.09, r: 30, color: '#295D26' }
+      ],
+      butterflies: [
+        { x: 0.26, y: 0.66, c1: '#A7F3D0', c2: '#34D399', speed: 0.95 }
+      ]
+    },
+    'battle-meadow': {
+      url: './images/battle/battle-rpg-meadow.jpg?v=50',
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 3,
+      birds: 2,
+      sunbeams: true,
+      particles: 'meadow-seeds',
+      particleCount: 64,
+      grassTufts: [
+        { x: 0.07, y: 0.96, color: '#5B7C28', s: 1.0 },
+        { x: 0.17, y: 0.97, color: '#789A34', s: 0.95 },
+        { x: 0.83, y: 0.97, color: '#789A34', s: 0.95 },
+        { x: 0.93, y: 0.96, color: '#5B7C28', s: 1.0 }
+      ],
+      butterflies: [
+        { x: 0.22, y: 0.72, c1: '#FDE047', c2: '#F59E0B', speed: 1.1 },
+        { x: 0.78, y: 0.70, c1: '#FBCFE8', c2: '#EC4899', speed: 0.9 }
+      ]
+    }
+  };
+
+  const GRADE_PANO_PROPS = {
+    1: { clouds: 5, particles: 'meadow-petals', particleCount: 52, fxMode: 'day' },
+    2: { clouds: 4, particles: 'sea-bubbles', particleCount: 48, fxMode: 'coast' },
+    3: { clouds: 0, particles: 'forest-spores', particleCount: 54, fxMode: 'forest' },
+    4: { clouds: 0, particles: 'snow-aurora', particleCount: 56, fxMode: 'winter' },
+    5: { clouds: 5, particles: 'sky-petals', particleCount: 52, fxMode: 'sky' },
+    6: { clouds: 0, particles: 'star-motes', particleCount: 56, fxMode: 'night' }
+  };
+
+  // ==================== PARTICLE SEEDING (2x DENSITY) ====================
+  function seedParticles(kind, count = 64) {
     const out = [];
     for (let i = 0; i < count; i += 1) {
       out.push({
         x: Math.random(),
         y: Math.random(),
-        size: 1.8 + Math.random() * 4.2,
-        vx: (Math.random() * 0.025 + 0.008) * (kind === 'snow-aurora' ? (Math.random() > 0.5 ? 0.6 : -0.6) : 1),
+        size: 1.9 + Math.random() * 4.0,
+        vx: (Math.random() * 0.022 + 0.006) * (kind === 'snow-aurora' ? (Math.random() > 0.5 ? 0.65 : -0.65) : (Math.random() > 0.25 ? 1 : -0.4)),
         vy: kind === 'snow-aurora'
-          ? (0.02 + Math.random() * 0.03)
+          ? (0.018 + Math.random() * 0.028)
           : (kind === 'potion-motes' || kind === 'forge-embers' || kind === 'magic-sparks' || kind === 'alchemy-lamps' || kind === 'sea-bubbles'
-            ? -(0.015 + Math.random() * 0.025)
-            : (0.005 + Math.random() * 0.015)),
+            ? -(0.013 + Math.random() * 0.024)
+            : (kind === 'forest-fireflies' || kind === 'home-mixed'
+              ? (Math.random() - 0.5) * 0.016
+              : (0.004 + Math.random() * 0.014))),
         phase: Math.random() * Math.PI * 2,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 1.8,
+        vRot: (Math.random() - 0.5) * 1.6,
         hue: Math.random()
       });
     }
     return out;
   }
 
-  function drawPaintedCloud(ctx, cx, cy, scale, alpha, tint = '#FFFDF5') {
+  // ==================== SOFT PAINTERLY CANVAS2D FX PRIMITIVES ====================
+  // Multi-puff radial gradients produce watercolor clouds with zero hard geometric oval outlines.
+  function drawSoftCloud(ctx, cx, cy, scale, alpha, tintRgb = '255, 253, 246') {
+    const puffs = [
+      { ox: 0, oy: 0, rx: 56, ry: 26, a: 1.0 },
+      { ox: -38, oy: 7, rx: 40, ry: 20, a: 0.85 },
+      { ox: 42, oy: 8, rx: 42, ry: 21, a: 0.85 },
+      { ox: -16, oy: -10, rx: 38, ry: 20, a: 0.78 },
+      { ox: 20, oy: -8, rx: 34, ry: 18, a: 0.75 },
+      { ox: -66, oy: 13, rx: 28, ry: 14, a: 0.55 },
+      { ox: 68, oy: 14, rx: 28, ry: 14, a: 0.55 }
+    ];
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    ctx.arc(0, 0, 34, 0, Math.PI * 2);
-    ctx.arc(-32, 8, 25, 0, Math.PI * 2);
-    ctx.arc(34, 9, 27, 0, Math.PI * 2);
-    ctx.arc(-56, 15, 17, 0, Math.PI * 2);
-    ctx.arc(58, 16, 18, 0, Math.PI * 2);
-    ctx.fill();
-    // Subtle sunlit top rim
-    ctx.globalAlpha = alpha * 0.45;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(-2, -6, 28, Math.PI, Math.PI * 2);
-    ctx.fill();
+    for (let i = 0; i < puffs.length; i += 1) {
+      const p = puffs[i];
+      const maxR = Math.max(p.rx, p.ry);
+      ctx.save();
+      ctx.translate(p.ox, p.oy);
+      ctx.scale(1, p.ry / maxR);
+      const grad = ctx.createRadialGradient(0, -maxR * 0.12, maxR * 0.08, 0, 0, maxR);
+      grad.addColorStop(0, `rgba(${tintRgb}, ${(alpha * p.a).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(${tintRgb}, ${(alpha * p.a * 0.52).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${tintRgb}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, maxR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
-  function drawGrassSilhouetteEdge(ctx, w, h, t, edgeMode, warmTint) {
-    if (!edgeMode || edgeMode === 'none') return;
+  function drawSparkleStar(ctx, x, y, r, phase, t, coreColor = '#FFFFFF', glowRgb = '196, 181, 253') {
+    const wave = 0.5 + 0.5 * Math.sin(t * 2.8 + phase);
+    const burst = Math.pow(wave, 2.2);
+    const radius = r * (0.55 + 0.65 * burst);
+    const alpha = 0.28 + 0.72 * burst;
+    const rot = Math.sin(t * 0.9 + phase) * 0.22;
+
     ctx.save();
-    const clusters = edgeMode === 'left'
-      ? [{ x0: 0, x1: w * 0.46, color: '#2F6F28', hMax: 44 }, { x0: 0, x1: w * 0.36, color: '#58A83A', hMax: 30 }]
-      : [
-          { x0: 0, x1: w * 0.24, color: warmTint ? '#6A5B1F' : '#255823', hMax: 46 },
-          { x0: w * 0.76, x1: w, color: warmTint ? '#7A6822' : '#2E6B2B', hMax: 48 }
-        ];
-    clusters.forEach((cl, ci) => {
-      ctx.fillStyle = cl.color;
-      ctx.globalAlpha = 0.55 - ci * 0.12;
-      const step = 18;
-      for (let bx = cl.x0; bx <= cl.x1; bx += step) {
-        const bh = cl.hMax * (0.55 + 0.45 * Math.sin(bx * 0.13 + ci));
-        const sway = Math.sin(t * 2.1 + bx * 0.025 + Math.sin(t * 0.7 + bx * 0.01)) * (6 + bh * 0.16);
-        ctx.beginPath();
-        ctx.moveTo(bx - 5, h + 4);
-        ctx.quadraticCurveTo(bx + sway * 0.45, h - bh * 0.55, bx + sway, h - bh);
-        ctx.quadraticCurveTo(bx + sway * 0.55 + 6, h - bh * 0.5, bx + 6, h + 4);
-        ctx.closePath();
-        ctx.fill();
-      }
-    });
+    ctx.translate(x, y);
+
+    // Outer soft halo
+    const halo = ctx.createRadialGradient(0, 0, 0.5, 0, 0, radius * 2.1);
+    halo.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`);
+    halo.addColorStop(0.35, `rgba(${glowRgb}, ${(alpha * 0.48).toFixed(3)})`);
+    halo.addColorStop(1, `rgba(${glowRgb}, 0)`);
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp 4-point star flare
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = coreColor;
+    ctx.beginPath();
+    const wMinor = Math.max(1.1, radius * 0.17);
+    ctx.moveTo(0, -radius);
+    ctx.quadraticCurveTo(wMinor * 0.6, -wMinor * 0.6, radius, 0);
+    ctx.quadraticCurveTo(wMinor * 0.6, wMinor * 0.6, 0, radius);
+    ctx.quadraticCurveTo(-wMinor * 0.6, wMinor * 0.6, -radius, 0);
+    ctx.quadraticCurveTo(-wMinor * 0.6, -wMinor * 0.6, 0, -radius);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
-  function drawParticles(ctx, w, h, t, dt, list, kind, opts = {}) {
+  function drawPotionBottleSparkle(ctx, x, y, baseR, phase, t, glowRgb, rimColor) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.3 + phase);
+    const radius = baseR * (0.85 + 0.28 * pulse);
+    ctx.save();
+    const grad = ctx.createRadialGradient(x, y, 2, x, y, radius);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${(0.22 + 0.24 * pulse).toFixed(3)})`);
+    grad.addColorStop(0.45, `rgba(${glowRgb}, ${(0.28 + 0.28 * pulse).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${glowRgb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Specular twinkle glints on bottle shoulder and flask glow
+    drawSparkleStar(ctx, x - baseR * 0.22, y - baseR * 0.25, 7.5, phase + 0.6, t * 1.15, rimColor, glowRgb);
+    if (pulse > 0.6) {
+      drawSparkleStar(ctx, x + baseR * 0.26, y + baseR * 0.14, 5.5, phase + 2.3, t * 1.25, '#FFFFFF', glowRgb);
+    }
+  }
+
+  function drawGrassPatchTuft(ctx, bx, by, scale, color, t, seed) {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = color;
+    const blades = [
+      { dx: -9, h: 17, lean: -6, w: 3.2, lag: 0.0 },
+      { dx: -3, h: 24, lean: -1, w: 3.6, lag: 0.4 },
+      { dx: 3, h: 21, lean: 4, w: 3.4, lag: 0.8 },
+      { dx: 9, h: 15, lean: 8, w: 3.0, lag: 1.2 }
+    ];
+    for (let i = 0; i < blades.length; i += 1) {
+      const b = blades[i];
+      const sway = Math.sin(t * 2.3 + seed + b.lag + Math.sin(t * 0.85 + seed) * 0.6) * (4.2 + b.h * 0.14);
+      ctx.globalAlpha = 0.72 - (i % 2) * 0.12;
+      ctx.beginPath();
+      ctx.moveTo(b.dx - b.w * 0.5, 2);
+      ctx.quadraticCurveTo(b.dx + (b.lean + sway) * 0.45, -b.h * 0.55, b.dx + b.lean + sway, -b.h);
+      ctx.quadraticCurveTo(b.dx + (b.lean + sway) * 0.45 + b.w * 0.65, -b.h * 0.5, b.dx + b.w * 0.5, 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCanopyLeafCluster(ctx, x, y, r, color, t, seed) {
+    const dx = Math.sin(t * 1.45 + seed) * 5.5;
+    const dy = Math.cos(t * 1.15 + seed * 1.3) * 3.0;
+    const rot = Math.sin(t * 1.6 + seed) * 0.08;
+    ctx.save();
+    ctx.translate(x + dx, y + dy);
+    ctx.rotate(rot);
+    const grad = ctx.createRadialGradient(-r * 0.15, -r * 0.15, r * 0.1, 0, 0, r);
+    grad.addColorStop(0, color);
+    grad.addColorStop(0.75, color);
+    grad.addColorStop(1, 'rgba(63, 125, 48, 0)');
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCanvasButterfly(ctx, bx, by, c1, c2, t, speed, phase) {
+    const ox = Math.sin(t * 0.75 * speed + phase) * 26;
+    const oy = Math.cos(t * 1.15 * speed + phase * 1.4) * 14 + Math.sin(t * 2.4 + phase) * 4;
+    const flap = Math.abs(Math.sin(t * 8.5 * speed + phase));
+    const wingW = 3.2 + 5.0 * flap;
+    ctx.save();
+    ctx.translate(bx + ox, by + oy);
+    ctx.rotate(Math.sin(t * 0.8 + phase) * 0.35);
+    ctx.fillStyle = c1;
+    ctx.strokeStyle = c2;
+    ctx.lineWidth = 0.9;
+    ctx.globalAlpha = 0.88;
+    // Left wing
+    ctx.beginPath();
+    ctx.ellipse(-wingW * 0.55, -1, wingW * 0.62, 4.2, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Right wing
+    ctx.beginPath();
+    ctx.ellipse(wingW * 0.55, -1, wingW * 0.62, 4.2, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawParticles(ctx, w, h, t, dt, list, kind) {
     if (!list || list.length === 0) return;
     ctx.save();
-    list.forEach((p, idx) => {
+    for (let idx = 0; idx < list.length; idx += 1) {
+      const p = list[idx];
       p.x += p.vx * dt;
       p.y += p.vy * dt + Math.sin(t * 1.4 + p.phase) * 0.004 * dt;
       p.rot += p.vRot * dt;
@@ -431,80 +501,93 @@ window.LivingScene = (() => {
 
       const px = p.x * w;
       const py = p.y * h;
-      const pulse = 0.45 + 0.55 * Math.sin(t * 2.4 + p.phase);
+      const pulse = 0.42 + 0.58 * Math.sin(t * 2.4 + p.phase);
 
       if (kind === 'snow-aurora') {
-        ctx.globalAlpha = 0.45 + 0.4 * pulse;
+        ctx.globalAlpha = 0.48 + 0.42 * pulse;
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(px, py, p.size * 0.65, 0, Math.PI * 2);
+        ctx.arc(px, py, p.size * 0.62, 0, Math.PI * 2);
         ctx.fill();
       } else if (kind === 'sea-bubbles') {
-        ctx.globalAlpha = 0.38 + 0.3 * pulse;
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+        ctx.globalAlpha = 0.42 + 0.34 * pulse;
+        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.36)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(px, py, p.size * 1.05, 0, Math.PI * 2);
+        ctx.arc(px, py, p.size * 1.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else if (kind === 'petals' || kind === 'meadow-petals' || kind === 'sky-petals') {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(p.rot);
-        ctx.globalAlpha = 0.62 * (0.6 + 0.4 * pulse);
+        ctx.globalAlpha = 0.65 * (0.6 + 0.4 * pulse);
         ctx.fillStyle = p.hue > 0.55 ? '#FBCFE8' : (p.hue > 0.25 ? '#FFFBEB' : '#FDE68A');
         ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * 1.15, p.size * 0.55, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, p.size * 1.1, p.size * 0.52, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-      } else if (kind === 'forest-fireflies' || kind === 'forest-spores' || kind === 'star-motes' || kind === 'magic-sparks' || kind === 'alchemy-lamps' || kind === 'forge-embers' || kind === 'potion-motes') {
-        const isWarm = kind === 'forest-fireflies' || kind === 'forge-embers' || kind === 'star-motes';
+      } else if (
+        kind === 'forest-fireflies' || kind === 'forest-spores' || kind === 'star-motes'
+        || kind === 'magic-sparks' || kind === 'alchemy-lamps' || kind === 'forge-embers' || kind === 'potion-motes'
+      ) {
+        const isWarm = kind === 'forest-fireflies' || kind === 'forge-embers' || kind === 'star-motes' || (kind === 'alchemy-lamps' && p.hue > 0.5);
         const glowColor = isWarm
-          ? (p.hue > 0.4 ? '253, 224, 71' : '251, 146, 60')
-          : (kind === 'potion-motes' ? (p.hue > 0.5 ? '192, 132, 252' : '52, 211, 153') : '167, 243, 208');
-        ctx.globalAlpha = 0.25 + 0.65 * pulse;
-        const rGlow = p.size * 2.4;
+          ? (p.hue > 0.38 ? '253, 224, 71' : '251, 146, 60')
+          : (kind === 'potion-motes' || kind === 'alchemy-lamps'
+            ? (p.hue > 0.25 ? '192, 132, 252' : '52, 211, 153')
+            : '167, 243, 208');
+        ctx.globalAlpha = 0.30 + 0.66 * pulse;
+        const rGlow = p.size * 2.5;
         const grad = ctx.createRadialGradient(px, py, 0.5, px, py, rGlow);
-        grad.addColorStop(0, `rgba(255,255,255,0.95)`);
-        grad.addColorStop(0.35, `rgba(${glowColor}, 0.72)`);
+        grad.addColorStop(0, 'rgba(255,255,255,0.96)');
+        grad.addColorStop(0.35, `rgba(${glowColor}, 0.74)`);
         grad.addColorStop(1, `rgba(${glowColor}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(px, py, rGlow, 0, Math.PI * 2);
         ctx.fill();
       } else if (kind === 'home-mixed') {
-        // Left side: drifting sunlit seeds; Right side: castle sparkles
-        const isRight = p.x > 0.52;
-        ctx.globalAlpha = 0.32 + 0.6 * pulse;
+        const isRight = p.x > 0.50;
+        ctx.globalAlpha = 0.36 + 0.62 * pulse;
         if (isRight) {
-          const rg = ctx.createRadialGradient(px, py, 0.5, px, py, p.size * 2.3);
+          const rg = ctx.createRadialGradient(px, py, 0.5, px, py, p.size * 2.5);
           rg.addColorStop(0, '#FFFFFF');
-          rg.addColorStop(0.4, idx % 2 === 0 ? 'rgba(250, 204, 21, 0.8)' : 'rgba(167, 139, 250, 0.75)');
+          rg.addColorStop(0.38, idx % 3 === 0 ? 'rgba(250, 204, 21, 0.84)' : (idx % 2 === 0 ? 'rgba(167, 139, 250, 0.82)' : 'rgba(125, 211, 252, 0.82)'));
           rg.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = rg;
           ctx.beginPath();
-          ctx.arc(px, py, p.size * 2.3, 0, Math.PI * 2);
+          ctx.arc(px, py, p.size * 2.5, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = '#FFFDF0';
+          // Warm glowing sunlight pollen motes over left meadow
+          const lg = ctx.createRadialGradient(px, py, 0.4, px, py, p.size * 2.1);
+          lg.addColorStop(0, '#FFFDF0');
+          lg.addColorStop(0.42, 'rgba(254, 240, 138, 0.72)');
+          lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = lg;
           ctx.beginPath();
-          ctx.arc(px, py, p.size * 0.62, 0, Math.PI * 2);
+          ctx.arc(px, py, p.size * 2.1, 0, Math.PI * 2);
           ctx.fill();
         }
       } else {
-        // meadow-seeds
-        ctx.globalAlpha = 0.45 + 0.45 * pulse;
-        ctx.fillStyle = '#FEF9C3';
+        // meadow-seeds / sunlit dust motes
+        ctx.globalAlpha = 0.45 + 0.48 * pulse;
+        const mg = ctx.createRadialGradient(px, py, 0.4, px, py, p.size * 2.1);
+        mg.addColorStop(0, '#FFFDF5');
+        mg.addColorStop(0.45, 'rgba(254, 240, 138, 0.68)');
+        mg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = mg;
         ctx.beginPath();
-        ctx.arc(px, py, p.size * 0.65, 0, Math.PI * 2);
+        ctx.arc(px, py, p.size * 2.1, 0, Math.PI * 2);
         ctx.fill();
       }
-    });
+    }
     ctx.restore();
   }
 
-  function renderViewportFx(w, h, t, dt, spec) {
+  function renderViewportFx(w, h, t, dt, spec, imgEntry) {
     if (!bgCtxFX || !spec) return;
     if (bgCanvasFX.width !== w || bgCanvasFX.height !== h) {
       bgCanvasFX.width = w;
@@ -513,56 +596,124 @@ window.LivingScene = (() => {
     const ctx = bgCtxFX;
     ctx.clearRect(0, 0, w, h);
 
-    // 1) Drifting Ghibli Clouds
+    const iw = imgEntry ? imgEntry.w : 1376;
+    const ih = imgEntry ? imgEntry.h : 768;
+    const pt = (nx, ny) => mapCoverPoint(nx, ny, iw, ih, w, h, spec.bgPosX ?? 0.5, spec.bgPosY ?? 0.5);
+
+    // 1) Soft painterly radial-gradient clouds (home clamped to left sunny half)
     if (spec.clouds > 0) {
       for (let i = 0; i < spec.clouds; i += 1) {
-        const span = w + 320;
-        const rawX = ((t * (11 + (i % 3) * 4) + i * (span / spec.clouds)) % span) - 160;
-        const maxX = spec.isSplitHome ? w * 0.64 : span;
-        if (!spec.isSplitHome || rawX < maxX) {
-          const cy = h * (0.08 + ((i * 0.065) % 0.24));
-          const sc = 0.72 + (i % 3) * 0.22;
-          const alpha = spec.isSplitHome ? 0.28 * (1 - Math.max(0, (rawX - w * 0.42) / (w * 0.22))) : 0.26;
-          if (alpha > 0.03) drawPaintedCloud(ctx, rawX, cy, sc, alpha);
+        const span = w + 360;
+        const rawX = ((t * (10 + (i % 3) * 4) + i * (span / spec.clouds)) % span) - 180;
+        const splitClamp = spec.isSplitHome ? w * 0.56 : span;
+        if (!spec.isSplitHome || rawX < splitClamp) {
+          const cy = h * (0.07 + ((i * 0.055) % 0.20));
+          const sc = 0.78 + (i % 3) * 0.22;
+          const fadeOut = spec.isSplitHome ? Math.max(0, 1 - Math.max(0, (rawX - w * 0.36) / (w * 0.20))) : 1;
+          const alpha = 0.24 * fadeOut;
+          if (alpha > 0.025) drawSoftCloud(ctx, rawX, cy, sc, alpha);
         }
       }
     }
 
-    // 2) Flickering warm lantern halos (Alchemy / lamps)
+    // 2) Diagonal soft forest/meadow sunbeams
+    if (spec.sunbeams) {
+      ctx.save();
+      for (let s = 0; s < 3; s += 1) {
+        const bx = w * (0.14 + s * 0.26) + Math.sin(t * 0.45 + s * 1.9) * 28;
+        const grad = ctx.createLinearGradient(bx, 0, bx + 140, h * 0.78);
+        grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
+        grad.addColorStop(0.6, 'rgba(254, 249, 195, 0.05)');
+        grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(bx - 45, 0);
+        ctx.lineTo(bx + 55, 0);
+        ctx.lineTo(bx + 210, h * 0.85);
+        ctx.lineTo(bx + 35, h * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3) Warm lantern ambient halos
     if (spec.lamps && spec.lamps.length > 0) {
       ctx.save();
       spec.lamps.forEach((lp, i) => {
-        const pulse = 0.7 + 0.3 * Math.sin(t * 2.5 + i * 1.7);
-        const cx = lp.x * w;
-        const cy = lp.y * h;
-        const rad = lp.r * pulse;
-        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
-        grad.addColorStop(0, 'rgba(255, 243, 185, 0.34)');
-        grad.addColorStop(0.45, 'rgba(251, 191, 36, 0.14)');
+        const p = pt(lp.x, lp.y);
+        const pulse = 0.74 + 0.26 * Math.sin(t * 2.5 + i * 1.7);
+        const rad = lp.r * Math.min(1.25, p.scale) * pulse;
+        const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, rad);
+        grad.addColorStop(0, 'rgba(255, 243, 185, 0.36)');
+        grad.addColorStop(0.45, 'rgba(251, 191, 36, 0.15)');
         grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
     }
 
-    // 3) Foreground wind-swaying grass
-    drawGrassSilhouetteEdge(ctx, w, h, t, spec.grassEdge, spec === VIEWPORT_SCENES['battle-meadow']);
+    // 4) Swaying tree canopy foliage clusters (left tree / forest corners only)
+    if (spec.canopyClusters && spec.canopyClusters.length > 0) {
+      spec.canopyClusters.forEach((cl, i) => {
+        const p = pt(cl.x, cl.y);
+        drawCanopyLeafCluster(ctx, p.x, p.y, cl.r * p.scale, cl.color, t, i * 1.7);
+      });
+    }
 
-    // 4) Particles (fireflies, dandelion seeds, castle stars, petals)
-    drawParticles(ctx, w, h, t, dt, bgParticles, spec.particles);
+    // 5) Rooted grass tufts strictly on verified pure-grass spots (zero overlap on bunnies/fences/carrots)
+    if (spec.grassTufts && spec.grassTufts.length > 0) {
+      spec.grassTufts.forEach((gt, i) => {
+        const p = pt(gt.x, gt.y);
+        drawGrassPatchTuft(ctx, p.x, p.y, (gt.s || 1) * Math.max(0.85, p.scale), gt.color, t, i * 1.35);
+      });
+    }
 
-    // 5) Distant soaring birds
+    // 6) Twinkling sky stars
+    if (spec.stars && spec.stars.length > 0) {
+      spec.stars.forEach((st) => {
+        const p = pt(st.x, st.y);
+        drawSparkleStar(ctx, p.x, p.y, st.r * Math.max(0.85, p.scale * 0.9), st.phase, t, '#FEF9C3', '191, 219, 254');
+      });
+    }
+
+    // 7) Crystal castle spires, turret gems & enchanted crystals
+    if (spec.castleSparkles && spec.castleSparkles.length > 0) {
+      spec.castleSparkles.forEach((cs) => {
+        const p = pt(cs.x, cs.y);
+        drawSparkleStar(ctx, p.x, p.y, cs.r * Math.max(0.9, p.scale * 0.95), cs.phase, t, cs.core, cs.glow);
+      });
+    }
+
+    // 8) Glowing & sparkling potion bottles
+    if (spec.potionGlows && spec.potionGlows.length > 0) {
+      spec.potionGlows.forEach((pg) => {
+        const p = pt(pg.x, pg.y);
+        drawPotionBottleSparkle(ctx, p.x, p.y, pg.r * Math.max(0.9, p.scale), pg.phase, t, pg.glow, pg.rim);
+      });
+    }
+
+    // 9) Butterflies fluttering over flower patches
+    if (spec.butterflies && spec.butterflies.length > 0) {
+      spec.butterflies.forEach((bf, i) => {
+        const p = pt(bf.x, bf.y);
+        drawCanvasButterfly(ctx, p.x, p.y, bf.c1, bf.c2, t, bf.speed, i * 2.1);
+      });
+    }
+
+    // 10) Distant soaring birds in open sunlit sky
     if (spec.birds > 0) {
       ctx.save();
       ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
       ctx.lineWidth = 1.6;
       ctx.lineCap = 'round';
+      const maxSpan = spec.isSplitHome ? w * 0.56 : w;
       for (let b = 0; b < spec.birds; b += 1) {
-        const bx = ((t * (18 + b * 7) + b * 240) % (w * 0.72));
-        const by = h * (0.14 + b * 0.06) + Math.sin(t * 1.3 + b) * 10;
+        const bx = ((t * (17 + b * 7) + b * 210) % maxSpan);
+        const by = h * (0.12 + b * 0.055) + Math.sin(t * 1.3 + b) * 9;
         const flap = Math.sin(t * 7.2 + b * 2.1) * 4.2;
         ctx.beginPath();
         ctx.moveTo(bx - 8, by - flap);
@@ -572,6 +723,97 @@ window.LivingScene = (() => {
       }
       ctx.restore();
     }
+
+    // 11) 2x Floating air light motes / sparkles
+    drawParticles(ctx, w, h, t, dt, bgParticles, spec.particles);
+  }
+
+  // ==================== PANORAMA WORLD-SPACE CANVAS FX ====================
+  function renderPanoramaFx(entry, w, h, t, dt) {
+    const ctx = entry.ctxFX;
+    if (!ctx) return;
+    if (entry.canvasFX.width !== w || entry.canvasFX.height !== h) {
+      entry.canvasFX.width = w;
+      entry.canvasFX.height = h;
+    }
+    ctx.clearRect(0, 0, w, h);
+
+    const cropX = entry.cropX;
+    const cropW = entry.cropW || PANO_W;
+    const cropH = entry.cropH || PANO_H;
+
+    // 1) Soft radial-gradient drifting sky clouds mapped in panorama world space
+    if (entry.preset.clouds > 0) {
+      const nClouds = entry.preset.clouds;
+      for (let i = 0; i < nClouds; i += 1) {
+        const wx = ((t * (16 + (i % 3) * 5) + i * (PANO_W / nClouds)) % (PANO_W + 400)) - 200;
+        const wy = 56 + ((i * 31) % 68);
+        if (wx >= cropX - 220 && wx <= cropX + cropW + 220) {
+          const sx = ((wx - cropX) / cropW) * w;
+          const sy = (wy / cropH) * h;
+          const sc = (0.65 + (i % 3) * 0.16) * (h / 360);
+          drawSoftCloud(ctx, sx, sy, Math.max(0.42, sc), 0.26);
+        }
+      }
+    }
+
+    // 2) Sky-ONLY aurora shimmer for Grade 4 Winter Panorama (strictly confined to upper sky, above mountain peaks)
+    if (entry.preset.fxMode === 'winter') {
+      ctx.save();
+      const skyBottom = h * 0.19;
+      ctx.beginPath();
+      ctx.rect(0, 0, w, skyBottom);
+      ctx.clip();
+      for (let band = 0; band < 3; band += 1) {
+        const cx = w * (0.22 + band * 0.28) + Math.sin(t * 0.45 + band * 1.8) * w * 0.08;
+        const cy = h * 0.06;
+        const rx = w * 0.24;
+        const ry = skyBottom * 0.85;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(1, ry / rx);
+        const grad = ctx.createRadialGradient(0, 0, rx * 0.05, 0, 0, rx);
+        const tint = band % 2 === 0 ? '110, 231, 183' : '167, 139, 250';
+        const alpha = 0.14 + 0.08 * Math.sin(t * 1.1 + band * 2.0);
+        grad.addColorStop(0, `rgba(${tint}, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.6, `rgba(${tint}, ${(alpha * 0.4).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${tint}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 3) Warm sunbeams in Grade 3 Enchanted Forest
+    if (entry.preset.fxMode === 'forest') {
+      ctx.save();
+      [420, 1340, 2240, 3160].forEach((wx, i) => {
+        if (wx >= cropX - 360 && wx <= cropX + cropW + 360) {
+          const sx = ((wx - cropX) / cropW) * w;
+          const drift = Math.sin(t * 0.5 + i * 1.7) * 18;
+          const beamW = (180 / cropW) * w;
+          const grad = ctx.createLinearGradient(sx + drift, 0, sx + drift + beamW, h);
+          grad.addColorStop(0, 'rgba(254, 249, 195, 0.14)');
+          grad.addColorStop(0.65, 'rgba(254, 249, 195, 0.05)');
+          grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(sx + drift - beamW * 0.35, 0);
+          ctx.lineTo(sx + drift + beamW * 0.45, 0);
+          ctx.lineTo(sx + drift + beamW * 1.35, h);
+          ctx.lineTo(sx + drift + beamW * 0.15, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+      ctx.restore();
+    }
+
+    // 4) 2x Atmospheric floating air motes per panorama
+    drawParticles(ctx, w, h, t, dt, entry.particles, entry.preset.particles);
   }
 
   // ==================== WORLD-ANCHORED SVG PROPS FOR TOWN PANORAMAS ====================
@@ -591,12 +833,10 @@ window.LivingScene = (() => {
     for (let i = 0; i < 4; i += 1) {
       const deg = startDeg + i * 90;
       const arm = createSvgEl('g', { transform: `rotate(${deg})` });
-      // Main wooden spine spar
       arm.appendChild(createSvgEl('line', {
         x1: 0, y1: 0, x2: radius, y2: 0,
         stroke: '#5C3A21', 'stroke-width': Math.max(2.6, radius * 0.045), 'stroke-linecap': 'round'
       }));
-      // Sailed canvas lattice rectangle slightly offset from hub
       const sStart = Math.max(11, radius * 0.18);
       const sLen = radius - sStart;
       const wHalf = bladeWidth * 0.5;
@@ -604,7 +844,6 @@ window.LivingScene = (() => {
         x: sStart, y: -wHalf, width: sLen, height: bladeWidth, rx: 2,
         fill: sailFill, stroke: '#4A3525', 'stroke-width': 1.5, 'fill-opacity': 0.94
       }));
-      // Cross lattice bars for hand-painted Ghibli windmill craft
       const rungs = 4;
       for (let r = 1; r < rungs; r += 1) {
         const rx = sStart + (sLen * r) / rungs;
@@ -620,7 +859,6 @@ window.LivingScene = (() => {
       spinner.appendChild(arm);
     }
 
-    // Center hub cap covering blade center join
     spinner.appendChild(createSvgEl('circle', {
       cx: 0, cy: 0, r: Math.max(5.5, radius * 0.095),
       fill: '#A1622E', stroke: '#4A3525', 'stroke-width': 1.8
@@ -632,6 +870,118 @@ window.LivingScene = (() => {
 
     outer.appendChild(spinner);
     return outer;
+  }
+
+  // Strictly clip-masked downward-flowing waterfall (zero sideways background distortion)
+  function addWaterfall(parent, defs, x, y, w, h, durSec = 1.35, colorTint = 'rgba(186, 230, 253, 0.22)') {
+    wfIdSeq += 1;
+    const clipId = `ghibli-wf-clip-${wfIdSeq}`;
+    const clip = createSvgEl('clipPath', { id: clipId });
+    clip.appendChild(createSvgEl('rect', {
+      x, y, width: w, height: h,
+      rx: Math.round(Math.min(w * 0.26, 8))
+    }));
+    defs.appendChild(clip);
+
+    const wfWrap = createSvgEl('g', { class: 'ghibli-waterfall' });
+    const clipped = createSvgEl('g', { 'clip-path': `url(#${clipId})` });
+
+    // Subtle cool water veil preserving painted watercolor cliff depth
+    clipped.appendChild(createSvgEl('rect', {
+      x, y, width: w, height: h,
+      fill: colorTint
+    }));
+
+    // Tile downward-flowing water streaks every 48px so @keyframes ghibliWaterfallFlow loops seamlessly
+    const scrollGroup = createSvgEl('g', {
+      class: 'ghibli-waterfall-scroll',
+      style: `--wf-dur: ${durSec}s;`
+    });
+    const cols = Math.max(3, Math.round(w / 10));
+    const stepY = 48;
+    const rows = Math.ceil((h + 64) / stepY) + 1;
+    for (let r = -1; r < rows; r += 1) {
+      const baseY = y + r * stepY;
+      for (let c = 0; c < cols; c += 1) {
+        const lx = x + ((c + 0.5) / cols) * w;
+        const yOff = (c % 3) * 14;
+        const segLen = 14 + (c % 2) * 8;
+        scrollGroup.appendChild(createSvgEl('line', {
+          x1: lx.toFixed(1),
+          y1: (baseY + yOff).toFixed(1),
+          x2: lx.toFixed(1),
+          y2: (baseY + yOff + segLen).toFixed(1),
+          stroke: c % 2 === 0 ? 'rgba(255, 255, 255, 0.78)' : 'rgba(224, 242, 254, 0.62)',
+          'stroke-width': Math.max(1.8, w * 0.055).toFixed(1),
+          'stroke-linecap': 'round'
+        }));
+      }
+    }
+    clipped.appendChild(scrollGroup);
+    wfWrap.appendChild(clipped);
+
+    // Top crest foam rim
+    wfWrap.appendChild(createSvgEl('ellipse', {
+      cx: x + w * 0.5, cy: y + 3, rx: w * 0.46, ry: 3.5,
+      fill: 'rgba(255, 255, 255, 0.66)'
+    }));
+
+    // Bottom plunge splash mist
+    for (let k = 0; k < 2; k += 1) {
+      wfWrap.appendChild(createSvgEl('ellipse', {
+        cx: x + w * (0.35 + k * 0.3),
+        cy: y + h - 4,
+        rx: w * 0.42,
+        ry: Math.max(6, Math.min(13, w * 0.2)),
+        fill: 'rgba(255, 255, 255, 0.52)',
+        class: 'ghibli-steam-wisp',
+        style: `--steam-dur: ${(3.2 + k * 0.9).toFixed(1)}s; animation-delay: -${(k * 1.4).toFixed(1)}s;`
+      }));
+    }
+
+    parent.appendChild(wfWrap);
+  }
+
+  function addFlowingStream(parent, pathD, width = 2.6, durSec = 1.9) {
+    parent.appendChild(createSvgEl('path', {
+      d: pathD,
+      fill: 'none',
+      stroke: 'rgba(240, 249, 255, 0.65)',
+      'stroke-width': width,
+      'stroke-linecap': 'round',
+      class: 'ghibli-stream-flow',
+      style: `--stream-dur: ${durSec}s;`
+    }));
+  }
+
+  function addSvgCrystalSparkle(parent, cx, cy, r = 9, color = '#FFFFFF', delay = 0, durSec = 2.6) {
+    const g = createSvgEl('g', {
+      transform: `translate(${cx}, ${cy})`,
+      class: 'ghibli-crystal-sparkle',
+      style: `--twinkle-dur: ${durSec}s; animation-delay: -${delay}s;`
+    });
+    const w = Math.max(1.2, r * 0.18);
+    g.appendChild(createSvgEl('circle', {
+      cx: 0, cy: 0, r: r * 1.1,
+      fill: 'rgba(224, 242, 254, 0.32)'
+    }));
+    g.appendChild(createSvgEl('path', {
+      d: `M0,${-r} Q${w},${-w} ${r},0 Q${w},${w} 0,${r} Q${-w},${w} ${-r},0 Q${-w},${-w} 0,${-r} Z`,
+      fill: color
+    }));
+    parent.appendChild(g);
+  }
+
+  function addSvgButterfly(parent, x, y, fill, delay = 0, durSec = 7.5) {
+    const g = createSvgEl('g', { transform: `translate(${x}, ${y})` });
+    const inner = createSvgEl('g', {
+      class: 'ghibli-butterfly',
+      style: `--fly-dur: ${durSec}s; animation-delay: -${delay}s;`
+    });
+    inner.appendChild(createSvgEl('ellipse', { cx: -4, cy: 0, rx: 4.5, ry: 3.2, fill, opacity: 0.9 }));
+    inner.appendChild(createSvgEl('ellipse', { cx: 4, cy: 0, rx: 4.5, ry: 3.2, fill, opacity: 0.9 }));
+    g.appendChild(inner);
+    parent.appendChild(g);
   }
 
   function addChimneySmoke(parent, cx, cy, count = 3) {
@@ -649,20 +999,6 @@ window.LivingScene = (() => {
     }
   }
 
-  function addDriftingClouds(parent, coords) {
-    coords.forEach((c, idx) => {
-      const g = createSvgEl('g', {
-        class: 'ghibli-cloud-prop',
-        style: `--cloud-dur: ${22 + (idx % 3) * 6}s; animation-delay: -${idx * 5}s;`
-      });
-      const fill = c.fill || 'rgba(255, 253, 245, 0.56)';
-      g.appendChild(createSvgEl('ellipse', { cx: c.x, cy: c.y, rx: c.w * 0.5, ry: c.h * 0.48, fill }));
-      g.appendChild(createSvgEl('ellipse', { cx: c.x - c.w * 0.28, cy: c.y + c.h * 0.1, rx: c.w * 0.34, ry: c.h * 0.38, fill }));
-      g.appendChild(createSvgEl('ellipse', { cx: c.x + c.w * 0.3, cy: c.y + c.h * 0.12, rx: c.w * 0.32, ry: c.h * 0.36, fill }));
-      parent.appendChild(g);
-    });
-  }
-
   function addGrassTufts(parent, xs, baseY, color = '#4E9F3D') {
     xs.forEach((x, idx) => {
       const tg = createSvgEl('g', {
@@ -670,7 +1006,7 @@ window.LivingScene = (() => {
       });
       const sway = createSvgEl('g', {
         class: 'ghibli-grass-tuft',
-        style: `--sway-dur: ${(3.1 + (idx % 4) * 0.55).toFixed(2)}s; animation-delay: -${(idx * 0.6).toFixed(2)}s; transform-origin: 0px 0px;`
+        style: `--sway-dur: ${(3.0 + (idx % 4) * 0.5).toFixed(2)}s; animation-delay: -${(idx * 0.6).toFixed(2)}s; transform-origin: 0px 0px;`
       });
       sway.appendChild(createSvgEl('path', {
         d: 'M-8,2 Q-11,-14 -14,-24 Q-7,-12 -3,2 Z M-2,2 Q0,-18 3,-29 Q5,-14 4,2 Z M5,2 Q11,-13 15,-22 Q10,-9 8,2 Z',
@@ -685,22 +1021,20 @@ window.LivingScene = (() => {
   function buildPanoramaPropsSvg(gradeNum) {
     const gNum = Math.min(6, Math.max(1, Number(gradeNum) || 4));
     const root = createSvgEl('g', { class: 'pano-live-props', 'data-grade': String(gNum) });
+    const defs = createSvgEl('defs');
+    root.appendChild(defs);
 
     if (gNum === 1) {
-      // Grade 1: Iconic spinning wooden windmill + chimney smoke + drifting clouds + soaring birds + swaying grass tufts
+      // Grade 1: Spinning wooden windmill + chimney smoke + flowing creek glint + soaring birds + butterflies + swaying meadow grass tufts
       root.appendChild(makeWindmillRotor(426, 216, 74, 15, '#784A24', 'rgba(255, 247, 232, 0.92)', 15.5, false, 22));
       addChimneySmoke(root, 782, 168, 3);
       addChimneySmoke(root, 1122, 186, 3);
       addChimneySmoke(root, 1300, 212, 3);
       addChimneySmoke(root, 3782, 222, 3);
-      addDriftingClouds(root, [
-        { x: 260, y: 72, w: 120, h: 36 },
-        { x: 1020, y: 66, w: 135, h: 38 },
-        { x: 1940, y: 82, w: 140, h: 42 },
-        { x: 2740, y: 64, w: 130, h: 38 },
-        { x: 3480, y: 78, w: 125, h: 36 }
-      ]);
-      // Gentle birds flying over sunlit hills
+      addFlowingStream(root, 'M1720,645 Q1940,635 2160,660 T2540,680', 3.0, 2.0);
+      addSvgButterfly(root, 580, 560, '#FDE047', 0.4, 7.2);
+      addSvgButterfly(root, 1620, 520, '#FBCFE8', 2.1, 8.0);
+      addSvgButterfly(root, 2860, 540, '#FDE047', 3.7, 6.8);
       [620, 1780, 2980].forEach((bx, i) => {
         const bg = createSvgEl('g', {
           class: 'ghibli-bird-glide',
@@ -714,23 +1048,29 @@ window.LivingScene = (() => {
       });
       addGrassTufts(root, [140, 560, 920, 1480, 1860, 2240, 2660, 3120, 3580], 766, '#438F33');
     } else if (gNum === 2) {
-      // Grade 2: Lighthouse rotating beam + sea clouds + coastal gulls + swaying palm tufts
+      // Grade 2: Lighthouse rotating beam + sea gulls + coastal horizontal wave glints
       const beamWrap = createSvgEl('g', { transform: 'translate(265, 114)' });
-      const beam = createSvgEl('polygon', {
+      beamWrap.appendChild(createSvgEl('polygon', {
         points: '0,0 440,-95 440,115',
-        fill: 'rgba(254, 240, 138, 0.28)',
+        fill: 'rgba(254, 240, 138, 0.26)',
         class: 'ghibli-lighthouse-beam',
         style: 'transform-origin: 0px 0px;'
-      });
-      beamWrap.appendChild(beam);
-      beamWrap.appendChild(createSvgEl('circle', { cx: 0, cy: 0, r: 16, fill: 'rgba(254, 240, 138, 0.55)', class: 'ghibli-lamp-halo' }));
+      }));
+      beamWrap.appendChild(createSvgEl('circle', {
+        cx: 0, cy: 0, r: 16, fill: 'rgba(254, 240, 138, 0.55)', class: 'ghibli-lamp-halo'
+      }));
       root.appendChild(beamWrap);
-      addDriftingClouds(root, [
-        { x: 640, y: 74, w: 145, h: 42 },
-        { x: 1680, y: 68, w: 155, h: 44 },
-        { x: 2680, y: 78, w: 140, h: 40 },
-        { x: 3520, y: 66, w: 135, h: 38 }
-      ]);
+      [[180, 390], [640, 440], [1160, 415], [1760, 460], [2340, 420], [2960, 450], [3480, 410]].forEach(([wx, wy], i) => {
+        root.appendChild(createSvgEl('path', {
+          d: `M${wx},${wy} Q${wx + 24},${wy - 5} ${wx + 48},${wy}`,
+          fill: 'none',
+          stroke: 'rgba(255, 255, 255, 0.72)',
+          'stroke-width': 2.2,
+          'stroke-linecap': 'round',
+          class: 'ghibli-wave-shimmer',
+          style: `--wave-dur: ${(3.6 + (i % 3) * 0.7).toFixed(1)}s; animation-delay: -${(i * 0.8).toFixed(1)}s;`
+        }));
+      });
       [540, 1460, 2420, 3260].forEach((bx, i) => {
         const bg = createSvgEl('g', {
           class: 'ghibli-bird-glide',
@@ -743,15 +1083,15 @@ window.LivingScene = (() => {
         root.appendChild(bg);
       });
     } else if (gNum === 3) {
-      // Grade 3: Forest diagonal sunbeams + glowing mushroom village lanterns + swaying ferns
-      [380, 1280, 2140, 3040].forEach((sx, i) => {
-        root.appendChild(createSvgEl('polygon', {
-          points: `${sx},0 ${sx + 160},0 ${sx + 380},768 ${sx + 180},768`,
-          fill: 'rgba(254, 249, 195, 0.16)',
-          class: 'ghibli-sunbeam-band',
-          style: `--beam-dur: ${9 + i * 2}s; animation-delay: -${i * 2.5}s;`
-        }));
-      });
+      // Grade 3: 5 downward clip-masked waterfalls + mushroom lanterns + butterflies + ferns (measured from grid-pano-g3.png)
+      addWaterfall(root, defs, 846, 200, 38, 110, 1.55);
+      addWaterfall(root, defs, 2432, 300, 68, 115, 1.30);
+      addWaterfall(root, defs, 2392, 435, 90, 115, 1.15);
+      addWaterfall(root, defs, 2708, 300, 68, 115, 1.32);
+      addWaterfall(root, defs, 2732, 435, 90, 115, 1.18);
+      addFlowingStream(root, 'M2472,418 Q2585,432 2738,420', 2.8, 1.8);
+      addSvgButterfly(root, 980, 480, '#A7F3D0', 0.8, 7.6);
+      addSvgButterfly(root, 1980, 440, '#FDE68A', 2.4, 8.2);
       [[410, 480], [820, 520], [1690, 470], [2180, 430], [3200, 470], [3620, 415]].forEach(([lx, ly], i) => {
         root.appendChild(createSvgEl('circle', {
           cx: lx, cy: ly, r: 34,
@@ -762,7 +1102,7 @@ window.LivingScene = (() => {
       });
       addGrassTufts(root, [240, 740, 1460, 1980, 2760, 3420], 766, '#3B7A2C');
     } else if (gNum === 4) {
-      // Grade 4: Rising hot-spring steam + glowing streetlamps + twinkling aurora sky stars
+      // Grade 4: Hot-spring steam wisps + streetlamps + twinkling sky stars + sparkling crystal spires
       [[580, 560], [660, 580], [960, 595], [1030, 565]].forEach(([sx, sy], i) => {
         for (let k = 0; k < 2; k += 1) {
           root.appendChild(createSvgEl('ellipse', {
@@ -788,21 +1128,26 @@ window.LivingScene = (() => {
           style: `--star-dur: ${(2.2 + (i % 3) * 0.8).toFixed(1)}s; animation-delay: -${i * 0.5}s;`
         }));
       });
+      addSvgCrystalSparkle(root, 495, 72, 10, '#E0F2FE', 0.2, 2.4);
+      addSvgCrystalSparkle(root, 1680, 92, 11, '#FFFFFF', 1.3, 2.8);
+      addSvgCrystalSparkle(root, 2820, 84, 10, '#E0F2FE', 2.2, 2.5);
     } else if (gNum === 5) {
-      // Grade 5: ALL 5 Sky-Island Windmills spinning + chimney smoke + drifting clouds + birds
+      // Grade 5: ALL 5 Sky-Island Windmills + 4 downward clip-masked waterfalls + flowing streams + chimney smoke + birds + butterflies
       root.appendChild(makeWindmillRotor(858, 197, 82, 20, '#2F6E5D', 'rgba(187, 247, 208, 0.94)', 14.5, false, 15));
       root.appendChild(makeWindmillRotor(993, 153, 94, 22, '#7C3E4D', 'rgba(253, 213, 229, 0.95)', 17.5, false, 35));
       root.appendChild(makeWindmillRotor(1089, 225, 76, 18, '#5B3E7A', 'rgba(233, 213, 255, 0.94)', 13.0, true, 12));
       root.appendChild(makeWindmillRotor(1184, 263, 75, 18, '#7A5A1E', 'rgba(254, 240, 138, 0.94)', 16.0, false, 28));
       root.appendChild(makeWindmillRotor(1264, 143, 52, 13, '#5C3E7A', 'rgba(243, 232, 255, 0.94)', 11.2, false, 8));
+      // Measured waterfalls from grid-pano-g5.png
+      addWaterfall(root, defs, 468, 310, 24, 128, 1.40);
+      addWaterfall(root, defs, 652, 515, 72, 245, 1.15);
+      addWaterfall(root, defs, 1120, 535, 40, 190, 1.30);
+      addWaterfall(root, defs, 2430, 510, 78, 245, 1.18);
+      addFlowingStream(root, 'M720,468 Q758,480 692,515', 2.6, 1.7);
       addChimneySmoke(root, 774, 286, 3);
       addChimneySmoke(root, 1236, 315, 2);
-      addDriftingClouds(root, [
-        { x: 520, y: 88, w: 145, h: 42 },
-        { x: 1740, y: 120, w: 165, h: 48 },
-        { x: 2880, y: 95, w: 150, h: 44 },
-        { x: 3440, y: 112, w: 135, h: 40 }
-      ]);
+      addSvgButterfly(root, 690, 445, '#FDE047', 0.6, 7.0);
+      addSvgButterfly(root, 2040, 420, '#FBCFE8', 2.0, 7.8);
       [420, 1880, 2620].forEach((bx, i) => {
         const bg = createSvgEl('g', {
           class: 'ghibli-bird-glide',
@@ -815,7 +1160,7 @@ window.LivingScene = (() => {
         root.appendChild(bg);
       });
     } else if (gNum === 6) {
-      // Grade 6: Rotating Observatory Armillary Rings + Twinkling Constellations + Shooting Star + Star Fountain Halos
+      // Grade 6: Armillary rings + 6 downward waterfalls + shooting star + twinkling constellations + crystal spire sparkles
       const armWrap = createSvgEl('g', { transform: 'translate(224, 154)' });
       armWrap.appendChild(createSvgEl('circle', {
         cx: 0, cy: 0, r: 58, fill: 'none', stroke: 'rgba(253, 224, 71, 0.55)', 'stroke-width': 2.4,
@@ -827,7 +1172,20 @@ window.LivingScene = (() => {
       }));
       root.appendChild(armWrap);
 
-      // Periodic shooting star across starry sky
+      // Measured waterfalls from grid-pano-g6.png
+      addWaterfall(root, defs, 205, 360, 32, 110, 1.38);
+      addWaterfall(root, defs, 325, 480, 32, 115, 1.35);
+      addWaterfall(root, defs, 1178, 650, 38, 118, 1.25);
+      addWaterfall(root, defs, 1516, 440, 44, 175, 1.22);
+      addWaterfall(root, defs, 2424, 655, 34, 110, 1.30);
+      addWaterfall(root, defs, 2718, 655, 34, 110, 1.30);
+
+      // Crystal castle peaks & star-fountain sparkles
+      addSvgCrystalSparkle(root, 495, 58, 13, '#FFFFFF', 0.1, 2.3);
+      addSvgCrystalSparkle(root, 940, 120, 12, '#E0F2FE', 1.1, 2.6);
+      addSvgCrystalSparkle(root, 3755, 110, 13, '#FEF9C3', 1.9, 2.4);
+      addSvgCrystalSparkle(root, 3380, 495, 11, '#E0F2FE', 0.7, 2.2);
+
       const ss = createSvgEl('g', { class: 'ghibli-shooting-star' });
       ss.appendChild(createSvgEl('line', {
         x1: 1120, y1: 68, x2: 1185, y2: 94,
@@ -883,7 +1241,7 @@ window.LivingScene = (() => {
     if (!currentBgSpec || currentBgSpec.url !== spec.url || currentBgSpec.particles !== spec.particles) {
       currentBgSpec = { key, ...spec };
       loadImage(spec.url);
-      bgParticles = seedParticles(spec.particles, key === 'home' ? 38 : 30);
+      bgParticles = seedParticles(spec.particles, spec.particleCount || 64);
     }
     pruneDetached();
   }
@@ -892,17 +1250,10 @@ window.LivingScene = (() => {
     if (!cardEl || !enabled) return;
     const id = `pano-${activePanos.size + 1}-${Math.random().toString(36).slice(2, 7)}`;
     const gradeNum = Math.min(6, Math.max(1, Number(opts.gradeNum) || 4));
-    const url = opts.imageUrl || `./images/town/pano-g${gradeNum}.jpg?v=80`;
-    const cropX = Number(opts.cropX) || 0;
-    const cropW = Number(opts.cropW) || PANO_W;
-    const cropH = Number(opts.cropH) || PANO_H;
+    const gradePreset = GRADE_PANO_PROPS[gradeNum] || GRADE_PANO_PROPS[1];
 
-    const canvasGL = document.createElement('canvas');
-    canvasGL.className = 'pano-living-canvas';
     const canvasFX = document.createElement('canvas');
     canvasFX.className = 'pano-fx-canvas';
-
-    cardEl.insertBefore(canvasGL, cardEl.firstChild);
     const svg = cardEl.querySelector('svg');
     if (svg && svg.nextSibling) {
       cardEl.insertBefore(canvasFX, svg.nextSibling);
@@ -910,20 +1261,16 @@ window.LivingScene = (() => {
       cardEl.appendChild(canvasFX);
     }
 
-    const gradePreset = GRADE_PANO_PROPS[gradeNum] || GRADE_PANO_PROPS[1];
-    loadImage(url);
     activePanos.set(id, {
       cardEl,
-      canvasGL,
-      ctxGL2d: canvasGL.getContext('2d'),
       canvasFX,
       ctxFX: canvasFX.getContext('2d'),
-      url,
       gradeNum,
-      uvRect: [cropX / PANO_W, 0, cropW / PANO_W, cropH / PANO_H],
+      cropX: Number(opts.cropX) || 0,
+      cropW: Number(opts.cropW) || PANO_W,
+      cropH: Number(opts.cropH) || PANO_H,
       preset: gradePreset,
-      particles: seedParticles(gradePreset.particles, 24),
-      readyMarked: false
+      particles: seedParticles(gradePreset.particles, gradePreset.particleCount || 52)
     });
   }
 
@@ -946,38 +1293,15 @@ window.LivingScene = (() => {
     }
     const t = (now - startMs) / 1000;
 
-    // 1) Draw full-viewport living backdrop
-    if (currentBgSpec && bgCanvasGL) {
+    if (currentBgSpec && bgCtxFX) {
       const vw = Math.max(320, window.innerWidth || 1280);
       const vh = Math.max(240, window.innerHeight || 720);
-      // Scale canvas reasonably for buttery 60fps on HiDPI displays
-      const dpr = Math.min(1.35, window.devicePixelRatio || 1);
-      const rw = Math.round(vw * dpr);
-      const rh = Math.round(vh * dpr);
       const imgEntry = loadImage(currentBgSpec.url);
-      if (bgPainter && imgEntry && imgEntry.ready) {
-        const ok = bgPainter.draw(rw, rh, imgEntry, {
-          time: t,
-          bgPosX: currentBgSpec.bgPosX,
-          bgPosY: currentBgSpec.bgPosY,
-          wind: currentBgSpec.wind,
-          water: currentBgSpec.water,
-          sun: currentBgSpec.sun,
-          aurora: currentBgSpec.aurora,
-          lantern: currentBgSpec.lantern,
-          isSplitHome: currentBgSpec.isSplitHome,
-          darken: currentBgSpec.key === 'farm-page' ? 0.08 : 0.14
-        });
-        if (ok && !document.body.classList.contains('living-webgl-ready')) {
-          document.body.classList.add('living-webgl-ready');
-        }
-      }
-      renderViewportFx(vw, vh, t, dt, currentBgSpec);
+      renderViewportFx(vw, vh, t, dt, currentBgSpec, imgEntry);
     }
 
-    // 2) Draw all visible Town Panorama live canvases via shared offscreen WebGL context
     pruneDetached();
-    if (activePanos.size > 0 && sharedPanoPainter) {
+    if (activePanos.size > 0) {
       for (const entry of activePanos.values()) {
         const rect = entry.cardEl.getBoundingClientRect();
         if (rect.width < 20 || rect.height < 20 || rect.bottom < -40 || rect.top > (window.innerHeight || 900) + 40) {
@@ -985,41 +1309,7 @@ window.LivingScene = (() => {
         }
         const cw = Math.min(1280, Math.max(320, Math.round(rect.width)));
         const ch = Math.min(640, Math.max(120, Math.round(rect.height)));
-        const imgEntry = loadImage(entry.url);
-        if (imgEntry && imgEntry.ready && entry.ctxGL2d) {
-          const drawn = sharedPanoPainter.draw(cw, ch, imgEntry, {
-            time: t,
-            uvRect: entry.uvRect,
-            bgPosX: 0.5,
-            bgPosY: 0.5,
-            wind: entry.preset.wind,
-            water: entry.preset.water,
-            sun: entry.preset.sun,
-            aurora: entry.preset.aurora,
-            lantern: entry.preset.lantern,
-            isSplitHome: 0.0,
-            darken: 0.0
-          });
-          if (drawn) {
-            if (entry.canvasGL.width !== cw || entry.canvasGL.height !== ch) {
-              entry.canvasGL.width = cw;
-              entry.canvasGL.height = ch;
-            }
-            entry.ctxGL2d.drawImage(sharedPanoCanvasGL, 0, 0, cw, ch);
-            if (!entry.readyMarked) {
-              entry.readyMarked = true;
-              entry.cardEl.classList.add('has-living-canvas');
-            }
-          }
-        }
-        if (entry.ctxFX) {
-          if (entry.canvasFX.width !== cw || entry.canvasFX.height !== ch) {
-            entry.canvasFX.width = cw;
-            entry.canvasFX.height = ch;
-          }
-          entry.ctxFX.clearRect(0, 0, cw, ch);
-          drawParticles(entry.ctxFX, cw, ch, t, dt, entry.particles, entry.preset.particles);
-        }
+        renderPanoramaFx(entry, cw, ch, t, dt);
       }
     }
 
@@ -1042,13 +1332,8 @@ window.LivingScene = (() => {
   function init() {
     if (started || REDUCED_MOTION || typeof document === 'undefined') return;
     started = true;
-    bgCanvasGL = document.getElementById('living-bg-webgl');
     bgCanvasFX = document.getElementById('living-bg-fx');
     if (bgCanvasFX) bgCtxFX = bgCanvasFX.getContext('2d');
-    if (bgCanvasGL) bgPainter = createWebGLPainter(bgCanvasGL);
-
-    sharedPanoCanvasGL = document.createElement('canvas');
-    sharedPanoPainter = createWebGLPainter(sharedPanoCanvasGL);
 
     const observer = new MutationObserver(() => sync());
     observer.observe(document.body, {
@@ -1094,15 +1379,13 @@ window.LivingScene = (() => {
         startLoop();
       } else {
         stopLoop();
-        document.body.classList.remove('living-webgl-ready');
       }
     },
     getDiagnostics() {
       return {
         enabled,
-        webglBackdropReady: Boolean(bgPainter && document.body.classList.contains('living-webgl-ready')),
-        webglPanoramaReady: Boolean(sharedPanoPainter),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
+        particleCount: bgParticles.length,
         activePanoramas: activePanos.size,
         fps: Math.round(fpsAvg)
       };

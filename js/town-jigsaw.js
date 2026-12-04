@@ -5,7 +5,7 @@ window.TownJigsaw = (() => {
 
   function getTownImageUrl(gradeNum) {
     const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
-    return `./images/town/pano-g${g}.jpg?v=80`;
+    return `./images/town/pano-g${g}.jpg?v=81`;
   }
 
   function getGridDims(totalLessons) {
