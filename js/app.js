@@ -1480,49 +1480,76 @@
     syncAdventureStepper();
   }
 
-  function renderAnimalDock() {
-    const lesson = getLesson();
-    const isZy = isLessonZhuyin(lesson);
-    const batch = getAdoptBatchInfo(lesson);
-
-    if (els.animalDockHeading) {
-      els.animalDockHeading.textContent = isZy
-        ? '🐾 領養動物區（寫注音領養）'
-        : '🐾 領養動物區（聽考生字區）';
+  function pickSurpriseFeed(lesson) {
+    const feeds = (lesson && Array.isArray(lesson.feeds) && lesson.feeds.length > 0) ? lesson.feeds : [];
+    if (feeds.length === 0) return null;
+    const prevId = state.writingFeed && state.writingFeed.id;
+    let pool = feeds.length > 1 && prevId ? feeds.filter((f) => f.id !== prevId) : feeds;
+    if (pool.length === 0) pool = feeds;
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    if (save && Array.isArray(save.adopted) && save.adopted.length > 0 && Math.random() < 0.55) {
+      const favIds = new Set(
+        save.adopted
+          .map((e) => (lesson.animals || []).find((a) => a.id === e.animalId))
+          .filter(Boolean)
+          .map((a) => a.favFoodId)
+          .filter(Boolean)
+      );
+      const favPool = pool.filter((f) => favIds.has(f.id));
+      if (favPool.length > 0) pool = favPool;
     }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
 
-    els.animalDockList.innerHTML = '';
-    lesson.animals.forEach((animal) => {
-      const reqFeedId = animal.favFoodId || (lesson.feeds && lesson.feeds[0] && lesson.feeds[0].id);
-      const reqFeed = (lesson.feeds || []).find((f) => f.id === reqFeedId) || (lesson.feeds && lesson.feeds[0]) || null;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'dock-animal-btn ready-adopt';
-      const statusBadgeHtml = isZy
-        ? ''
-        : '<span class="dock-feed-req ready">🎧 聽考領養</span>';
-      btn.innerHTML = `
-        <div class="dock-svg-wrap">${renderAnimalSVG(animal.id, 'standing')}</div>
-        <span class="dock-name">${animal.name}</span>
-        ${statusBadgeHtml}
-      `;
-      btn.addEventListener('click', () => {
-        window.FarmSound.unlockVoice();
-        clearVoiceGuide();
-        window.FarmSound.strokeOk();
-        if (isZy) {
-          state.writeMode = 'adopt';
-          state.writingFeed = null;
-          state.selectedAnimal = animal;
-          state.selectedChar = pickNextCharacter(lesson);
-          startDemoThenWrite();
-          return;
-        }
-        startAdoptDictation(animal, reqFeed, batch.pending);
-      });
-      els.animalDockList.appendChild(btn);
+  function pickSurpriseAnimal(lesson) {
+    const animals = (lesson && Array.isArray(lesson.animals) && lesson.animals.length > 0) ? lesson.animals : [];
+    if (animals.length === 0) return null;
+    const save = window.FarmStorage.getLessonState(lesson.id);
+    const counts = {};
+    animals.forEach((a) => { counts[a.id] = 0; });
+    ((save && save.adopted) || []).forEach((e) => {
+      if (counts[e.animalId] !== undefined) counts[e.animalId] += 1;
     });
+    const minCnt = Math.min(...animals.map((a) => counts[a.id]));
+    let pool = animals.filter((a) => counts[a.id] === minCnt);
+    const prevId = state.selectedAnimal && state.selectedAnimal.id;
+    if (pool.length > 1 && prevId) {
+      const noRepeat = pool.filter((a) => a.id !== prevId);
+      if (noRepeat.length > 0) pool = noRepeat;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function renderAnimalDock() {
+    const selected = getSelectedLessons();
+    const lesson = selected[0] || getLesson();
+    const isZy = isLessonZhuyin(lesson);
+    const scopeLabel = selected.length > 1 ? `已選 ${selected.length} 課` : `第 ${lesson.num} 課`;
+    const totalAdopted = selected.reduce(
+      (sum, l) => sum + ((window.FarmStorage.getLessonState(l.id).adopted) || []).length,
+      0
+    );
+
+    const tagEl = document.getElementById('animal-quest-tag');
+    const progEl = document.getElementById('farm-prog-adopt');
+    const subEl = document.getElementById('animal-dock-sub');
+
+    if (tagEl) {
+      tagEl.textContent = isZy ? '🎧 玩法二・注音寫字' : '🎧 玩法二・聽考生字';
+    }
+    if (els.animalDockHeading) {
+      els.animalDockHeading.textContent = '聽考生字領養動物';
+    }
+    if (progEl) {
+      progEl.textContent = `${scopeLabel}・已養 ${totalAdopted} 隻`;
+    }
+    if (subEl) {
+      subEl.textContent = isZy
+        ? '寫對注音符號，答對由系統隨機送出可愛動物進樂園'
+        : '聽聲音寫對生字，答對由系統隨機送出動物進樂園';
+    }
+    if (!els.animalDockList) return;
+    els.animalDockList.innerHTML = '';
   }
 
   function startWriteForFeed(feed) {
@@ -1601,109 +1628,50 @@
   }
 
   function renderFeedDock() {
-    const lesson = getLesson();
-    const save = window.FarmStorage.getLessonState(lesson.id);
+    const selected = getSelectedLessons();
+    const lesson = selected[0] || getLesson();
     const isZy = isLessonZhuyin(lesson);
-    const batch = getAdoptBatchInfo(lesson);
-    els.feedDockList.innerHTML = '';
+    const scopeLabel = selected.length > 1 ? `已選 ${selected.length} 課` : `第 ${lesson.num} 課`;
 
-    if (els.feedBatchProgress) {
-      els.feedBatchProgress.classList.toggle('hidden', isZy);
-      els.feedBatchProgress.classList.toggle('ready', batch.pending.length > 0);
-      els.feedBatchProgress.textContent = batch.pending.length > 0
-        ? `已練 ${batch.pending.length} 字`
-        : '寫 1 字＝1 份飼料';
-    }
-    if (els.feedBatchChars) {
-      if (!isZy && batch.pending.length > 0) {
-        els.feedBatchChars.classList.remove('hidden');
-        els.feedBatchChars.innerHTML = '<span class="batch-chars-label">剛練過：</span>' +
-          batch.pending.map((ch) => `<span class="feed-batch-chip">${ch}</span>`).join('');
-      } else {
-        els.feedBatchChars.classList.add('hidden');
-        els.feedBatchChars.innerHTML = '';
-      }
-    }
-
-    if (state.selectedFeedId && (!save.inventory[state.selectedFeedId] || save.inventory[state.selectedFeedId] <= 0)) {
-      state.selectedFeedId = null;
-    }
-
-    if (state.selectedFeedId) {
-      const f = lesson.feeds.find((x) => x.id === state.selectedFeedId);
-      if (save.adopted.length > 0) {
-        els.feedTrayHint.textContent = f
-          ? `已拿 ${f.emoji} ${f.name}，點上方動物餵食`
-          : '點上方動物餵食';
-      } else {
-        els.feedTrayHint.textContent = f
-          ? `已拿 ${f.emoji} ${f.name}，先到下方領養動物`
-          : '先到下方領養動物';
-      }
-    } else if (isZy) {
-      els.feedTrayHint.textContent = '點飼料答題取得，有庫存點一下餵動物';
-    } else {
-      els.feedTrayHint.textContent = '先寫筆順拿飼料，點飼料再點動物餵食';
-    }
-
-    lesson.feeds.forEach((feed) => {
-      const count = save.inventory[feed.id] || 0;
-      const isSelected = state.selectedFeedId === feed.id;
-
-      const card = document.createElement('div');
-      card.className = `feed-dock-item ${count > 0 ? 'has-stock' : ''} ${isSelected ? 'active' : ''}`.trim();
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.title = count > 0
-        ? `${feed.name}（${count} 份）：點卡片餵動物`
-        : `${feed.name}：寫 1 字得 1 份`;
-      card.innerHTML = `
-        <span class="feed-dock-emoji">${feed.emoji}</span>
-        <span class="feed-dock-name">${feed.name}</span>
-        <div class="feed-dock-footer">
-          <span class="feed-count-badge ${count > 0 ? 'has-stock' : ''}">×${count}</span>
-          <button type="button" class="feed-buy-mini-btn">${isZy ? '+買' : '+寫筆順'}</button>
-        </div>
-      `;
-
-      const buyBtn = card.querySelector('.feed-buy-mini-btn');
-      buyBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        window.FarmSound.unlockVoice();
-        clearVoiceGuide();
-        window.FarmSound.strokeOk();
-        if (isZy) {
-          openDirectBuyFeed(feed);
-        } else {
-          startWriteForFeed(feed);
-        }
+    let totalChars = 0;
+    let doneChars = 0;
+    let totalFeedStock = 0;
+    selected.forEach((l) => {
+      const gateL = window.FarmStorage.getLessonWritingGate
+        ? window.FarmStorage.getLessonWritingGate(l)
+        : { done: 0, total: (l.characters || []).length };
+      totalChars += gateL.total || 0;
+      doneChars += gateL.done || 0;
+      const inv = (window.FarmStorage.getLessonState(l.id).inventory) || {};
+      Object.values(inv).forEach((cnt) => {
+        totalFeedStock += Math.max(0, Number(cnt) || 0);
       });
-
-      const handleCardActivate = () => {
-        window.FarmSound.unlockVoice();
-        clearVoiceGuide();
-        window.FarmSound.strokeOk();
-        if (count > 0) {
-          const nextId = state.selectedFeedId === feed.id ? null : feed.id;
-          clearCareSelections();
-          state.selectedFeedId = nextId;
-          renderFarm();
-        } else {
-          if (isZy) openDirectBuyFeed(feed);
-          else startWriteForFeed(feed);
-        }
-      };
-
-      card.addEventListener('click', handleCardActivate);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleCardActivate();
-        }
-      });
-
-      els.feedDockList.appendChild(card);
     });
+
+    const progEl = document.getElementById('farm-prog-feed');
+    const stockEl = document.getElementById('farm-feed-stock-pill');
+    const headingEl = document.getElementById('feed-dock-heading');
+
+    if (headingEl) {
+      headingEl.textContent = '學習筆順領取飼料';
+    }
+    if (progEl) {
+      progEl.textContent = `${scopeLabel}・已寫 ${doneChars} / ${totalChars} 字`;
+    }
+    if (els.feedTrayHint) {
+      els.feedTrayHint.textContent = isZy
+        ? '答對注音題，答對由系統隨機送出驚喜飼料'
+        : '跟著筆順寫對生字，答對由系統隨機送出驚喜飼料';
+    }
+    if (stockEl) {
+      stockEl.classList.toggle('hidden', totalFeedStock <= 0);
+      if (totalFeedStock > 0) {
+        stockEl.textContent = `🎒 已有 ${totalFeedStock} 份飼料（點上方動物直接餵）`;
+      }
+    }
+
+    if (!els.feedDockList) return;
+    els.feedDockList.innerHTML = '';
   }
 
   function renderCareGacha(save) {
@@ -2005,6 +1973,24 @@
         showSpriteBubble(entry.uid, '我身上現在沒有戴裝飾喔！');
       }
     } else {
+      const inv = (window.FarmStorage.getLessonState(lessonObj.id).inventory) || {};
+      const autoFeed = (favFeed && (inv[favFeed.id] || 0) > 0)
+        ? favFeed
+        : ((lessonObj.feeds || []).find((f) => (inv[f.id] || 0) > 0) || null);
+      if (autoFeed) {
+        const isFav = Boolean(favFeed && autoFeed.id === favFeed.id);
+        const bonus = isFav ? 2 : 1;
+        const res = window.FarmStorage.feedAnimal(lessonObj.id, entry.uid, autoFeed.id, bonus);
+        if (res) {
+          if (isFav) window.FarmSound.success();
+          else window.FarmSound.ding();
+          window.FarmSound.playVoiceClip('feed-happy', '好好吃喔，謝謝你！');
+          const bubbleMsg = isFav ? `${animal.happyText} ❤️+2` : `謝謝你餵我 ${autoFeed.name}！ ❤️+1`;
+          renderFarm();
+          triggerEatingAnimation(entry.uid, autoFeed.emoji, bubbleMsg);
+          return;
+        }
+      }
       const talentLv = Math.min(3, Math.max(0, Number(entry.talentLevel) || 0));
       if (talentLv > 0) {
         window.FarmSound.ding();
@@ -2021,8 +2007,8 @@
         ? `戴著 ${entry.equippedDecorEmoji}${entry.equippedDecorName}好開心！ `
         : '';
       const hintMsg = favFeed
-        ? `${talentLine ? `${talentLine} ` : ''}${decorLine}我想吃 ${favFeed.emoji} ${favFeed.name}！`
-        : `${decorLine}點下方飼料再點我喔！`;
+        ? `${talentLine ? `${talentLine} ` : ''}${decorLine}我肚子餓了！點「玩法一」寫筆順拿飼料吧！`
+        : `${decorLine}點「玩法一」寫筆順拿飼料來餵我喔！`;
       showSpriteBubble(entry.uid, hintMsg);
     }
   }
@@ -2448,16 +2434,14 @@
     }
     const animalLabel = document.querySelector('#screen-write .write-hud-animal .preview-label');
     if (animalLabel) {
-      animalLabel.textContent = isFeedMode ? '筆順練習' : '正在領養';
+      animalLabel.textContent = isFeedMode ? '玩法一・筆順' : '玩法二・領養';
     }
     if (isFeedMode) {
-      els.writeAnimalAvatar.innerHTML = `<div class="write-feed-icon">${feed.emoji}</div>`;
-      els.writeAnimalName.textContent = feed.name;
+      els.writeAnimalAvatar.innerHTML = '<div class="write-feed-icon">🎁</div>';
+      els.writeAnimalName.textContent = '驚喜飼料';
     } else {
-      els.writeAnimalAvatar.innerHTML = renderAnimalSVG(animal.id, 'standing');
-      els.writeAnimalName.textContent = isDictationMode
-        ? animal.name
-        : (target.isZhuyin ? animal.name : `領養 ${animal.name}`);
+      els.writeAnimalAvatar.innerHTML = '<div class="write-feed-icon">🎁</div>';
+      els.writeAnimalName.textContent = '神秘動物夥伴';
     }
     const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
     if (isDictationMode) {
@@ -2778,21 +2762,21 @@
     els.hanziTarget.classList.remove('demo-watching');
     const isDictationMode = state.writeMode === 'adopt-dictation';
     if (isDictationMode) {
-      els.writePhaseBadge.textContent = `🎧 聽考領養：${animal ? animal.name : ''}`;
+      els.writePhaseBadge.textContent = '🎧 玩法二・聽考生字領養動物';
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
-      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對領養 ${animal ? animal.name : ''}`;
+      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對由系統送出驚喜動物！`;
     } else if (isDualFeedWrite) {
-      els.writePhaseBadge.textContent = `✍️ 筆順學習：${currentSym}（得 ${feed ? feed.name : '飼料'}）`;
+      els.writePhaseBadge.textContent = `✍️ 玩法一・筆順練習：${currentSym}`;
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
-      els.writeInstructionBox.textContent = `左看動畫，右寫「${target.char}（${target.word}）」拿 ${feed ? feed.name : '飼料'}`;
+      els.writeInstructionBox.textContent = `左看動畫，右寫「${target.char}（${target.word}）」，寫對由系統送出驚喜飼料！`;
     } else if (isBlindAdopt) {
       els.writePhaseBadge.textContent = `🧠 盲寫領養「${currentSym}」`;
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
-      els.writeInstructionBox.textContent = `✍️ 請直接寫「${target.char}（${target.word}）」`;
+      els.writeInstructionBox.textContent = `✍️ 請直接寫「${target.char}（${target.word}）」，寫對由系統送出驚喜動物！`;
     } else {
       els.writePhaseBadge.textContent = isMulti
         ? `✍️ 階段二：換你寫「${currentSym}」囉！${stepSuffix}`
-        : (isFeedMode ? `✍️ 照著框描寫「${currentSym}」拿飼料！` : '✍️ 階段二：換你寫囉！');
+        : (isFeedMode ? `✍️ 描寫「${currentSym}」，寫對系統送飼料！` : '✍️ 換你寫對注音，系統送出可愛動物！');
       els.writeInstructionBox.className = 'strict-warning write-notice-bar hidden';
       els.writeInstructionBox.textContent = '';
     }
@@ -2839,14 +2823,14 @@
         setTimeout(() => {
           if (sessionId !== state.writeSessionId) return;
           els.adoptedAvatar.innerHTML = `<div class="adopted-feed-emoji">${feed.emoji}</div>`;
-          els.adoptedTitle.textContent = `🎉 獲得「${feed.name} ×1」！`;
-          els.adoptedDesc.textContent = `「${target.char}」寫對了！共有 ${feedTotal} 份${feed.name}`;
+          els.adoptedTitle.textContent = `🎉 系統送出「${feed.name} ×1」！`;
+          els.adoptedDesc.textContent = `「${target.char}」寫對了！共有 ${feedTotal} 份 ${feed.emoji} ${feed.name}，回樂園點動物就能直接餵牠吃！`;
           if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.remove('hidden');
           if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🥕 回樂園餵動物';
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
           renderHeaderAndBg();
-          window.FarmSound.speak(`寫對了！獲得${feed.name}一份！`);
+          window.FarmSound.speak(`寫對了！系統送你${feed.name}一份！`);
         }, 360);
         return;
       }
@@ -2898,14 +2882,14 @@
         setTimeout(() => {
           if (sessionId !== state.writeSessionId) return;
           els.adoptedAvatar.innerHTML = renderAnimalSVG(animal.id, pose);
-          els.adoptedTitle.textContent = `🎉 領養了${animal.name}！`;
-          els.adoptedDesc.textContent = `「${batchChars.join('、')}」寫對了！${animal.name}住進樂園囉！${petRewardMsg}${unlockMsg}`;
+          els.adoptedTitle.textContent = `🎉 系統送出新夥伴「${animal.name}」！`;
+          els.adoptedDesc.textContent = `「${batchChars.join('、')}」寫對了！系統送出可愛的${animal.name}住進動物城鎮囉！${petRewardMsg}${unlockMsg}`;
           if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
           if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🐾 回樂園看牠';
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
           renderHeaderAndBg();
-          window.FarmSound.playVoiceClip('adopt-ok', '太棒了！寫對生字，成功領養可愛動物住進樂園囉！');
+          window.FarmSound.playVoiceClip('adopt-ok', `太棒了！寫對生字，系統送出可愛的${animal.name}住進樂園囉！`);
         }, 450);
         return;
       }
@@ -2936,14 +2920,14 @@
       setTimeout(() => {
         if (sessionId !== state.writeSessionId) return;
         els.adoptedAvatar.innerHTML = renderAnimalSVG(animal.id, pose);
-        els.adoptedTitle.textContent = `成功領養了${animal.name}！`;
-        els.adoptedDesc.textContent = `「${target.char}」筆順完全正確！這隻${poseLabel}的${animal.name}已住進「${animal.zoneName}」！${petRewardMsg}`;
+        els.adoptedTitle.textContent = `🎉 系統送出新夥伴「${animal.name}」！`;
+        els.adoptedDesc.textContent = `「${target.char}」寫對了！系統送出這隻${poseLabel}的${animal.name}住進動物城鎮囉！${petRewardMsg}`;
         if (els.btnWriteNextFeed) els.btnWriteNextFeed.classList.add('hidden');
         if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.textContent = '🌾 回樂園看牠！';
         els.modalAdopted.classList.remove('hidden');
         syncAdventureStepper();
         renderHeaderAndBg();
-        window.FarmSound.playVoiceClip('adopt-ok', '太棒了！你成功領養了可愛的新動物！牠已經住進圍欄裡了！');
+        window.FarmSound.playVoiceClip('adopt-ok', `太棒了！系統送出可愛的${animal.name}住進樂園囉！`);
       }, 450);
     };
 
@@ -3083,8 +3067,8 @@
     els.shopCatalogView.classList.add('hidden');
     els.shopQuizView.classList.remove('hidden');
 
-    els.shopQuizFoodEmoji.textContent = feed.emoji;
-    els.shopQuizTitle.textContent = `正在購買：${feed.name}`;
+    els.shopQuizFoodEmoji.textContent = '🎁';
+    els.shopQuizTitle.textContent = '驚喜飼料考驗：答對系統隨機送出飼料！';
 
     els.stageRadical.classList.remove('active');
     els.stageZhuyin.classList.remove('active');
@@ -3105,7 +3089,7 @@
       const options = shuffle(rawOptions);
       state.activeZwOptionWords = options.map((o) => o.word);
 
-      els.shopQuizSubtitle.textContent = `第 ${lesson.num} 課注音練習：聽一聽三個詞語，找出哪一個含有「${quizChar.char}」，就能免費獲得 1 份${feed.name}！`;
+      els.shopQuizSubtitle.textContent = `第 ${lesson.num} 課注音練習：聽一聽三個詞語，找出哪一個含有「${quizChar.char}」，答對由系統送出驚喜飼料！`;
       els.stageZhuyinWords.classList.add('active');
       if (els.qZwBigSymbol) els.qZwBigSymbol.textContent = quizChar.char;
       if (els.btnZwSpeakSymbol) {
@@ -4209,13 +4193,44 @@
       startDemoThenWrite();
     });
 
+    if (els.feedDockCard) {
+      els.feedDockCard.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        const lesson = getLesson();
+        const surpriseFeed = pickSurpriseFeed(lesson);
+        if (surpriseFeed) startWriteForFeed(surpriseFeed);
+      });
+    }
+
+    if (els.animalDockCard) {
+      els.animalDockCard.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        clearVoiceGuide();
+        window.FarmSound.strokeOk();
+        const lesson = getLesson();
+        const surpriseAnimal = pickSurpriseAnimal(lesson);
+        if (!surpriseAnimal) return;
+        if (isLessonZhuyin(lesson)) {
+          state.writeMode = 'adopt';
+          state.writingFeed = null;
+          state.selectedAnimal = surpriseAnimal;
+          state.selectedChar = pickNextCharacter(lesson);
+          startDemoThenWrite();
+          return;
+        }
+        startAdoptDictation(surpriseAnimal, pickSurpriseFeed(lesson), getAdoptBatchInfo(lesson).pending);
+      });
+    }
+
     if (els.btnWriteNextFeed) {
       els.btnWriteNextFeed.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
         els.modalAdopted.classList.add('hidden');
         const lesson = getLesson();
-        const nextFeed = state.writingFeed || (lesson.feeds && lesson.feeds[0]);
+        const nextFeed = pickSurpriseFeed(lesson) || state.writingFeed || (lesson.feeds && lesson.feeds[0]);
         if (nextFeed) {
           startWriteForFeed(nextFeed);
         }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=76">
+  <link rel="stylesheet" href="./css/styles.css?v=77">
   <link rel="stylesheet" href="./css/alchemy.css?v=74">
   <link rel="stylesheet" href="./css/battle.css?v=73">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
@@ -255,44 +255,35 @@
 
           <!-- Care Workbench: Left = Feed Dock + Animal Dock below it, Right = Gacha Machine + Prizes below it -->
           <div class="care-workbench-grid">
-            <div class="care-left-stack">
-              <!-- Top-Left: Feed Icons Dock (Stroke Learning Zone, +1 Feed per Stroke) -->
-              <div class="feed-dock" id="feed-dock-card" aria-label="飼料採購與筆順學習區">
-                <div id="feed-guide-arrow" class="guide-arrow-callout hidden" aria-live="polite">
-                  <div class="guide-callout-pill">
-                    <span>💡 先寫筆順拿飼料，再聽考領養動物</span>
+            <div class="care-left-stack farm-quest-stack">
+              <button type="button" class="farm-quest-card mode-stroke-feed" id="feed-dock-card" aria-label="玩法一：學習筆順領取飼料">
+                <div class="farm-quest-overlay">
+                  <div class="farm-quest-top">
+                    <span class="farm-quest-tag">✏️ 玩法一・筆順練習</span>
+                    <span class="farm-quest-prog" id="farm-prog-feed">第 1 課・0 / 15 字</span>
                   </div>
-                  <svg class="big-down-arrow" viewBox="0 0 64 48" width="50" height="36" aria-hidden="true">
-                    <path d="M22,4 H42 V24 H56 L32,45 L8,24 H22 Z" fill="#FF6B2B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-
-                <div class="dock-header-row feed-dock-head">
-                  <span class="dock-heading">🥕 飼料區（筆順學習區）</span>
-                  <span id="feed-batch-progress" class="feed-batch-progress">寫 1 字＝1 份飼料</span>
-                </div>
-                <p id="feed-tray-hint" class="dock-sub">先寫筆順拿飼料，點飼料再點動物餵食</p>
-                <div id="feed-batch-chars" class="feed-batch-chars hidden"></div>
-                <div id="feed-dock-list" class="feed-dock-list"></div>
-              </div>
-
-              <!-- Bottom-Left: Animal Adoption Dock (Listening Dictation Zone, Always Unlocked) -->
-              <div class="animal-dock" id="animal-dock-card">
-                <div id="animal-guide-arrow" class="guide-arrow-callout hidden" aria-live="polite">
-                  <div class="guide-callout-pill">
-                    <span>🐾 點動物聽考 1 字即可領養</span>
+                  <h3 id="feed-dock-heading">學習筆順領取飼料</h3>
+                  <p id="feed-tray-hint">跟著筆順寫對生字，答對由系統隨機送出驚喜飼料</p>
+                  <div class="farm-quest-footer">
+                    <span class="farm-quest-go">開始寫筆順 →</span>
+                    <span class="farm-quest-stock hidden" id="farm-feed-stock-pill">🎒 已有 0 份飼料（點上方動物直接餵）</span>
                   </div>
-                  <svg class="big-down-arrow" viewBox="0 0 64 48" width="50" height="36" aria-hidden="true">
-                    <path d="M22,4 H42 V24 H56 L32,45 L8,24 H22 Z" fill="#FF6B2B" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
-                  </svg>
                 </div>
+              </button>
 
-                <div class="dock-header-row">
-                  <span id="animal-dock-heading" class="dock-heading">🐾 領養動物區（聽考生字區）</span>
+              <button type="button" class="farm-quest-card mode-dictation-adopt" id="animal-dock-card" aria-label="玩法二：聽考生字領養動物">
+                <div class="farm-quest-overlay">
+                  <div class="farm-quest-top">
+                    <span class="farm-quest-tag" id="animal-quest-tag">🎧 玩法二・聽考生字</span>
+                    <span class="farm-quest-prog" id="farm-prog-adopt">第 1 課・已養 0 隻</span>
+                  </div>
+                  <h3 id="animal-dock-heading">聽考生字領養動物</h3>
+                  <p id="animal-dock-sub">聽聲音寫對生字，答對由系統隨機送出動物進樂園</p>
+                  <div class="farm-quest-footer">
+                    <span class="farm-quest-go">開始聽考領養 →</span>
+                  </div>
                 </div>
-                <p id="animal-dock-sub" class="dock-sub">點動物寫對 1 字即可領養</p>
-                <div id="animal-dock-list" class="animal-dock-list"></div>
-              </div>
+              </button>
             </div>
 
             <!-- Right Column: Gacha Machine + Won Decors & Extra Treats Below -->
@@ -1477,6 +1468,6 @@
   <script src="./js/zhuyin-word-quiz.js?v=42"></script>
   <script src="./js/vocab-study.js?v=72"></script>
   <script src="./js/town-jigsaw.js?v=76"></script>
-  <script src="./js/app.js?v=76"></script>
+  <script src="./js/app.js?v=77"></script>
 </body>
 </html>

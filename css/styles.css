@@ -8306,3 +8306,169 @@ body.writing-focus-mode .global-voice-caption {
   flex-wrap: wrap;
   min-width: 0;
 }
+
+/* Alchemy-style Quest Mode Cards inside Animal Farm Care Workbench */
+.farm-quest-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.farm-quest-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 204px;
+  padding: 20px 22px;
+  border-radius: 22px;
+  border: 3px solid #34D399;
+  background-color: #0F172A;
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+  font-family: inherit;
+  color: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.farm-quest-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px rgba(15, 23, 42, 0.34);
+  filter: brightness(1.05);
+}
+
+.farm-quest-card.mode-stroke-feed,
+.farm-quest-card.mode-stroke-feed.guide-highlight {
+  border: 3px solid #34D399 !important;
+  background:
+    linear-gradient(95deg, rgba(6, 40, 32, 0.93) 0%, rgba(10, 58, 44, 0.80) 50%, rgba(6, 40, 32, 0.18) 100%),
+    url('../images/farm/zone-care.jpg?v=77') center right / cover no-repeat !important;
+}
+
+.farm-quest-card.mode-dictation-adopt,
+.farm-quest-card.mode-dictation-adopt.guide-highlight {
+  border: 3px solid #38BDF8 !important;
+  background:
+    linear-gradient(95deg, rgba(12, 26, 62, 0.93) 0%, rgba(16, 38, 86, 0.80) 50%, rgba(12, 26, 62, 0.18) 100%),
+    url('../images/farm/card-balloon.jpg?v=77') center right / cover no-repeat !important;
+}
+
+.farm-quest-card.guide-highlight {
+  box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.42), 0 14px 28px rgba(15, 23, 42, 0.30) !important;
+}
+
+.farm-quest-overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.farm-quest-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.farm-quest-tag {
+  font-size: clamp(0.84rem, 1.15vw, 0.96rem);
+  font-weight: 900;
+  color: #FEF3C7;
+  background: rgba(15, 10, 28, 0.74);
+  border: 1.5px solid rgba(255, 255, 255, 0.30);
+  padding: 4px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.farm-quest-prog {
+  font-size: clamp(0.84rem, 1.15vw, 0.96rem);
+  font-weight: 900;
+  color: #1F1209;
+  background: #FDE68A;
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.farm-quest-card h3 {
+  margin: 2px 0 0;
+  font-size: clamp(1.38rem, 2.1vw, 1.82rem);
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 0.02em;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+}
+
+.farm-quest-card p {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  font-weight: 700;
+  color: #FFFBEB;
+  line-height: 1.44;
+  max-width: 78%;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+
+.farm-quest-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.farm-quest-go {
+  display: inline-block;
+  padding: 8px 18px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-weight: 900;
+  font-size: 1rem;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+}
+
+.mode-stroke-feed .farm-quest-go {
+  background: linear-gradient(135deg, #059669, #10B981);
+}
+
+.mode-dictation-adopt .farm-quest-go {
+  background: linear-gradient(135deg, #2563EB, #38BDF8);
+}
+
+.farm-quest-stock {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #065F46;
+  font-size: 0.84rem;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 600px) {
+  .farm-quest-card {
+    min-height: 162px;
+    padding: 16px 16px;
+  }
+  .farm-quest-card p {
+    max-width: 100%;
+    font-size: 0.92rem;
+  }
+  .farm-quest-go {
+    padding: 7px 14px;
+    font-size: 0.92rem;
+  }
+}
