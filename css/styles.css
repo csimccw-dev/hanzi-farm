@@ -7971,6 +7971,25 @@ body.writing-focus-mode .global-voice-caption {
   box-shadow: none;
 }
 
+.pano-run-card.mode-care-grid {
+  width: 100%;
+}
+
+.pano-zones-overlay.is-grid-mural .pano-zone-col {
+  padding: 6px 7px;
+}
+
+.pano-zones-overlay.is-grid-mural .pano-zone-badge {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+}
+
+.pano-zones-overlay.is-grid-mural .pano-zone-foot {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  gap: 6px;
+}
+
 .pano-run-svg {
   display: block;
   width: 100%;
@@ -8000,6 +8019,10 @@ body.writing-focus-mode .global-voice-caption {
 
 .pano-zone-col.has-hairline {
   border-left: 1.5px solid rgba(255, 255, 255, 0.42);
+}
+
+.pano-zone-col.has-top-hairline {
+  border-top: 1.5px solid rgba(255, 255, 255, 0.40);
 }
 
 .pano-run-card.mode-care-multi .pano-zone-col.is-active {
@@ -8095,15 +8118,19 @@ body.writing-focus-mode .global-voice-caption {
   padding-left: 4px;
 }
 
-.town-pano-row {
+.town-pano-row,
+.town-mural-board {
   position: relative;
   width: 100%;
-  aspect-ratio: 1944 / 768;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
   border: 3px solid #FFFFFF;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
   background: #8CCCF0;
+}
+
+.town-pano-row {
+  aspect-ratio: 1944 / 768;
 }
 
 .town-pano-svg {
@@ -8135,6 +8162,18 @@ body.writing-focus-mode .global-voice-caption {
 
 .town-pano-zone:last-child {
   border-right: none;
+}
+
+.town-pano-zones.is-grid-mural .town-pano-zone {
+  border-right: none;
+}
+
+.town-pano-zones.is-grid-mural .town-pano-zone.has-hairline {
+  border-left: 1px solid rgba(255, 255, 255, 0.36);
+}
+
+.town-pano-zones.is-grid-mural .town-pano-zone.has-top-hairline {
+  border-top: 1.5px solid rgba(255, 255, 255, 0.42);
 }
 
 .town-pano-zone.is-unlit {

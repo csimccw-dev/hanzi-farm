@@ -2040,21 +2040,70 @@
     const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
     const isSingle = Boolean(singleFocusLesson);
 
-    const targetIndices = isSingle
+    const rawIndices = isSingle
       ? [Math.max(0, allLessons.findIndex((l) => l.id === singleFocusLesson.id))]
       : selectedLessons
         .map((les) => allLessons.findIndex((l) => l.id === les.id))
         .filter((i) => i >= 0);
+    const targetIndices = Array.from(new Set(rawIndices)).sort((a, b) => a - b);
 
-    const runs = window.TownJigsaw.clusterAdjacentLessons(targetIndices, totalLessons, 6);
+    const activeId = isSingle ? singleFocusLesson.id : state.currentLessonId;
+    const tray = document.createElement('div');
+    const useGridMural = !isSingle
+      && targetIndices.length >= 5
+      && typeof window.TownJigsaw.createGridMuralElement === 'function';
+
+    if (useGridMural) {
+      els.farmMultiPuzzleStage.dataset.puzzleCount = String(targetIndices.length);
+      els.farmMultiPuzzleStage.dataset.clusterCount = '1';
+      els.farmMultiPuzzleStage.className = 'farm-multi-puzzle-stage is-multi-pano is-grid-mural';
+      tray.className = 'pano-runs-tray is-grid-mural';
+
+      const muralEl = window.TownJigsaw.createGridMuralElement({
+        indices: targetIndices,
+        allLessons,
+        gradeNum,
+        townTiles: town.tiles,
+        activeLessonId: activeId,
+        getLessonSave: (lid) => window.FarmStorage.getLessonState(lid),
+        renderAnimalHtml: (aid, pose) => renderAnimalSVG(aid, pose || 'standing'),
+        onSelectLesson: (les) => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          if (state.currentLessonId !== les.id) {
+            state.currentLessonId = les.id;
+            renderFarm();
+          }
+        },
+        onZoomLesson: (les) => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          state.currentLessonId = les.id;
+          state.farmSingleFocus = true;
+          renderFarm();
+        },
+        onClickAnimal: handlePuzzlePieceAnimalClick
+      });
+      tray.appendChild(muralEl);
+      els.farmMultiPuzzleStage.appendChild(tray);
+
+      if (typeof window.TownJigsaw.formatGridSummary === 'function') {
+        const summaryTxt = window.TownJigsaw.formatGridSummary(targetIndices, allLessons);
+        if (summaryTxt) {
+          const hint = document.createElement('div');
+          hint.className = 'farm-puzzle-cluster-hint';
+          hint.textContent = summaryTxt;
+          els.farmMultiPuzzleStage.appendChild(hint);
+        }
+      }
+      return;
+    }
+
+    const runs = window.TownJigsaw.clusterAdjacentLessons(targetIndices, totalLessons, 4);
     els.farmMultiPuzzleStage.dataset.puzzleCount = String(isSingle ? 1 : selectedLessons.length);
     els.farmMultiPuzzleStage.dataset.clusterCount = String(runs.length);
     els.farmMultiPuzzleStage.className = `farm-multi-puzzle-stage ${isSingle ? 'is-single-pano' : 'is-multi-pano'}`;
-
-    const tray = document.createElement('div');
     tray.className = `pano-runs-tray ${isSingle ? 'is-single' : ''}`.trim();
-
-    const activeId = isSingle ? singleFocusLesson.id : state.currentLessonId;
 
     runs.forEach((run) => {
       const el = window.TownJigsaw.createPanoRunElement({
