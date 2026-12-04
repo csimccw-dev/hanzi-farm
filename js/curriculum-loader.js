@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '93';
+  const CACHE_VER = '94';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
@@ -20,6 +20,106 @@ window.CurriculumLoader = (() => {
     '1_10': { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 0 },
     1: { 0: 0, 1: 0, 2: 5, 3: 0, 4: 0, 5: 3, 6: 0, 7: 3, 8: 0, 9: 3, 10: 0, 11: 0 },
     2: { 0: 1, 1: 1, 2: 0, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1, 8: 4, 9: 1, 10: 1, 11: 1 }
+  };
+
+  // Curated 4-5 scenery-matched species per lesson tile (zero water-only species on dry tiles, >=2 fresh species per consecutive lesson)
+  const TILE_ANIMAL_ROSTERS = {
+    '1_10': {
+      0: ['rabbit', 'sheep', 'duck', 'squirrel'],
+      1: ['deer', 'fox', 'owl', 'duck', 'sheep'],
+      2: ['panda', 'monkey', 'deer', 'duck', 'owl'],
+      3: ['duck', 'turtle', 'seal', 'rabbit', 'fox'],
+      4: ['sheep', 'elephant', 'giraffe', 'rabbit', 'duck'],
+      5: ['fox', 'squirrel', 'owl', 'rabbit', 'panda'],
+      6: ['rabbit', 'duck', 'turtle', 'sheep', 'monkey'],
+      7: ['squirrel', 'monkey', 'deer', 'fox', 'owl'],
+      8: ['duck', 'sheep', 'turtle', 'lion', 'rabbit'],
+      9: ['panda', 'deer', 'rabbit', 'duck', 'owl']
+    },
+    1: {
+      0: ['rabbit', 'sheep', 'duck', 'squirrel'],
+      1: ['deer', 'fox', 'owl', 'duck', 'sheep'],
+      2: ['panda', 'monkey', 'deer', 'owl', 'duck'],
+      3: ['duck', 'turtle', 'seal', 'rabbit', 'fox'],
+      4: ['sheep', 'giraffe', 'rabbit', 'duck', 'deer'],
+      5: ['fox', 'squirrel', 'owl', 'panda', 'rabbit'],
+      6: ['rabbit', 'duck', 'turtle', 'monkey', 'sheep'],
+      7: ['squirrel', 'monkey', 'deer', 'fox', 'owl'],
+      8: ['duck', 'turtle', 'elephant', 'sheep', 'rabbit'],
+      9: ['panda', 'fox', 'rabbit', 'deer', 'squirrel'],
+      10: ['deer', 'duck', 'owl', 'lion', 'rabbit'],
+      11: ['lion', 'giraffe', 'elephant', 'sheep', 'owl']
+    },
+    2: {
+      0: ['clownfish', 'turtle', 'octopus', 'seal'],
+      1: ['penguin', 'duck', 'turtle', 'rabbit', 'clownfish'],
+      2: ['fox', 'monkey', 'duck', 'seal', 'deer'],
+      3: ['clownfish', 'octopus', 'turtle', 'penguin', 'sheep'],
+      4: ['turtle', 'seal', 'monkey', 'duck', 'clownfish'],
+      5: ['rabbit', 'sheep', 'squirrel', 'duck', 'seal'],
+      6: ['duck', 'rabbit', 'sheep', 'fox', 'panda'],
+      7: ['octopus', 'seal', 'penguin', 'owl', 'clownfish'],
+      8: ['deer', 'lion', 'duck', 'owl', 'rabbit'],
+      9: ['clownfish', 'turtle', 'seal', 'penguin', 'octopus'],
+      10: ['elephant', 'giraffe', 'turtle', 'monkey', 'duck'],
+      11: ['seal', 'penguin', 'deer', 'turtle', 'fox']
+    },
+    3: {
+      0: ['fox', 'squirrel', 'owl', 'duck', 'rabbit'],
+      1: ['duck', 'turtle', 'deer', 'seal', 'monkey'],
+      2: ['panda', 'monkey', 'deer', 'duck', 'fox'],
+      3: ['rabbit', 'squirrel', 'sheep', 'panda', 'owl'],
+      4: ['owl', 'fox', 'turtle', 'duck', 'deer'],
+      5: ['duck', 'turtle', 'seal', 'rabbit', 'squirrel'],
+      6: ['sheep', 'rabbit', 'fox', 'duck', 'monkey'],
+      7: ['owl', 'panda', 'deer', 'squirrel', 'elephant'],
+      8: ['rabbit', 'sheep', 'giraffe', 'duck', 'fox'],
+      9: ['turtle', 'seal', 'duck', 'monkey', 'deer'],
+      10: ['lion', 'deer', 'sheep', 'rabbit', 'owl'],
+      11: ['deer', 'panda', 'owl', 'duck', 'elephant']
+    },
+    4: {
+      0: ['penguin', 'polarbear', 'owl', 'fox'],
+      1: ['deer', 'rabbit', 'squirrel', 'polarbear', 'fox'],
+      2: ['monkey', 'seal', 'duck', 'penguin', 'panda'],
+      3: ['penguin', 'seal', 'owl', 'deer', 'rabbit'],
+      4: ['polarbear', 'sheep', 'fox', 'squirrel', 'deer'],
+      5: ['seal', 'duck', 'penguin', 'rabbit', 'fox'],
+      6: ['penguin', 'polarbear', 'deer', 'owl', 'lion'],
+      7: ['fox', 'squirrel', 'rabbit', 'deer', 'panda'],
+      8: ['owl', 'duck', 'seal', 'sheep', 'polarbear'],
+      9: ['panda', 'fox', 'deer', 'rabbit', 'squirrel'],
+      10: ['sheep', 'rabbit', 'polarbear', 'owl', 'monkey'],
+      11: ['lion', 'elephant', 'penguin', 'deer', 'fox']
+    },
+    5: {
+      0: ['duck', 'rabbit', 'deer', 'owl', 'sheep'],
+      1: ['sheep', 'fox', 'squirrel', 'giraffe', 'rabbit'],
+      2: ['owl', 'monkey', 'squirrel', 'fox', 'panda'],
+      3: ['deer', 'rabbit', 'sheep', 'panda', 'fox'],
+      4: ['duck', 'turtle', 'seal', 'deer', 'monkey'],
+      5: ['panda', 'rabbit', 'duck', 'owl', 'squirrel'],
+      6: ['owl', 'fox', 'duck', 'rabbit', 'sheep'],
+      7: ['lion', 'giraffe', 'elephant', 'deer', 'owl'],
+      8: ['squirrel', 'fox', 'panda', 'sheep', 'monkey'],
+      9: ['duck', 'turtle', 'seal', 'penguin', 'deer'],
+      10: ['deer', 'rabbit', 'owl', 'fox', 'sheep'],
+      11: ['elephant', 'lion', 'giraffe', 'panda', 'owl']
+    },
+    6: {
+      0: ['owl', 'fox', 'giraffe', 'deer'],
+      1: ['elephant', 'panda', 'squirrel', 'owl', 'rabbit'],
+      2: ['lion', 'sheep', 'deer', 'fox', 'monkey'],
+      3: ['panda', 'deer', 'rabbit', 'owl', 'squirrel'],
+      4: ['duck', 'turtle', 'seal', 'deer', 'fox'],
+      5: ['giraffe', 'lion', 'owl', 'panda', 'sheep'],
+      6: ['elephant', 'deer', 'rabbit', 'squirrel', 'fox'],
+      7: ['fox', 'owl', 'monkey', 'rabbit', 'panda'],
+      8: ['sheep', 'lion', 'giraffe', 'rabbit', 'deer'],
+      9: ['duck', 'penguin', 'seal', 'elephant', 'owl'],
+      10: ['giraffe', 'lion', 'panda', 'fox', 'deer'],
+      11: ['elephant', 'lion', 'giraffe', 'deer', 'owl']
+    }
   };
 
   // Snapshot legacy hardcoded G4 (data.js) & G2 (data-grade2.js) & Alchemy/Idiom banks before any book loads
@@ -90,6 +190,46 @@ window.CurriculumLoader = (() => {
     return map;
   }
 
+  function getAllFeedsMap() {
+    const map = {};
+    const lists = [LEGACY_FARM_G4, LEGACY_FARM_G2];
+    if (window.FARM_DATA && Array.isArray(window.FARM_DATA.lessons)) {
+      lists.push(window.FARM_DATA.lessons);
+    }
+    lists.forEach((arr) => {
+      (arr || []).forEach((w) => {
+        (w && w.feeds ? w.feeds : []).forEach((f) => {
+          if (f && f.id && !map[f.id]) {
+            map[f.id] = f;
+          }
+        });
+      });
+    });
+    return map;
+  }
+
+  function getTileAnimalRoster(gradeNum, tileIdx, totalLessons) {
+    const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
+    const n = Number(totalLessons) || 12;
+    const i = Math.max(0, Number(tileIdx) || 0);
+    if (g === 1 && n === 10 && TILE_ANIMAL_ROSTERS['1_10']) {
+      return TILE_ANIMAL_ROSTERS['1_10'][i] || null;
+    }
+    const muralIdx = (n <= 9) ? (Math.floor(i / 3) * 4 + (i % 3)) : i;
+    const gradeTable = TILE_ANIMAL_ROSTERS[g];
+    return gradeTable ? (gradeTable[muralIdx] || null) : null;
+  }
+
+  function buildDefaultZoneSlots() {
+    return [
+      { x: 24, y: 66 },
+      { x: 42, y: 74 },
+      { x: 60, y: 72 },
+      { x: 76, y: 68 },
+      { x: 52, y: 80 }
+    ];
+  }
+
   function hydrateBookData(bookJson) {
     const bookId = bookJson.bookId;
     const cat = window.CURRICULUM_CATALOG;
@@ -97,8 +237,10 @@ window.CurriculumLoader = (() => {
     const storageKey = cat ? cat.resolveStorageKey(bookId) : bookId;
     const gNum = Math.min(6, Math.max(1, Number(bookJson.gradeNum) || 4));
     const biomePalette = GRADE_BIOME_WORLDS[gNum] || [0, 1, 2, 3, 4, 5];
+    const allSpeciesMap = getAllSpeciesMap();
+    const allFeedsMap = getAllFeedsMap();
 
-    // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON with biome-matched animals
+    // 1) Hydrate Farm Lessons directly from authentic per-lesson textbook JSON with biome-matched 4-5 species rosters
     const lessonCount = (bookJson.lessons || []).length;
     const tileOverrides = (gNum === 1 && lessonCount === 10 && GRADE_TILE_WORLDS['1_10'])
       ? GRADE_TILE_WORLDS['1_10']
@@ -112,9 +254,50 @@ window.CurriculumLoader = (() => {
           ? tileOverrides[tileIdx]
           : biomePalette[tileIdx % biomePalette.length];
         const worldProps = cloneWorldProps(biomeWorldIdx);
+
+        const rosterIds = getTileAnimalRoster(gNum, tileIdx, lessonCount);
+        const seenSpecies = new Set();
+        const lessonAnimals = [];
+        (rosterIds || []).forEach((aid) => {
+          const sp = allSpeciesMap[aid];
+          if (sp && !seenSpecies.has(sp.id)) {
+            seenSpecies.add(sp.id);
+            lessonAnimals.push(sp);
+          }
+        });
+        const resolvedAnimals = lessonAnimals.length > 0
+          ? lessonAnimals
+          : (Array.isArray(worldProps.animals) ? worldProps.animals : []);
+
+        const seenFeeds = new Set();
+        const lessonFeeds = [];
+        resolvedAnimals.forEach((sp) => {
+          const fav = sp && sp.favFoodId ? allFeedsMap[sp.favFoodId] : null;
+          if (fav && !seenFeeds.has(fav.id)) {
+            seenFeeds.add(fav.id);
+            lessonFeeds.push(fav);
+          }
+        });
+        (worldProps.feeds || []).forEach((f) => {
+          if (f && f.id && !seenFeeds.has(f.id)) {
+            seenFeeds.add(f.id);
+            lessonFeeds.push(f);
+          }
+        });
+
+        const lessonZoneSlots = { ...(worldProps.zoneSlots || {}) };
+        resolvedAnimals.forEach((sp) => {
+          if (sp && sp.id && !Array.isArray(lessonZoneSlots[sp.id])) {
+            lessonZoneSlots[sp.id] = buildDefaultZoneSlots();
+          }
+        });
+
         return {
           ...worldProps,
           ...les,
+          animals: resolvedAnimals,
+          feeds: lessonFeeds.length > 0 ? lessonFeeds : worldProps.feeds,
+          zoneSlots: lessonZoneSlots,
           worldIndex: biomeWorldIdx,
           term: les.term || (ln <= 6 ? 'midterm' : 'final'),
           isZhuyinLesson: Boolean(les.isZhuyinLesson)
@@ -578,6 +761,8 @@ window.CurriculumLoader = (() => {
     isBookLoaded,
     loadBattleBank,
     buildStageQuestions,
-    getAllSpeciesMap
+    getAllSpeciesMap,
+    getAllFeedsMap,
+    getTileAnimalRoster
   };
 })();

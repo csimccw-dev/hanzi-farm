@@ -1522,6 +1522,18 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  function getGradeOwnedSpeciesSet() {
+    const owned = new Set();
+    const grade = getGrade();
+    ((grade && grade.lessons) || []).forEach((l) => {
+      const s = window.FarmStorage.getLessonState(l.id);
+      ((s && s.adopted) || []).forEach((e) => {
+        if (e && e.animalId) owned.add(e.animalId);
+      });
+    });
+    return owned;
+  }
+
   function pickSurpriseAnimal(lesson) {
     const animals = (lesson && Array.isArray(lesson.animals) && lesson.animals.length > 0) ? lesson.animals : [];
     if (animals.length === 0) return null;
@@ -1531,8 +1543,15 @@
     ((save && save.adopted) || []).forEach((e) => {
       if (counts[e.animalId] !== undefined) counts[e.animalId] += 1;
     });
-    const minCnt = Math.min(...animals.map((a) => counts[a.id]));
-    let pool = animals.filter((a) => counts[a.id] === minCnt);
+    const gradeOwned = getGradeOwnedSpeciesSet();
+    let pool = animals.filter((a) => counts[a.id] === 0 && !gradeOwned.has(a.id));
+    if (pool.length === 0) {
+      pool = animals.filter((a) => counts[a.id] === 0);
+    }
+    if (pool.length === 0) {
+      const minCnt = Math.min(...animals.map((a) => counts[a.id]));
+      pool = animals.filter((a) => counts[a.id] === minCnt);
+    }
     const prevId = state.selectedAnimal && state.selectedAnimal.id;
     if (pool.length > 1 && prevId) {
       const noRepeat = pool.filter((a) => a.id !== prevId);
@@ -1546,14 +1565,35 @@
     const lesson = selected[0] || getLesson();
     const allZy = areAllSelectedZhuyin();
     const scopeLabel = selected.length > 1 ? formatLessonRangeChip(selected) : `第 ${lesson.num} 課`;
-    const totalAdopted = selected.reduce(
-      (sum, l) => sum + ((window.FarmStorage.getLessonState(l.id).adopted) || []).length,
-      0
-    );
+    const adoptedInSelected = new Set();
+    let totalAdopted = 0;
+    const uniqueMap = new Map();
+    selected.forEach((l) => {
+      const adopted = (window.FarmStorage.getLessonState(l.id).adopted) || [];
+      totalAdopted += adopted.length;
+      adopted.forEach((e) => {
+        if (e && e.animalId) adoptedInSelected.add(e.animalId);
+      });
+      ((l && l.animals) || []).forEach((a) => {
+        if (a && a.id && !uniqueMap.has(a.id)) {
+          uniqueMap.set(a.id, a);
+        }
+      });
+    });
+
+    const gradeOwned = getGradeOwnedSpeciesSet();
+    let uniqueAnimals = Array.from(uniqueMap.values());
+    if (selected.length > 1) {
+      uniqueAnimals = [
+        ...uniqueAnimals.filter((a) => !gradeOwned.has(a.id)),
+        ...uniqueAnimals.filter((a) => gradeOwned.has(a.id))
+      ];
+    }
 
     const tagEl = document.getElementById('animal-quest-tag');
     const progEl = document.getElementById('farm-prog-adopt');
     const subEl = document.getElementById('animal-dock-sub');
+    const rosterStripEl = document.getElementById('animal-roster-strip');
 
     if (tagEl) {
       tagEl.textContent = allZy ? '🎧 玩法二・注音寫字' : '🎧 玩法二・聽考生字（隨機出題）';
@@ -1565,9 +1605,38 @@
       progEl.textContent = `${scopeLabel}・已養 ${totalAdopted} 隻`;
     }
     if (subEl) {
-      subEl.textContent = allZy
-        ? '寫對注音符號，答對由系統隨機送出可愛動物進樂園'
-        : '依勾選課次隨機聽考 1 字，寫對就送動物進樂園';
+      const spCount = uniqueAnimals.length;
+      if (allZy) {
+        subEl.textContent = spCount > 0
+          ? `本課可遇見 ${spCount} 種場景動物，寫對注音就送 1 隻進樂園`
+          : '寫對注音符號，答對由系統隨機送出可愛動物進樂園';
+      } else {
+        subEl.textContent = spCount > 0
+          ? `${selected.length > 1 ? '已選課次' : '本課'}共 ${spCount} 種場景動物等你遇見，寫對 1 字就送 1 隻進樂園`
+          : '依勾選課次隨機聽考 1 字，寫對就送動物進樂園';
+      }
+    }
+    if (rosterStripEl) {
+      rosterStripEl.innerHTML = '';
+      const maxShow = selected.length > 1 ? 6 : 5;
+      uniqueAnimals.slice(0, maxShow).forEach((a) => {
+        const chip = document.createElement('div');
+        const isOwnedHere = adoptedInSelected.has(a.id);
+        const isFresh = !gradeOwned.has(a.id);
+        chip.className = `dock-roster-chip ${isOwnedHere ? 'is-owned' : (isFresh ? 'is-fresh' : '')}`.trim();
+        chip.title = `${a.name}${isOwnedHere ? '（本區已領養）' : (isFresh ? '（本冊尚未遇見！）' : '')}`;
+        const badgeHtml = isOwnedHere
+          ? '<span class="dock-roster-badge is-owned">✓</span>'
+          : (isFresh ? '<span class="dock-roster-badge is-new">NEW</span>' : '');
+        chip.innerHTML = `<span class="dock-roster-avatar">${renderAnimalSVG(a.id, 'standing')}</span><span class="dock-roster-name">${a.name}</span>${badgeHtml}`;
+        rosterStripEl.appendChild(chip);
+      });
+      if (uniqueAnimals.length > maxShow) {
+        const more = document.createElement('span');
+        more.className = 'dock-roster-more';
+        more.textContent = `+${uniqueAnimals.length - maxShow} 種`;
+        rosterStripEl.appendChild(more);
+      }
     }
     if (!els.animalDockList) return;
     els.animalDockList.innerHTML = '';
@@ -2171,7 +2240,7 @@
 
     if (els.hubCareAnimalsPreview) {
       els.hubCareAnimalsPreview.innerHTML = '';
-      (lesson.animals || []).slice(0, 3).forEach((animal) => {
+      (lesson.animals || []).slice(0, 5).forEach((animal) => {
         const badge = document.createElement('div');
         badge.className = 'hub-preview-avatar';
         badge.title = animal.name;
