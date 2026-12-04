@@ -1,6 +1,5 @@
-/* ==================== V81 MULTI-LAYER LIVING SCENERY CSS ==================== */
-/* Base images remain 100% static and crisp (zero distortion). */
-/* Only independent physical overlays (waterfalls, windmills, grass tufts, foliage, sparkles, motes) animate. */
+/* ==================== V82 MULTI-LAYER LIVING SCENERY CSS ==================== */
+/* Base images remain static and crisp; masked wind layer moves ONLY pure grass & tree canopy on curated scenes. */
 #living-bg-stage {
   position: fixed;
   inset: 0;
@@ -9,6 +8,7 @@
   overflow: hidden;
 }
 
+#living-bg-webgl,
 #living-bg-fx {
   position: absolute;
   inset: 0;
@@ -16,6 +16,20 @@
   height: 100%;
   display: block;
   pointer-events: none;
+}
+
+#living-bg-webgl {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+body.living-mask-ready #living-bg-webgl {
+  opacity: 1;
+}
+
+#living-bg-fx {
+  z-index: 2;
 }
 
 #app.app-shell {
