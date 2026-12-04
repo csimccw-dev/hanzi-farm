@@ -1,10 +1,10 @@
 window.TownJigsaw = (() => {
-  const MURAL_W = 2560;
-  const MURAL_H = 1440;
+  const MURAL_W = 3840;
+  const MURAL_H = 2160;
   const GRID_COLS = 4;
   const GRID_ROWS = 3;
-  const CELL_W = MURAL_W / GRID_COLS; // 640 (4:3)
-  const CELL_H = MURAL_H / GRID_ROWS; // 480
+  const CELL_W = MURAL_W / GRID_COLS; // 960 (4:3)
+  const CELL_H = MURAL_H / GRID_ROWS; // 720
   const PANO_W = MURAL_W;
   const PANO_H = MURAL_H;
   const SINGLE_CROP_W = CELL_W;
@@ -17,7 +17,7 @@ window.TownJigsaw = (() => {
 
   function getTownImageUrl(gradeNum) {
     const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
-    return `./images/town/iso-mural-g${g}.jpg?v=89`;
+    return `./images/town/iso-mural-g${g}.jpg?v=90`;
   }
 
   function computeCellRect(idx) {
