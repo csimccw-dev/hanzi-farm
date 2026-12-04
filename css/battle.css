@@ -1362,6 +1362,7 @@ body.battle-arena-active .battle-arena-shell {
   font-weight: 800;
   color: #0F172A;
   line-height: 1.75;
+  white-space: pre-line;
 }
 
 .battle-tutor-box .tutor-actions .primary-cta {

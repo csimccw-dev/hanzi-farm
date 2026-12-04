@@ -246,9 +246,25 @@ window.AlchemyGame = (() => {
     return Boolean(window.ZhuyinRuby && typeof window.ZhuyinRuby.isLowGrade === 'function' && window.ZhuyinRuby.isLowGrade(state.gradeId));
   }
 
+  function getRubyClass() {
+    return isLowGradeBook() ? 'has-zy-ruby' : 'has-zy-hard';
+  }
+
+  function applyRubyClass(el, active = true) {
+    if (!el) return;
+    const low = isLowGradeBook();
+    el.classList.toggle('has-zy-ruby', Boolean(active && low));
+    el.classList.toggle('has-zy-hard', Boolean(active && !low));
+  }
+
   function rubyHtml(text, opts = {}) {
-    if (isLowGradeBook() && window.ZhuyinRuby && typeof window.ZhuyinRuby.renderHtml === 'function') {
-      return window.ZhuyinRuby.renderHtml(text, opts);
+    if (window.ZhuyinRuby) {
+      if (typeof window.ZhuyinRuby.renderForBook === 'function') {
+        return window.ZhuyinRuby.renderForBook(text, state.gradeId, opts);
+      }
+      if (isLowGradeBook() && typeof window.ZhuyinRuby.renderHtml === 'function') {
+        return window.ZhuyinRuby.renderHtml(text, opts);
+      }
     }
     return escapeHtml(text);
   }
@@ -1547,8 +1563,8 @@ window.AlchemyGame = (() => {
   }
 
   function highlightCharInWordHtml(word, targetChar) {
-    if (isLowGradeBook() && window.ZhuyinRuby && typeof window.ZhuyinRuby.renderHtml === 'function') {
-      return window.ZhuyinRuby.renderHtml(word, {
+    if (window.ZhuyinRuby && (typeof window.ZhuyinRuby.renderForBook === 'function' || typeof window.ZhuyinRuby.renderHtml === 'function')) {
+      return rubyHtml(word, {
         maskChars: targetChar ? [targetChar] : [],
         highlightChar: targetChar || ''
       });
@@ -1577,9 +1593,10 @@ window.AlchemyGame = (() => {
     if (!els.potionCompareArena) return;
     const rewardCrystals = getRewardCrystals();
     const lowGrade = isLowGradeBook();
+    const rubyCls = getRubyClass();
     const maskTarget = item.targetChar || item.char;
     els.potionLessonTag.textContent = item.lesson;
-    els.potionSentence.innerHTML = `<span class="cmp-hero-title ${lowGrade ? 'has-zy-ruby' : ''}">${rubyHtml(item.title, { maskChars: maskTarget ? [maskTarget] : [] })}</span><div class="cmp-hero-sub ${lowGrade ? 'has-zy-ruby' : ''}">${rubyHtml(item.subtitle, { maskChars: maskTarget ? [maskTarget] : [] })}</div>`;
+    els.potionSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title, { maskChars: maskTarget ? [maskTarget] : [] })}</span><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle, { maskChars: maskTarget ? [maskTarget] : [] })}</div>`;
     setBubble(els.potionBubble, `同頁總共有 ${item.items.length} 個詞語，把每個詞語的正確注音都選出來吧！`);
     if (els.potionStep1Arena) els.potionStep1Arena.classList.add('hidden');
     els.potionBonusPanel.classList.add('hidden');
@@ -1611,7 +1628,7 @@ window.AlchemyGame = (() => {
       const choices = shuffle(entry.choices || item.choices || []);
       const choiceRowClass = choices.length >= 4 ? 'choices-4' : (choices.length === 3 ? 'choices-3' : '');
       card.innerHTML = `
-        <div class="compare-word-text ${isLowGradeBook() ? 'has-zy-ruby' : ''}">${highlightCharInWordHtml(entry.word, entry.targetChar)}</div>
+        <div class="compare-word-text ${getRubyClass()}">${highlightCharInWordHtml(entry.word, entry.targetChar)}</div>
         <div class="compare-choice-row ${choiceRowClass}">
           ${choices.map((zy) => `<button type="button" class="compare-choice-btn" data-zy="${escapeHtml(zy)}">${escapeHtml(zy)}</button>`).join('')}
         </div>
@@ -1654,7 +1671,7 @@ window.AlchemyGame = (() => {
               els.btnPotionNext.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               playItemVoice(item, 'alchemy/p_ok2_shared.mp3', '太棒了！完全答對，成功調配出專屬功能魔藥！');
             } else {
-              els.potionFeedback.className = `alchemy-feedback ok ${lowGrade ? 'has-zy-ruby' : ''}`.trim();
+              els.potionFeedback.className = `alchemy-feedback ok ${getRubyClass()}`.trim();
               els.potionFeedback.innerHTML = `✅ ${rubyHtml(entry.hint)}`;
               els.potionFeedback.classList.remove('hidden');
             }
@@ -1667,7 +1684,7 @@ window.AlchemyGame = (() => {
             void card.offsetWidth;
             card.classList.add('wrong-shake');
             if (badgeEl) badgeEl.textContent = `❌「${picked}」不對喔！`;
-            els.potionFeedback.className = `alchemy-feedback err ${lowGrade ? 'has-zy-ruby' : ''}`.trim();
+            els.potionFeedback.className = `alchemy-feedback err ${getRubyClass()}`.trim();
             els.potionFeedback.innerHTML = `想一想：「${rubyHtml(entry.word, { maskChars: [entry.targetChar] })}」怎麼念呢？`;
             els.potionFeedback.classList.remove('hidden');
           }
@@ -1705,8 +1722,7 @@ window.AlchemyGame = (() => {
       els.potionCompareArena.innerHTML = '';
     }
     els.potionLessonTag.textContent = item.lesson;
-    const lowGrade = isLowGradeBook();
-    els.potionSentence.classList.toggle('has-zy-ruby', lowGrade);
+    applyRubyClass(els.potionSentence, true);
     els.potionSentence.innerHTML = `${rubyHtml(item.sentenceBefore, { maskChars: [item.char] })}<span class="blank-slot" id="potion-blank">？</span>${rubyHtml(item.sentenceAfter, { maskChars: [item.char] })}`;
     els.potionRawOrb.textContent = item.char;
     setBubble(els.potionBubble, '拖曳發光「生字魔晶球」進正確讀音的魔藥瓶，或直接點藥水瓶！');
@@ -1787,9 +1803,9 @@ window.AlchemyGame = (() => {
     const bonus = item.bonus;
     const rewardCrystals = getRewardCrystals();
 
-    const lowGrade = isLowGradeBook();
+    const rubyCls = getRubyClass();
     els.potionBonusBadge.textContent = bonus.title;
-    els.potionBonusQuestion.classList.toggle('has-zy-ruby', lowGrade);
+    applyRubyClass(els.potionBonusQuestion, true);
     els.potionBonusQuestion.innerHTML = rubyHtml(bonus.questionText, { maskChars: [item.char] });
     els.potionBonusOptions.innerHTML = '';
     els.potionBonusPanel.classList.remove('hidden');
@@ -1802,7 +1818,7 @@ window.AlchemyGame = (() => {
     shuffle(bonus.options).forEach((word) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `bonus-word-btn ${lowGrade ? 'has-zy-ruby' : ''}`.trim();
+      btn.className = `bonus-word-btn ${rubyCls}`.trim();
       btn.innerHTML = rubyHtml(word, bonus.mode === 'vocab' ? {} : { maskChars: [item.char] });
       btn.addEventListener('click', () => {
         if (state.potionResolved) return;
@@ -1873,12 +1889,12 @@ window.AlchemyGame = (() => {
   function renderOreCompareStage(item, myToken) {
     if (!els.oreCompareArena) return;
     const gemId = item.gemId || (SVG() ? SVG().pickGemForItem(item.id) : 'sapphire');
-    const lowGrade = isLowGradeBook();
+    const rubyCls = getRubyClass();
     els.oreLessonTag.textContent = item.lesson;
     els.oreZhuyinTag.textContent = item.sharedPart
       ? `🧩 相同部件：【${item.sharedPart}】`
       : (item.zhuyinTag || '🔍 同音／形近字同頁對照');
-    els.oreSentence.innerHTML = `<span class="cmp-hero-title ${lowGrade ? 'has-zy-ruby' : ''}">${rubyHtml(item.title)}</span><div class="cmp-hero-sub ${lowGrade ? 'has-zy-ruby' : ''}">${rubyHtml(item.subtitle)}</div>`;
+    els.oreSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title)}</span><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle)}</div>`;
     setBubble(els.oreBubble, `把畫面上的 ${item.items.length} 個造詞一次看清楚，選出正確的國字吧！`);
     if (els.oreStep1Arena) els.oreStep1Arena.classList.add('hidden');
     els.oreStep2Panel.classList.add('hidden');
@@ -1903,7 +1919,7 @@ window.AlchemyGame = (() => {
             <span class="pair-big-char">${escapeHtml(pm.char)}</span>
             <div>
               <div class="pair-meta-top">${escapeHtml(pm.zhuyin)}・${escapeHtml(pm.radical)}</div>
-              <div class="pair-meta-desc ${lowGrade ? 'has-zy-ruby' : ''}">${rubyHtml(pm.desc, { maskChars: [pm.char] })}</div>
+              <div class="pair-meta-desc ${rubyCls}">${rubyHtml(pm.desc, { maskChars: [pm.char] })}</div>
             </div>
           </div>
         `).join('')}
@@ -1924,7 +1940,7 @@ window.AlchemyGame = (() => {
       const card = document.createElement('div');
       card.className = 'compare-word-card ore-cmp-card';
       card.innerHTML = `
-        <div class="compare-word-text ${lowGrade ? 'has-zy-ruby' : ''}">
+        <div class="compare-word-text ${rubyCls}">
           <span>${rubyHtml(entry.before)}</span><span class="cmp-char-blank">？</span><span>${rubyHtml(entry.after)}</span>
         </div>
         <div class="compare-choice-row ${choiceRowClass}">
@@ -1971,7 +1987,7 @@ window.AlchemyGame = (() => {
               els.btnOreNext.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               playItemVoice(item, 'alchemy/o_ok2_shared.mp3', '答對了！恭喜鍛造出閃亮的傳奇寶石！');
             } else {
-              els.oreFeedback.className = `alchemy-feedback ok ${lowGrade ? 'has-zy-ruby' : ''}`.trim();
+              els.oreFeedback.className = `alchemy-feedback ok ${rubyCls}`.trim();
               els.oreFeedback.innerHTML = `✅ ${rubyHtml(entry.hint)}`;
               els.oreFeedback.classList.remove('hidden');
             }
@@ -2022,9 +2038,8 @@ window.AlchemyGame = (() => {
       els.oreCompareArena.innerHTML = '';
     }
     els.oreLessonTag.textContent = item.lesson;
-    const lowGrade = isLowGradeBook();
     els.oreZhuyinTag.textContent = `🔊 目標讀音：${item.zhuyin}`;
-    els.oreSentence.classList.toggle('has-zy-ruby', lowGrade);
+    applyRubyClass(els.oreSentence, true);
     els.oreSentence.innerHTML = `${rubyHtml(item.sentenceBefore)}<span class="blank-slot" id="ore-blank">？</span>${rubyHtml(item.sentenceAfter)}`;
 
     setBubble(els.oreBubble, '聽一聽題目，把正確的「同音礦石」投入大鍋！');
@@ -2279,11 +2294,11 @@ window.AlchemyGame = (() => {
           <div class="mini-stem-stone ${circle.stemVisualType ? `stem-${escapeHtml(circle.stemVisualType)}` : ''}">${stemHtml}</div>
         </div>
         <div class="fusion-mini-layout-tag">${escapeHtml(layoutInfo.label)}</div>
-        <div class="compare-word-text fusion-word-row ${lowGrade ? 'has-zy-ruby' : ''}">
+        <div class="compare-word-text fusion-word-row ${getRubyClass()}">
           <span>${rubyHtml(t.before)}</span>${blankGroupHtml}<span>${rubyHtml(t.after)}</span>
           <button type="button" class="fusion-word-speak-btn" title="朗讀「${escapeHtml(t.resultWord)}」與詞義" aria-label="朗讀「${escapeHtml(t.resultWord)}」與詞義">🔊</button>
         </div>
-        <div class="fusion-clue-desc ${lowGrade ? 'has-zy-ruby' : ''}">💡 詞義：${rubyHtml(t.clue)}</div>
+        <div class="fusion-clue-desc ${getRubyClass()}">💡 詞義：${rubyHtml(t.clue)}</div>
         <div class="compare-choice-row ${choiceRowClass}">
           ${shuffledRunes.map((r) => `<button type="button" class="compare-choice-btn rune-btn" data-rad="${escapeHtml(r.radical)}"><span class="mini-rune-ico">${escapeHtml(r.icon)}</span><span>${escapeHtml(r.radical)}</span></button>`).join('')}
         </div>
@@ -2595,8 +2610,9 @@ window.AlchemyGame = (() => {
     els.idiomLessonTag.textContent = item.lesson;
     if (els.idiomVariantBadge) els.idiomVariantBadge.textContent = pickedVar.variant.badge;
     if (els.idiomCharBadge) els.idiomCharBadge.textContent = `本課生字：【${item.char}】`;
-    const lowGrade = isLowGradeBook();
-    els.idiomQuestionText.classList.toggle('has-zy-ruby', lowGrade);
+    const rubyCls = getRubyClass();
+    els.idiomQuestionText.classList.remove('has-zy-ruby', 'has-zy-hard');
+    els.idiomQuestionText.classList.add(rubyCls);
     els.idiomQuestionText.innerHTML = rubyHtml(pickedVar.variant.question);
     setBubble(els.idiomBubble, isWord
       ? `想一想句子描述的是哪一個好用的生活詞語或疊詞吧！`
@@ -2612,7 +2628,7 @@ window.AlchemyGame = (() => {
     shuffle(item.options).forEach((choice) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `idiom-choice-btn ${lowGrade ? 'has-zy-ruby' : ''}`.trim();
+      btn.className = `idiom-choice-btn ${rubyCls}`.trim();
       btn.innerHTML = rubyHtml(choice);
       btn.addEventListener('click', () => {
         if (state.idiomResolved || btn.disabled) return;
@@ -2630,13 +2646,13 @@ window.AlchemyGame = (() => {
 
           els.idiomStoryWord.textContent = item.idiom;
           els.idiomStoryZhuyin.textContent = item.zhuyin;
-          els.idiomStoryMeaning.classList.toggle('has-zy-ruby', lowGrade);
+          applyRubyClass(els.idiomStoryMeaning, true);
           els.idiomStoryMeaning.innerHTML = rubyHtml(item.meaning);
           if (els.idiomStoryExample) {
-            els.idiomStoryExample.classList.toggle('has-zy-ruby', lowGrade);
+            applyRubyClass(els.idiomStoryExample, true);
             els.idiomStoryExample.innerHTML = rubyHtml(pickedVar.variant.exampleFull || (item.examples && item.examples[0]) || '');
           }
-          els.idiomStoryOrigin.classList.toggle('has-zy-ruby', lowGrade);
+          applyRubyClass(els.idiomStoryOrigin, true);
           els.idiomStoryOrigin.innerHTML = rubyHtml(item.origin);
           els.idiomStoryCard.classList.remove('hidden');
 
@@ -3175,7 +3191,7 @@ window.AlchemyGame = (() => {
         const item = currentIdiom();
         if (!item) return;
         window.FarmSound.unlockVoice();
-        const ex = (els.idiomStoryExample && els.idiomStoryExample.textContent) || (item.examples && item.examples[0]) || '';
+        const ex = (state.currentIdiomVariant && state.currentIdiomVariant.exampleFull) || (item.examples && item.examples[0]) || '';
         const tipHeading = Boolean(item.isWordQuiz || isGrade1Book()) ? '詞語小秘訣' : '成語典故';
         const text = `${item.idiom}。代表含義：${item.meaning}。例句：${ex}。${tipHeading}：${item.origin}`;
         window.FarmSound.speak(text, null, { userInitiated: true });

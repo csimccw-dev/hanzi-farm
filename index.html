@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=78">
+  <link rel="stylesheet" href="./css/styles.css?v=79">
   <link rel="stylesheet" href="./css/alchemy.css?v=74">
-  <link rel="stylesheet" href="./css/battle.css?v=73">
+  <link rel="stylesheet" href="./css/battle.css?v=79">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
 <body>
@@ -368,6 +368,8 @@
             <div id="write-dictation-clue" class="write-dictation-clue hidden"></div>
             <button type="button" id="btn-write-speak" class="write-speak-btn" title="唸出這個生字和詞語">🔊 唸生字</button>
             <button type="button" id="btn-write-peek-demo" class="write-speak-btn peek hidden" title="偷看一次正確筆順示範">👀 偷看筆順示範 1 次</button>
+            <button type="button" id="btn-dictation-show-answer" class="write-speak-btn peek-answer hidden" title="不會寫時先看正確國字">👀 不會寫・看答案</button>
+            <button type="button" id="btn-dictation-skip" class="write-speak-btn skip-char hidden" title="先跳過這題，換下一個生字">⏭️ 跳過這題</button>
           </div>
 
           <div class="write-hud-progress">
@@ -387,6 +389,14 @@
 
         <!-- Giant Centered Handwriting Board (Single or Dual Demo+Write) -->
         <div class="write-board-wrap" id="write-board-wrap">
+          <div id="dictation-answer-card" class="dictation-answer-card hidden" aria-live="polite">
+            <div class="dictation-answer-badge">💡 正確答案（記起來後，請點「跳過這題」）</div>
+            <div class="dictation-answer-body">
+              <div id="dictation-answer-glyph" class="dictation-answer-glyph"></div>
+              <div id="dictation-answer-meta" class="dictation-answer-meta"></div>
+            </div>
+            <button type="button" id="btn-dictation-answer-next" class="primary-cta dictation-answer-next-btn">⏭️ 記住了・跳過這題</button>
+          </div>
           <div class="write-boards-row" id="write-boards-row">
             <div id="write-demo-panel" class="write-demo-panel hidden" aria-label="筆順動畫示範格">
               <div class="write-panel-tag demo-tag">👀 筆順動畫</div>
@@ -1448,10 +1458,10 @@
   <script src="./js/idiom-data.js?v=40"></script>
   <script src="./js/alchemy-bank-v23.js?v=73"></script>
   <script src="./js/alchemy-g2-l7-v28.js?v=40"></script>
-  <script src="./js/alchemy-idiom-variants-v33.js?v=43"></script>
+  <script src="./js/alchemy-idiom-variants-v33.js?v=79"></script>
   <script src="./js/alchemy-compare-v29.js?v=73"></script>
   <script src="./js/alchemy-fusion-v31.js?v=75"></script>
-  <script src="./js/curriculum-loader.js?v=75"></script>
+  <script src="./js/curriculum-loader.js?v=79"></script>
   <script src="./js/alchemy-svg.js?v=71"></script>
   <script src="./js/animals-svg.js?v=40"></script>
   <script src="./js/animals-svg-extra.js?v=40"></script>
@@ -1461,13 +1471,13 @@
   <script src="./js/storage.js?v=72"></script>
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
   <script src="./js/blind-games.js?v=70"></script>
-  <script src="./js/zhuyin-ruby.js?v=49"></script>
+  <script src="./js/zhuyin-ruby.js?v=79"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/alchemy.js?v=74"></script>
-  <script src="./js/battle.js?v=73"></script>
+  <script src="./js/alchemy.js?v=79"></script>
+  <script src="./js/battle.js?v=79"></script>
   <script src="./js/zhuyin-word-quiz.js?v=42"></script>
   <script src="./js/vocab-study.js?v=72"></script>
   <script src="./js/town-jigsaw.js?v=78"></script>
-  <script src="./js/app.js?v=78"></script>
+  <script src="./js/app.js?v=79"></script>
 </body>
 </html>

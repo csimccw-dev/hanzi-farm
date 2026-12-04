@@ -846,11 +846,32 @@
     const idiom = (item && item.idiom) || '';
     const isWord = Boolean(item && item.isWordQuiz);
     const kindWord = isWord ? '詞語' : '成語';
-    const pair = (item && Array.isArray(item.examples) && item.examples.length >= 2)
+    const pair = (item && Array.isArray(item.examples) && item.examples.length >= 1)
       ? item.examples
       : (IDIOM_EXAMPLES[idiom] || null);
     const blank = '（　　　　）';
-    const cleanMeaning = ((item && item.meaning) || '').replace(/。$/, '');
+    const escIdiom = idiom ? idiom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+    let cleanMeaning = ((item && item.meaning) || '')
+      .replace(/「[^」]*」之「[^」]*」，典源作「[^」]*」。?/g, '')
+      .replace(/「[^」]*」(通|義同)「[^」]*」。?/g, '')
+      .replace(/語(或)?[本出][^。！？]*。?/g, '')
+      .replace(/典[出源][^。！？]*。?/g, '')
+      .replace(/※|＃|\*[0-9]+\*|△.*$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (escIdiom) {
+      cleanMeaning = cleanMeaning
+        .replace(new RegExp(`後(亦)?用「${escIdiom}」(比喻|形容|指)?`, 'g'), '')
+        .replace(new RegExp(`「${escIdiom}」(是)?(指|用來|用以|比喻|形容)?`, 'g'), '')
+        .replace(new RegExp(escIdiom, 'g'), '')
+        .replace(/「」/g, '')
+        .replace(/^[：:、，；。\s]+/, '')
+        .trim();
+    }
+    cleanMeaning = cleanMeaning.replace(/。$/, '');
+    const safeExample = (pair && pair[0] && pair[0] !== (item && item.origin))
+      ? pair[0]
+      : (idiom ? `在日常生活中，我們常用「${idiom}」來形容這樣的情況。` : '');
 
     const variants = [
       {
@@ -858,7 +879,7 @@
         badge: isWord ? '📖 情境選好詞' : '📖 典故猜成語',
         question: item.question,
         spokenQuestion: item.spokenQuestion || item.question,
-        exampleFull: pair && pair[0] ? pair[0] : (item.origin || ''),
+        exampleFull: safeExample,
         useOriginalClip: true
       }
     ];
@@ -893,7 +914,7 @@
         badge: isWord ? '💡 詞語意思配對' : '💡 釋義辨識挑戰',
         question: `${kindWord}意思配對：用來形容「${cleanMeaning}」${charPart}，是指哪一個${kindWord}？`,
         spokenQuestion: `${kindWord}意思配對：用來形容${cleanMeaning}${charSpoken}，請問是指哪一個${kindWord}呢？`,
-        exampleFull: (pair && (pair[1] || pair[0])) || (item.origin || ''),
+        exampleFull: (pair && (pair[1] || pair[0])) || safeExample,
         useOriginalClip: false
       });
     }

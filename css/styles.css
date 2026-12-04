@@ -3205,6 +3205,93 @@ body.writing-focus-mode .voice-toggle-pill {
   transform: translateY(-1px);
 }
 
+.write-speak-btn.peek-answer {
+  border-color: #F59E0B;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.write-speak-btn.peek-answer:hover:not(:disabled) {
+  background: #FDE68A;
+}
+
+.write-speak-btn.peek-answer:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.write-speak-btn.skip-char {
+  border-color: #94A3B8;
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.write-speak-btn.skip-char:hover {
+  background: #E2E8F0;
+}
+
+.dictation-answer-card {
+  width: min(520px, 100%);
+  margin: 4px auto 12px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #FFFBEB, #FEF3C7);
+  border: 2.5px solid #F59E0B;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.dictation-answer-card.hidden {
+  display: none;
+}
+
+.dictation-answer-badge {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #92400E;
+}
+
+.dictation-answer-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.dictation-answer-glyph {
+  width: 108px;
+  height: 108px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 2px dashed #D97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "DFKai-SB", "BiauKai", "TW-Kai", "Noto Serif TC", "Microsoft JhengHei", serif;
+  font-size: 4.5rem;
+  font-weight: 900;
+  color: #1E293B;
+  line-height: 1;
+  user-select: none;
+}
+
+.dictation-answer-meta {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #78350F;
+}
+
+.dictation-answer-next-btn {
+  padding: 10px 22px;
+  font-size: 1rem;
+}
+
 .quiz-celebration-meta {
   flex: 1;
   min-width: 0;
@@ -4276,6 +4363,16 @@ ruby.zy-ruby.zy-masked-ruby rt {
   line-height: 2.1 !important;
 }
 
+.has-zy-hard {
+  line-height: 2.02 !important;
+}
+
+.has-zy-hard ruby.zy-ruby rt {
+  font-size: 0.40em;
+  letter-spacing: -0.04em;
+  color: #4338CA;
+}
+
 .compare-word-text.has-zy-ruby {
   line-height: 1.85 !important;
   padding-top: 4px;
@@ -4287,14 +4384,19 @@ ruby.zy-ruby.zy-masked-ruby rt {
 }
 
 .battle-opt-btn .opt-body.has-zy-ruby,
-.idiom-choice-btn.has-zy-ruby {
+.idiom-choice-btn.has-zy-ruby,
+.battle-opt-btn .opt-body.has-zy-hard,
+.idiom-choice-btn.has-zy-hard {
   line-height: 2.15 !important;
 }
 
 .battle-q-prompt.has-zy-ruby,
 .passage-body.has-zy-ruby,
-.tutor-exp-text.has-zy-ruby {
-  line-height: 2.25 !important;
+.tutor-exp-text.has-zy-ruby,
+.battle-q-prompt.has-zy-hard,
+.passage-body.has-zy-hard,
+.tutor-exp-text.has-zy-hard {
+  line-height: 2.22 !important;
 }
 
 button.correct ruby.zy-ruby rt,

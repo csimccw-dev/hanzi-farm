@@ -208,11 +208,37 @@ window.PetBattle = (() => {
     return Boolean(window.ZhuyinRuby && typeof window.ZhuyinRuby.isLowGrade === 'function' && window.ZhuyinRuby.isLowGrade(state.bookId));
   }
 
+  function getRubyClass() {
+    return isLowGrade() ? 'has-zy-ruby' : 'has-zy-hard';
+  }
+
+  function applyRubyClass(el, active = true) {
+    if (!el) return;
+    const low = isLowGrade();
+    el.classList.toggle('has-zy-ruby', Boolean(active && low));
+    el.classList.toggle('has-zy-hard', Boolean(active && !low));
+  }
+
   function rubyHtml(text, opts = {}) {
-    if (isLowGrade() && window.ZhuyinRuby && typeof window.ZhuyinRuby.renderHtml === 'function') {
-      return window.ZhuyinRuby.renderHtml(text, opts);
+    if (window.ZhuyinRuby) {
+      if (typeof window.ZhuyinRuby.renderForBook === 'function') {
+        return window.ZhuyinRuby.renderForBook(text, state.bookId, opts);
+      }
+      if (isLowGrade() && typeof window.ZhuyinRuby.renderHtml === 'function') {
+        return window.ZhuyinRuby.renderHtml(text, opts);
+      }
     }
     return escapeHtml(text);
+  }
+
+  function formatExplanationForSpeech(text) {
+    return String(text || '')
+      .replace(/⭕\s*/g, '正確用法：')
+      .replace(/❌\s*/g, '錯誤用法：')
+      .replace(/•\s*/g, '')
+      .replace(/\r?\n+/g, '。')
+      .replace(/。{2,}/g, '。')
+      .trim();
   }
 
   function getDisplayMonsterMeta(monsterId) {
@@ -1310,8 +1336,8 @@ window.PetBattle = (() => {
     // Show Reading passage if present
     const lowGrade = isLowGrade();
     if (curQ.passage && els.passageBox) {
-      els.passageTitle.classList.toggle('has-zy-ruby', lowGrade);
-      els.passageBody.classList.toggle('has-zy-ruby', lowGrade);
+      applyRubyClass(els.passageTitle, true);
+      applyRubyClass(els.passageBody, true);
       els.passageTitle.innerHTML = rubyHtml(curQ.passage.title || '短文閱讀');
       els.passageBody.innerHTML = rubyHtml(curQ.passage.body || '');
       els.passageBox.classList.remove('hidden');
@@ -1378,7 +1404,7 @@ window.PetBattle = (() => {
     const inlineTypoHtml = buildInlineTypoPrompt();
 
     if (els.qPrompt) {
-      els.qPrompt.classList.toggle('has-zy-ruby', lowGrade && !inlineTypoHtml);
+      applyRubyClass(els.qPrompt, !inlineTypoHtml);
       els.qPrompt.classList.toggle('is-typo-inline', Boolean(inlineTypoHtml));
       if (inlineTypoHtml) {
         els.qPrompt.innerHTML = inlineTypoHtml;
@@ -1408,9 +1434,9 @@ window.PetBattle = (() => {
           btn.type = 'button';
           btn.className = 'battle-opt-btn';
           btn.dataset.optIndex = String(idx);
-          const useOptRuby = lowGrade && !isPronOrTypoCat;
+          const useOptRuby = !isPronOrTypoCat;
           const optBodyHtml = useOptRuby ? rubyHtml(optText) : escapeHtml(optText);
-          btn.innerHTML = `<span class="opt-alpha">${labels[idx] || (idx + 1)}</span><span class="opt-body ${useOptRuby ? 'has-zy-ruby' : ''}">${optBodyHtml}</span>`;
+          btn.innerHTML = `<span class="opt-alpha">${labels[idx] || (idx + 1)}</span><span class="opt-body ${useOptRuby ? getRubyClass() : ''}">${optBodyHtml}</span>`;
           btn.addEventListener('click', () => handleAnswer(idx, btn));
           row.appendChild(btn);
 
@@ -1501,9 +1527,9 @@ window.PetBattle = (() => {
       }
       if (els.tutorBadge) els.tutorBadge.textContent = `✨ 答對了！（${spellLabel}）國語小家教補充：`;
 
+      const expText = curQ.explanation || `正確答案是「${curQ.options[curQ.answerIndex]}」。`;
       if (els.tutorExp) {
-        const expText = curQ.explanation || `正確答案是「${curQ.options[curQ.answerIndex]}」。`;
-        els.tutorExp.classList.toggle('has-zy-ruby', isLowGrade());
+        applyRubyClass(els.tutorExp, true);
         els.tutorExp.innerHTML = rubyHtml(expText);
       }
       if (els.btnNextQ) {
@@ -1511,6 +1537,8 @@ window.PetBattle = (() => {
         els.btnNextQ.textContent = doneBattle ? '🏆 查看戰鬥結算！' : '➡️ 繼續攻擊下一題';
       }
 
+      const activeToken = state.sessionToken;
+      const activeQIdx = state.qIndex;
       playCombatAnimation({
         side: 'pet',
         dmg,
@@ -1535,6 +1563,12 @@ window.PetBattle = (() => {
             els.tutorBox.classList.remove('hidden');
             try { els.tutorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch {}
           }
+          if (state.inArena && state.sessionToken === activeToken && state.qIndex === activeQIdx) {
+            const spoken = formatExplanationForSpeech(expText);
+            if (spoken && window.FarmSound && typeof window.FarmSound.speak === 'function') {
+              window.FarmSound.speak(`答對了！${spoken}`, null, { userInitiated: true });
+            }
+          }
         }
       });
     } else {
@@ -1548,7 +1582,7 @@ window.PetBattle = (() => {
 
       if (els.tutorExp) {
         const expText = curQ.explanation || `正確答案是「${curQ.options[curQ.answerIndex]}」。`;
-        els.tutorExp.classList.toggle('has-zy-ruby', isLowGrade());
+        applyRubyClass(els.tutorExp, true);
         els.tutorExp.innerHTML = rubyHtml(expText);
       }
       if (els.btnNextQ) {
@@ -1602,6 +1636,9 @@ window.PetBattle = (() => {
 
   function advanceBattle() {
     if (!state.answeredCurrent) return;
+    if (window.FarmSound && typeof window.FarmSound.stopSpeak === 'function') {
+      window.FarmSound.stopSpeak();
+    }
     if (state.petHp <= 0) {
       finishBattle(false);
       return;
@@ -1837,7 +1874,7 @@ window.PetBattle = (() => {
         const curQ = state.questions[state.qIndex];
         if (!curQ) return;
         window.FarmSound.unlockVoice();
-        window.FarmSound.speak(curQ.explanation || '', null, { userInitiated: true });
+        window.FarmSound.speak(formatExplanationForSpeech(curQ.explanation || ''), null, { userInitiated: true });
       });
     }
     if (els.btnNextQ) {

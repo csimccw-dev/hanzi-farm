@@ -201,6 +201,12 @@
     btnDecorUnequipMode: document.getElementById('btn-decor-unequip-mode'),
     writePhaseBadge: document.getElementById('write-phase-badge'),
     btnWritePeekDemo: document.getElementById('btn-write-peek-demo'),
+    btnDictationShowAnswer: document.getElementById('btn-dictation-show-answer'),
+    btnDictationSkip: document.getElementById('btn-dictation-skip'),
+    dictationAnswerCard: document.getElementById('dictation-answer-card'),
+    dictationAnswerGlyph: document.getElementById('dictation-answer-glyph'),
+    dictationAnswerMeta: document.getElementById('dictation-answer-meta'),
+    btnDictationAnswerNext: document.getElementById('btn-dictation-answer-next'),
     writeDictationClue: document.getElementById('write-dictation-clue'),
     writeAnimalAvatar: document.getElementById('write-animal-avatar'),
     writeAnimalName: document.getElementById('write-animal-name'),
@@ -2503,6 +2509,17 @@
       els.btnWritePeekDemo.disabled = false;
       els.btnWritePeekDemo.textContent = '👀 偷看筆順示範 1 次';
     }
+    if (els.dictationAnswerCard) {
+      els.dictationAnswerCard.classList.add('hidden');
+    }
+    const allowDictationAssist = isDictationMode || isBlindAdopt;
+    if (els.btnDictationShowAnswer) {
+      els.btnDictationShowAnswer.classList.toggle('hidden', !allowDictationAssist);
+      els.btnDictationShowAnswer.disabled = false;
+    }
+    if (els.btnDictationSkip) {
+      els.btnDictationSkip.classList.toggle('hidden', !allowDictationAssist);
+    }
 
     if (state.writer) {
       try {
@@ -2724,6 +2741,86 @@
         }, 450);
       }
     });
+  }
+
+  function revealDictationAnswer() {
+    if (state.writeMode === 'feed' || !state.selectedChar) return;
+    const target = state.selectedChar;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    // Stop active quiz / freehand overlay so the revealed static char is study-only (no stroke animation, no unearned pass)
+    if (state.writer && typeof state.writer.cancelQuiz === 'function') {
+      try { state.writer.cancelQuiz(); } catch (_) {}
+    }
+    cleanupFreehandOverlay();
+    if (els.btnWritePeekDemo) {
+      els.btnWritePeekDemo.disabled = true;
+    }
+    if (els.btnDictationShowAnswer) {
+      els.btnDictationShowAnswer.disabled = true;
+    }
+    if (els.dictationAnswerGlyph) {
+      els.dictationAnswerGlyph.textContent = target.char;
+    }
+    const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (els.dictationAnswerMeta) {
+      els.dictationAnswerMeta.textContent = `詞語：${cleanWord || target.char}${target.zhuyin ? `（${target.zhuyin}）` : ''}`;
+    }
+    if (els.dictationAnswerCard) {
+      els.dictationAnswerCard.classList.remove('hidden');
+    }
+    if (els.writeInstructionBox) {
+      els.writeInstructionBox.className = 'demo-notice write-notice-bar';
+      els.writeInstructionBox.textContent = `👀 正確答案是「${target.char}」，看一看記起來再點「跳過這題」！`;
+    }
+    window.FarmSound.speak(`這個字是${cleanWord || target.char}的${target.char}，看一看記起來，再點跳過這題喔！`, null, { userInitiated: true });
+  }
+
+  function skipDictationChar() {
+    if (state.writeMode === 'feed') return;
+    window.FarmSound.unlockVoice();
+    window.FarmSound.stopSpeak();
+    window.FarmSound.strokeOk();
+    if (els.dictationAnswerCard) {
+      els.dictationAnswerCard.classList.add('hidden');
+    }
+    if (els.btnDictationShowAnswer) {
+      els.btnDictationShowAnswer.disabled = false;
+    }
+    const prevChar = state.selectedChar ? state.selectedChar.char : '';
+    const lesson = getLesson();
+    state.lastTestedChar = prevChar;
+    let nextObj = pickNextCharacter(lesson);
+    if (nextObj && nextObj.char === prevChar) {
+      // Force choosing a different character if the lesson has more than one char
+      const selectedLessons = getSelectedLessons();
+      const pool = [];
+      (selectedLessons.length > 0 ? selectedLessons : [lesson]).forEach((les) => {
+        (les.characters || []).forEach((c) => {
+          if (!c.isZhuyin && c.char !== prevChar) {
+            pool.push({ ...c, _lessonId: les.id, _lessonNum: les.num, _lessonTitle: les.title });
+          }
+        });
+      });
+      if (pool.length > 0) {
+        nextObj = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+    if (!nextObj) return;
+    state.selectedChar = nextObj;
+    if (state.writeMode === 'adopt-dictation') {
+      const q = Array.isArray(state.adoptDictationQueue) ? state.adoptDictationQueue : [];
+      const idx = Math.min(Math.max(0, state.adoptDictationIdx || 0), Math.max(0, q.length - 1));
+      if (q.length > 0) {
+        q[idx] = nextObj;
+      } else {
+        state.adoptDictationQueue = [nextObj];
+        state.adoptDictationIdx = 0;
+      }
+      startDemoThenWrite({ keepDictationQueue: true });
+    } else {
+      startDemoThenWrite();
+    }
   }
 
   function startBlindQuiz(sessionId) {
@@ -3724,6 +3821,15 @@
 
     if (els.btnWritePeekDemo) {
       els.btnWritePeekDemo.addEventListener('click', peekWriteDemo);
+    }
+    if (els.btnDictationShowAnswer) {
+      els.btnDictationShowAnswer.addEventListener('click', revealDictationAnswer);
+    }
+    if (els.btnDictationSkip) {
+      els.btnDictationSkip.addEventListener('click', skipDictationChar);
+    }
+    if (els.btnDictationAnswerNext) {
+      els.btnDictationAnswerNext.addEventListener('click', skipDictationChar);
     }
 
     if (els.btnFlowGatePrimary) {
