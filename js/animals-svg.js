@@ -273,16 +273,19 @@ window.FarmAnimalsSVG = (() => {
     }
   };
 
-  const ANIMAL_ART_VERSION = '92';
+  const ANIMAL_ART_VERSION = '95';
   const ART_SPECIES = new Set([
     'rabbit', 'duck', 'sheep',
     'clownfish', 'turtle', 'octopus',
     'giraffe', 'elephant', 'lion',
     'fox', 'squirrel', 'owl',
     'penguin', 'polarbear', 'seal',
-    'panda', 'monkey', 'deer'
+    'panda', 'monkey', 'deer',
+    'cow', 'pig', 'chick', 'alpaca',
+    'hedgehog', 'koala', 'otter', 'dolphin',
+    'crab', 'swan', 'reindeer', 'shiba'
   ]);
-  const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus']);
+  const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus', 'dolphin']);
 
   function register(extraBuilders) {
     if (extraBuilders && typeof extraBuilders === 'object') {

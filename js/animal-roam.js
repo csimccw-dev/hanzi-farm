@@ -3,13 +3,20 @@
 window.AnimalRoam = (() => {
   const DEFAULT_FACE_RIGHT = new Set([
     'clownfish', 'turtle', 'polarbear', 'seal',
-    'panda', 'monkey', 'deer', 'giraffe', 'elephant', 'lion', 'penguin'
+    'panda', 'monkey', 'deer', 'giraffe', 'elephant', 'lion', 'penguin',
+    'cow', 'pig', 'chick', 'hedgehog', 'otter', 'dolphin', 'crab', 'reindeer'
   ]);
-  const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus']);
-  const SWIM_CAPABLE = new Set(['clownfish', 'turtle', 'octopus', 'duck', 'seal', 'penguin']);
+  const WATER_SPECIES = new Set(['clownfish', 'turtle', 'octopus', 'dolphin']);
+  const SWIM_CAPABLE = new Set([
+    'clownfish', 'turtle', 'octopus', 'duck', 'seal', 'penguin',
+    'dolphin', 'otter', 'swan'
+  ]);
   const ALL_STATES = ['walking', 'sitting', 'sleeping', 'playing', 'standing'];
   const SPECIES_SIZE_SCALE = {
+    chick: 0.66,
     clownfish: 0.68,
+    crab: 0.70,
+    hedgehog: 0.72,
     squirrel: 0.74,
     rabbit: 0.78,
     duck: 0.78,
@@ -17,12 +24,21 @@ window.AnimalRoam = (() => {
     octopus: 0.80,
     turtle: 0.82,
     penguin: 0.84,
+    otter: 0.84,
+    koala: 0.86,
+    shiba: 0.86,
     monkey: 0.88,
     fox: 0.90,
+    pig: 0.90,
     seal: 0.94,
     sheep: 0.96,
+    swan: 0.96,
+    dolphin: 1.00,
     deer: 1.04,
     panda: 1.06,
+    reindeer: 1.06,
+    alpaca: 1.08,
+    cow: 1.12,
     lion: 1.12,
     polarbear: 1.16,
     elephant: 1.22,

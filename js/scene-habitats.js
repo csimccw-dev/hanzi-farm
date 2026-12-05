@@ -19,7 +19,19 @@ window.SceneHabitats = (() => {
     polarbear: ['meadow', 'ground', 'paddock'],
     giraffe: ['meadow', 'ground', 'paddock'],
     elephant: ['meadow', 'ground', 'paddock'],
-    lion: ['meadow', 'ground', 'paddock']
+    lion: ['meadow', 'ground', 'paddock'],
+    cow: ['meadow', 'paddock', 'ground'],
+    pig: ['paddock', 'meadow', 'ground'],
+    chick: ['paddock', 'meadow', 'ground'],
+    alpaca: ['meadow', 'paddock', 'ground'],
+    hedgehog: ['meadow', 'ground', 'paddock'],
+    koala: ['perch', 'meadow', 'ground'],
+    otter: ['water', 'meadow', 'ground'],
+    dolphin: ['water', 'ground'],
+    crab: ['water', 'meadow', 'ground'],
+    swan: ['water', 'meadow', 'ground'],
+    reindeer: ['meadow', 'ground', 'paddock'],
+    shiba: ['ground', 'meadow', 'paddock']
   };
 
   // All 6 grades x 12 tiles verified against iso-mural-g1..g6.jpg (excluding roofs, stairs, canopies, clouds, walls)
@@ -249,131 +261,140 @@ window.SceneHabitats = (() => {
       ]
     },
     4: {
-      0: [ // L1 Star Observatory Terrace
-        { type: 'ground', label: '觀星魔法石台', poly: [[20, 44], [52, 42], [60, 60], [26, 60]] },
-        { type: 'meadow', label: '雪丘前步道', poly: [[10, 78], [84, 74], [90, 95], [12, 95]] }
+      0: [ // L1 Observatory Terrace & Onsen
+        { type: 'ground', label: '觀星太陽圓盤台', poly: [[10, 48], [62, 48], [64, 72], [8, 74]] },
+        { type: 'meadow', label: '雪丘前步道', poly: [[8, 74], [52, 74], [48, 95], [8, 95]] },
+        { type: 'water', label: '星丘暖湯池', poly: [[58, 72], [84, 72], [84, 90], [56, 90]] }
       ],
       1: [ // L2 Snow Timber Lodge
-        { type: 'meadow', label: '雪屋前空地', poly: [[14, 80], [72, 82], [90, 86], [78, 96], [24, 95]] }
+        { type: 'ground', label: '雪屋石板小徑', poly: [[8, 58], [86, 52], [88, 68], [8, 74]] },
+        { type: 'meadow', label: '雪屋前雪地', poly: [[10, 72], [88, 66], [92, 95], [10, 95]] }
       ],
       2: [ // L3 Steaming Snow Hot Spring
-        { type: 'water', label: '雪山露天溫泉', poly: [[30, 30], [82, 26], [82, 60], [34, 60]] },
-        { type: 'meadow', label: '溫泉木道雪地', poly: [[12, 64], [86, 66], [90, 94], [12, 94]] }
+        { type: 'water', label: '雪山露天溫泉', poly: [[26, 52], [72, 50], [74, 68], [24, 68]] },
+        { type: 'ground', label: '溫泉石板木道', poly: [[10, 70], [88, 70], [90, 95], [10, 95]] }
       ],
-      3: [ // L4 Starlight Ice Fountain
-        { type: 'ground', label: '冰泉石板廣場', poly: [[14, 72], [84, 70], [88, 92], [16, 92]] },
-        { type: 'water', label: '星辰冰噴泉', poly: [[42, 48], [62, 48], [62, 62], [42, 62]] }
+      3: [ // L4 Ice Gazebo & Glowing Ice Pool
+        { type: 'water', label: '星辰冰晶池', poly: [[34, 56], [70, 56], [72, 74], [32, 74]] },
+        { type: 'meadow', label: '冰林西雪道', poly: [[8, 62], [35, 62], [35, 94], [8, 94]] },
+        { type: 'ground', label: '冰池石板廣場', poly: [[14, 76], [90, 74], [92, 95], [14, 95]] }
       ],
-      4: [ // L5 Alpine Ski Lift Deck
-        { type: 'meadow', label: '雪橇廣場雪地', poly: [[52, 56], [90, 52], [92, 90], [50, 90]] }
+      4: [ // L5 Alpine Cabin & Curved Sled Track
+        { type: 'meadow', label: '木屋前雪坪', poly: [[8, 56], [62, 56], [66, 95], [8, 95]] },
+        { type: 'ground', label: '雪橇彎道空地', poly: [[66, 64], [92, 64], [92, 95], [64, 95]] }
       ],
-      5: [ // L6 Frozen Creek & Cottage
-        { type: 'water', label: '冰藍溪流', poly: [[14, 18], [40, 18], [29, 80], [8, 78]] },
-        { type: 'ground', label: '小屋石板路', poly: [[24, 75], [76, 73], [84, 94], [20, 94]] }
+      5: [ // L6 Frozen Winding Creek & Cottage
+        { type: 'water', label: '冰藍冬溪', poly: [[36, 52], [56, 52], [90, 95], [64, 95]] },
+        { type: 'meadow', label: '雪岸平坡', poly: [[8, 52], [38, 52], [58, 95], [8, 95]] }
       ],
-      6: [ // L7 Ice Swan & Castle Plaza
-        { type: 'meadow', label: '冰雕城堡雪庭', poly: [[20, 50], [84, 50], [88, 89], [18, 89]] }
+      6: [ // L7 Ice Crystal Shrine & Snow Lake
+        { type: 'ground', label: '冰殿石板彎道', poly: [[14, 48], [46, 48], [52, 74], [12, 74]] },
+        { type: 'meadow', label: '冰殿東雪丘', poly: [[52, 54], [92, 52], [92, 74], [52, 74]] },
+        { type: 'water', label: '天鵝冬湖', poly: [[20, 82], [92, 80], [94, 96], [16, 96]] }
       ],
-      7: [ // L8 Powder Ski Slope
-        { type: 'meadow', label: '雪松滑雪坡', poly: [[46, 18], [88, 22], [90, 93], [38, 93]] }
+      7: [ // L8 Ski Cabin & Boardwalk Pier
+        { type: 'meadow', label: '雪松木屋坡', poly: [[10, 56], [88, 54], [90, 78], [10, 80]] },
+        { type: 'water', label: '棧橋冰湖灣', poly: [[8, 82], [42, 82], [48, 96], [8, 96]] }
       ],
-      8: [ // L9 Snow Clock Tower & Brook
-        { type: 'water', label: '鐘樓冬溪', poly: [[60, 54], [90, 50], [92, 95], [64, 95]] },
-        { type: 'ground', label: '鐘樓石前庭', poly: [[34, 74], [56, 74], [58, 93], [32, 93]] }
+      8: [ // L9 Snow Clock Tower Square
+        { type: 'ground', label: '雪鎮鐘樓廣場', poly: [[10, 78], [76, 76], [82, 95], [8, 95]] },
+        { type: 'meadow', label: '鐘樓東雪巷', poly: [[52, 56], [66, 56], [66, 76], [50, 76]] }
       ],
-      9: [ // L10 Campfire Snow Clearing
-        { type: 'meadow', label: '營火雪地營區', poly: [[18, 70], [84, 70], [88, 94], [16, 94]] }
+      9: [ // L10 Campfire Snow Clearing & Brook
+        { type: 'meadow', label: '雪地營區平地', poly: [[10, 58], [58, 56], [62, 94], [10, 94]] },
+        { type: 'water', label: '營地旁冬溪', poly: [[56, 46], [82, 42], [94, 95], [64, 95]] }
       ],
-      10: [ // L11 Warm Hearth Bakery
-        { type: 'ground', label: '暖爐麵包坊庭', poly: [[48, 76], [90, 68], [92, 95], [40, 95]] }
+      10: [ // L11 Warm Hearth Cabin Square
+        { type: 'ground', label: '暖屋前金磚廣場', poly: [[26, 66], [90, 62], [92, 95], [26, 95]] }
       ],
       11: [ // L12 Lantern Archway Square
-        { type: 'ground', label: '提燈牌樓廣場', poly: [[18, 70], [84, 68], [90, 95], [14, 95]] }
+        { type: 'ground', label: '提燈牌樓廣場', poly: [[12, 62], [88, 60], [92, 95], [10, 95]] }
       ]
     },
     5: {
-      0: [ // L1 Rainbow Bridge Sky Brook
-        { type: 'water', label: '虹橋天際溪', poly: [[16, 64], [58, 64], [66, 94], [12, 94]] },
-        { type: 'meadow', label: '虹橋花坡', poly: [[8, 38], [36, 42], [40, 72], [10, 70]] }
+      0: [ // L1 Rainbow Bridge & Winding Sky Stream
+        { type: 'water', label: '虹橋天際溪', poly: [[34, 42], [58, 42], [72, 95], [40, 95]] },
+        { type: 'meadow', label: '虹橋西花坡', poly: [[8, 44], [34, 44], [38, 94], [8, 94]] }
       ],
-      1: [ // L2 Sky Windmill Terrace
-        { type: 'ground', label: '雲端風車道', poly: [[10, 60], [46, 58], [58, 86], [14, 90]] },
-        { type: 'meadow', label: '風車青草台', poly: [[14, 64], [46, 62], [56, 86], [14, 86]] }
+      1: [ // L2 Sky Windmill Terrace & Stream
+        { type: 'ground', label: '風車前石板廣場', poly: [[28, 58], [88, 56], [90, 86], [24, 86]] },
+        { type: 'water', label: '風車西側溪流', poly: [[8, 58], [26, 58], [28, 95], [8, 95]] }
       ],
-      2: [ // L3 Hot Air Balloon Pier (wooden pier only, NEVER empty clouds!)
-        { type: 'ground', label: '氣球木棧碼頭', poly: [[12, 88], [58, 54], [66, 62], [22, 94]] }
+      2: [ // L3 Hot Air Balloon Timber Deck
+        { type: 'ground', label: '氣球木棧觀景台', poly: [[16, 68], [86, 64], [88, 86], [14, 86]] },
+        { type: 'meadow', label: '氣球西花坡', poly: [[8, 48], [26, 48], [24, 66], [8, 66]] }
       ],
-      3: [ // L4 Cloud Flower Stepping Stones (solid path only!)
-        { type: 'meadow', label: '雲花石階步道', poly: [[24, 54], [58, 40], [80, 52], [58, 78], [26, 78]] }
+      3: [ // L4 Sakura Pergola & Flagstone Meadow
+        { type: 'meadow', label: '櫻花拱門花坡', poly: [[10, 48], [88, 48], [90, 86], [10, 86]] }
       ],
       4: [ // L5 Sky Waterfall Lagoon
-        { type: 'water', label: '飛瀑翡翠湖', poly: [[40, 68], [90, 68], [92, 94], [42, 94]] },
-        { type: 'ground', label: '雲階花園平台', poly: [[10, 38], [35, 38], [40, 70], [10, 68]] }
+        { type: 'water', label: '飛瀑翡翠湖', poly: [[10, 44], [80, 44], [76, 88], [10, 88]] },
+        { type: 'meadow', label: '瀑畔雛菊花岸', poly: [[68, 42], [92, 42], [92, 90], [72, 90]] }
       ],
-      5: [ // L6 Sky Conservatory Island
-        { type: 'meadow', label: '雲端花草庭', poly: [[44, 65], [90, 56], [92, 93], [40, 93]] },
-        { type: 'water', label: '溫室西湖岸', poly: [[8, 70], [36, 70], [34, 95], [8, 95]] }
+      5: [ // L6 Sky Glass Conservatory
+        { type: 'ground', label: '玻璃溫室花園道', poly: [[10, 62], [82, 60], [84, 94], [10, 94]] }
       ],
-      6: [ // L7 Sky Post Cottage
-        { type: 'ground', label: '郵局石板庭', poly: [[38, 76], [84, 74], [88, 90], [34, 92]] },
-        { type: 'water', label: '雲溪河畔', poly: [[8, 70], [42, 70], [38, 94], [8, 94]] }
+      6: [ // L7 Sky Blue-Roof Cottage
+        { type: 'ground', label: '藍瓦小屋石徑', poly: [[10, 64], [88, 62], [90, 94], [10, 94]] }
       ],
-      7: [ // L8 Cloud Rotunda Marble Walk (solid bridge & terrace only, not clouds!)
-        { type: 'ground', label: '雲頂白玉橋道', poly: [[16, 76], [56, 78], [64, 92], [18, 92]] }
+      7: [ // L8 Cloud White Marble Rotunda
+        { type: 'ground', label: '白玉涼亭石廣場', poly: [[12, 56], [88, 54], [90, 92], [12, 92]] }
       ],
-      8: [ // L9 Sky Clock Tower Garden
-        { type: 'ground', label: '鐘塔花圃廣場', poly: [[24, 56], [88, 54], [92, 93], [16, 93]] }
+      8: [ // L9 Sky Clock Tower Flower Square
+        { type: 'ground', label: '鐘塔花圃石廣場', poly: [[22, 60], [78, 60], [78, 88], [22, 88]] }
       ],
       9: [ // L10 Swan Boat Sky Lake
-        { type: 'water', label: '天鵝浮舟碧湖', poly: [[22, 44], [88, 44], [90, 92], [44, 92]] },
-        { type: 'ground', label: '湖畔木碼頭', poly: [[16, 76], [46, 76], [44, 90], [16, 89]] }
+        { type: 'water', label: '天鵝浮舟碧湖', poly: [[20, 56], [88, 56], [90, 95], [18, 95]] },
+        { type: 'ground', label: '湖畔石階小徑', poly: [[6, 30], [22, 30], [20, 88], [6, 88]] }
       ],
-      10: [ // L11 Sky Gazebo Garden
-        { type: 'meadow', label: '雲庭涼亭花台', poly: [[34, 65], [90, 64], [92, 94], [24, 94]] },
-        { type: 'water', label: '飛橋運河', poly: [[8, 48], [50, 48], [52, 67], [8, 67]] }
+      10: [ // L11 Sky Vine Gazebo Patio
+        { type: 'ground', label: '雲庭石階前廣場', poly: [[30, 72], [86, 70], [88, 95], [26, 95]] },
+        { type: 'meadow', label: '涼亭綠意草台', poly: [[44, 58], [88, 56], [88, 70], [42, 70]] }
       ],
-      11: [ // L12 Golden Temple Courtyard
-        { type: 'ground', label: '黃金神殿廣場', poly: [[42, 72], [88, 70], [90, 94], [38, 94]] }
+      11: [ // L12 Golden Dome Courtyard
+        { type: 'ground', label: '黃金圓頂石廣場', poly: [[10, 60], [90, 58], [92, 95], [10, 95]] }
       ]
     },
     6: {
       0: [ // L1 Star Observatory Courtyard
-        { type: 'ground', label: '星象台前石階庭', poly: [[22, 82], [84, 80], [88, 96], [18, 96]] }
+        { type: 'ground', label: '星象台前石階徑', poly: [[8, 62], [44, 62], [44, 94], [8, 94]] },
+        { type: 'meadow', label: '天文台翠綠草坪', poly: [[44, 58], [90, 56], [92, 94], [44, 94]] }
       ],
-      1: [ // L2 Grand Library Colonnade (only bottom walkway below building!)
-        { type: 'ground', label: '大圖書館廊前', poly: [[14, 88], [84, 88], [88, 97], [12, 97]] }
+      1: [ // L2 Grand Academy Colonnade
+        { type: 'ground', label: '學院正門大前庭', poly: [[8, 62], [90, 60], [92, 94], [8, 94]] }
       ],
       2: [ // L3 Star Clock Plaza
-        { type: 'ground', label: '星鐘大廣場', poly: [[24, 66], [82, 66], [88, 92], [18, 92]] }
+        { type: 'ground', label: '星鐘石板大廣場', poly: [[12, 62], [90, 60], [92, 94], [10, 94]] }
       ],
       3: [ // L4 Wisteria Hanging Gardens
-        { type: 'meadow', label: '紫藤花露台', poly: [[20, 50], [84, 48], [88, 87], [24, 89]] }
+        { type: 'meadow', label: '紫藤花露台草坪', poly: [[10, 58], [88, 56], [92, 94], [10, 94]] }
       ],
       4: [ // L5 Grand Canal Waterfall
-        { type: 'water', label: '星辰雙瀑運河', poly: [[12, 40], [64, 40], [62, 93], [8, 93]] },
-        { type: 'ground', label: '運河拱橋石道', poly: [[18, 20], [74, 45], [65, 55], [12, 30]] }
+        { type: 'water', label: '星辰瀑布碧運河', poly: [[8, 46], [52, 46], [48, 84], [8, 84]] },
+        { type: 'ground', label: '運河金石散步道', poly: [[76, 68], [94, 54], [94, 95], [52, 95]] }
       ],
       5: [ // L6 Planetarium Forecourt
-        { type: 'ground', label: '星穹神殿前庭', poly: [[28, 78], [86, 78], [90, 95], [24, 95]] }
+        { type: 'meadow', label: '星穹神殿前草庭', poly: [[18, 54], [88, 54], [88, 78], [18, 78]] },
+        { type: 'ground', label: '迴廊南端散步道', poly: [[12, 76], [88, 76], [90, 95], [12, 95]] }
       ],
       6: [ // L7 Golden Astrolabe Plaza
-        { type: 'ground', label: '黃金星盤廣場', poly: [[18, 38], [86, 38], [92, 87], [14, 89]] }
+        { type: 'meadow', label: '渾天儀花壇草坪', poly: [[12, 58], [88, 56], [90, 94], [12, 94]] }
       ],
-      7: [ // L8 Guild Shops Street
-        { type: 'ground', label: '魔法商街石板路', poly: [[42, 78], [92, 62], [94, 88], [56, 96], [34, 86]] }
+      7: [ // L8 Guild Bookshop Street
+        { type: 'ground', label: '學院書坊石板街', poly: [[16, 70], [92, 64], [94, 95], [14, 95]] }
       ],
-      8: [ // L9 Prism Arcade
-        { type: 'ground', label: '虹光迴廊地坪', poly: [[14, 58], [80, 60], [88, 93], [12, 93]] }
+      8: [ // L9 Prism Glass Arcade
+        { type: 'ground', label: '虹光玻璃廊前庭', poly: [[10, 64], [90, 64], [92, 95], [10, 95]] }
       ],
-      9: [ // L10 Rainbow Fountain Plaza
-        { type: 'ground', label: '虹彩噴泉廣場', poly: [[14, 52], [86, 50], [90, 93], [12, 93]] },
-        { type: 'water', label: '星輝噴泉池', poly: [[42, 54], [64, 54], [64, 72], [42, 72]] }
+      9: [ // L10 Crystal Starlight Fountain Plaza
+        { type: 'water', label: '水晶星輝噴泉池', poly: [[38, 60], [72, 60], [72, 68], [38, 68]] },
+        { type: 'ground', label: '噴泉星磚大廣場', poly: [[10, 80], [90, 78], [92, 95], [10, 95]] }
       ],
-      10: [ // L11 Telescope Amphitheater
-        { type: 'ground', label: '觀星露天圓場', poly: [[36, 56], [68, 56], [70, 78], [34, 78]] }
+      10: [ // L11 Telescope Observatory Balcony
+        { type: 'ground', label: '觀星圓台花磚庭', poly: [[12, 62], [86, 62], [86, 95], [10, 95]] }
       ],
-      11: [ // L12 Star Triumphal Arch
-        { type: 'ground', label: '凱旋門星辰大道', poly: [[16, 74], [88, 74], [92, 95], [12, 95]] }
+      11: [ // L12 Star Triumphal Arch Plaza
+        { type: 'ground', label: '凱旋門星芒大道', poly: [[44, 62], [86, 62], [72, 95], [20, 95]] }
       ]
     }
   };

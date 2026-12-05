@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '94';
+  const CACHE_VER = '95';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();
@@ -22,103 +22,103 @@ window.CurriculumLoader = (() => {
     2: { 0: 1, 1: 1, 2: 0, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1, 8: 4, 9: 1, 10: 1, 11: 1 }
   };
 
-  // Curated 4-5 scenery-matched species per lesson tile (zero water-only species on dry tiles, >=2 fresh species per consecutive lesson)
+  // Curated 4-5 scenery-matched species per lesson tile (zero water-only species on dry tiles, >=2 fresh species per consecutive lesson, 30 species total)
   const TILE_ANIMAL_ROSTERS = {
     '1_10': {
-      0: ['rabbit', 'sheep', 'duck', 'squirrel'],
-      1: ['deer', 'fox', 'owl', 'duck', 'sheep'],
-      2: ['panda', 'monkey', 'deer', 'duck', 'owl'],
-      3: ['duck', 'turtle', 'seal', 'rabbit', 'fox'],
-      4: ['sheep', 'elephant', 'giraffe', 'rabbit', 'duck'],
-      5: ['fox', 'squirrel', 'owl', 'rabbit', 'panda'],
-      6: ['rabbit', 'duck', 'turtle', 'sheep', 'monkey'],
-      7: ['squirrel', 'monkey', 'deer', 'fox', 'owl'],
-      8: ['duck', 'sheep', 'turtle', 'lion', 'rabbit'],
-      9: ['panda', 'deer', 'rabbit', 'duck', 'owl']
+      0: ['cow', 'sheep', 'chick', 'duck', 'rabbit'],
+      1: ['alpaca', 'pig', 'shiba', 'duck', 'deer'],
+      2: ['panda', 'koala', 'otter', 'owl', 'deer'],
+      3: ['duck', 'swan', 'otter', 'turtle', 'shiba'],
+      4: ['cow', 'sheep', 'alpaca', 'pig', 'chick'],
+      5: ['shiba', 'hedgehog', 'fox', 'rabbit', 'owl'],
+      6: ['rabbit', 'chick', 'duck', 'pig', 'otter'],
+      7: ['koala', 'squirrel', 'hedgehog', 'deer', 'monkey'],
+      8: ['cow', 'pig', 'swan', 'shiba', 'sheep'],
+      9: ['hedgehog', 'rabbit', 'alpaca', 'shiba', 'owl']
     },
     1: {
-      0: ['rabbit', 'sheep', 'duck', 'squirrel'],
-      1: ['deer', 'fox', 'owl', 'duck', 'sheep'],
-      2: ['panda', 'monkey', 'deer', 'owl', 'duck'],
-      3: ['duck', 'turtle', 'seal', 'rabbit', 'fox'],
-      4: ['sheep', 'giraffe', 'rabbit', 'duck', 'deer'],
-      5: ['fox', 'squirrel', 'owl', 'panda', 'rabbit'],
-      6: ['rabbit', 'duck', 'turtle', 'monkey', 'sheep'],
-      7: ['squirrel', 'monkey', 'deer', 'fox', 'owl'],
-      8: ['duck', 'turtle', 'elephant', 'sheep', 'rabbit'],
-      9: ['panda', 'fox', 'rabbit', 'deer', 'squirrel'],
-      10: ['deer', 'duck', 'owl', 'lion', 'rabbit'],
-      11: ['lion', 'giraffe', 'elephant', 'sheep', 'owl']
+      0: ['cow', 'sheep', 'chick', 'duck', 'rabbit'],
+      1: ['alpaca', 'pig', 'shiba', 'duck', 'deer'],
+      2: ['panda', 'koala', 'otter', 'owl', 'deer'],
+      3: ['duck', 'swan', 'otter', 'turtle', 'shiba'],
+      4: ['cow', 'sheep', 'alpaca', 'pig', 'chick'],
+      5: ['shiba', 'hedgehog', 'fox', 'rabbit', 'owl'],
+      6: ['rabbit', 'chick', 'duck', 'pig', 'otter'],
+      7: ['koala', 'squirrel', 'hedgehog', 'deer', 'monkey'],
+      8: ['cow', 'pig', 'swan', 'shiba', 'sheep'],
+      9: ['hedgehog', 'rabbit', 'alpaca', 'shiba', 'owl'],
+      10: ['swan', 'shiba', 'deer', 'duck', 'rabbit'],
+      11: ['cow', 'alpaca', 'lion', 'shiba', 'owl']
     },
     2: {
-      0: ['clownfish', 'turtle', 'octopus', 'seal'],
-      1: ['penguin', 'duck', 'turtle', 'rabbit', 'clownfish'],
-      2: ['fox', 'monkey', 'duck', 'seal', 'deer'],
-      3: ['clownfish', 'octopus', 'turtle', 'penguin', 'sheep'],
-      4: ['turtle', 'seal', 'monkey', 'duck', 'clownfish'],
-      5: ['rabbit', 'sheep', 'squirrel', 'duck', 'seal'],
-      6: ['duck', 'rabbit', 'sheep', 'fox', 'panda'],
-      7: ['octopus', 'seal', 'penguin', 'owl', 'clownfish'],
-      8: ['deer', 'lion', 'duck', 'owl', 'rabbit'],
-      9: ['clownfish', 'turtle', 'seal', 'penguin', 'octopus'],
-      10: ['elephant', 'giraffe', 'turtle', 'monkey', 'duck'],
-      11: ['seal', 'penguin', 'deer', 'turtle', 'fox']
+      0: ['dolphin', 'clownfish', 'crab', 'seal', 'turtle'],
+      1: ['swan', 'penguin', 'crab', 'shiba', 'dolphin'],
+      2: ['crab', 'otter', 'duck', 'monkey', 'alpaca'],
+      3: ['clownfish', 'octopus', 'turtle', 'dolphin', 'crab'],
+      4: ['dolphin', 'otter', 'seal', 'turtle', 'swan'],
+      5: ['shiba', 'crab', 'chick', 'rabbit', 'seal'],
+      6: ['swan', 'duck', 'pig', 'shiba', 'panda'],
+      7: ['octopus', 'dolphin', 'crab', 'penguin', 'clownfish'],
+      8: ['swan', 'alpaca', 'shiba', 'owl', 'duck'],
+      9: ['dolphin', 'clownfish', 'turtle', 'seal', 'octopus'],
+      10: ['crab', 'elephant', 'giraffe', 'turtle', 'otter'],
+      11: ['dolphin', 'swan', 'seal', 'penguin', 'crab']
     },
     3: {
-      0: ['fox', 'squirrel', 'owl', 'duck', 'rabbit'],
-      1: ['duck', 'turtle', 'deer', 'seal', 'monkey'],
-      2: ['panda', 'monkey', 'deer', 'duck', 'fox'],
-      3: ['rabbit', 'squirrel', 'sheep', 'panda', 'owl'],
-      4: ['owl', 'fox', 'turtle', 'duck', 'deer'],
-      5: ['duck', 'turtle', 'seal', 'rabbit', 'squirrel'],
-      6: ['sheep', 'rabbit', 'fox', 'duck', 'monkey'],
-      7: ['owl', 'panda', 'deer', 'squirrel', 'elephant'],
-      8: ['rabbit', 'sheep', 'giraffe', 'duck', 'fox'],
-      9: ['turtle', 'seal', 'duck', 'monkey', 'deer'],
-      10: ['lion', 'deer', 'sheep', 'rabbit', 'owl'],
-      11: ['deer', 'panda', 'owl', 'duck', 'elephant']
+      0: ['fox', 'squirrel', 'hedgehog', 'koala', 'owl'],
+      1: ['otter', 'swan', 'turtle', 'deer', 'monkey'],
+      2: ['panda', 'koala', 'otter', 'fox', 'deer'],
+      3: ['hedgehog', 'rabbit', 'shiba', 'squirrel', 'pig'],
+      4: ['otter', 'owl', 'turtle', 'fox', 'swan'],
+      5: ['swan', 'duck', 'otter', 'turtle', 'koala'],
+      6: ['shiba', 'chick', 'pig', 'rabbit', 'hedgehog'],
+      7: ['koala', 'owl', 'panda', 'deer', 'squirrel'],
+      8: ['alpaca', 'sheep', 'hedgehog', 'duck', 'fox'],
+      9: ['otter', 'swan', 'turtle', 'seal', 'monkey'],
+      10: ['shiba', 'deer', 'reindeer', 'rabbit', 'owl'],
+      11: ['panda', 'koala', 'swan', 'deer', 'elephant']
     },
     4: {
-      0: ['penguin', 'polarbear', 'owl', 'fox'],
-      1: ['deer', 'rabbit', 'squirrel', 'polarbear', 'fox'],
-      2: ['monkey', 'seal', 'duck', 'penguin', 'panda'],
-      3: ['penguin', 'seal', 'owl', 'deer', 'rabbit'],
-      4: ['polarbear', 'sheep', 'fox', 'squirrel', 'deer'],
-      5: ['seal', 'duck', 'penguin', 'rabbit', 'fox'],
-      6: ['penguin', 'polarbear', 'deer', 'owl', 'lion'],
-      7: ['fox', 'squirrel', 'rabbit', 'deer', 'panda'],
-      8: ['owl', 'duck', 'seal', 'sheep', 'polarbear'],
-      9: ['panda', 'fox', 'deer', 'rabbit', 'squirrel'],
-      10: ['sheep', 'rabbit', 'polarbear', 'owl', 'monkey'],
-      11: ['lion', 'elephant', 'penguin', 'deer', 'fox']
+      0: ['reindeer', 'polarbear', 'penguin', 'owl', 'otter'],
+      1: ['shiba', 'fox', 'hedgehog', 'reindeer', 'squirrel'],
+      2: ['otter', 'seal', 'penguin', 'monkey', 'swan'],
+      3: ['penguin', 'swan', 'reindeer', 'seal', 'owl'],
+      4: ['polarbear', 'alpaca', 'shiba', 'fox', 'reindeer'],
+      5: ['otter', 'seal', 'penguin', 'swan', 'fox'],
+      6: ['swan', 'reindeer', 'polarbear', 'owl', 'penguin'],
+      7: ['fox', 'reindeer', 'shiba', 'otter', 'rabbit'],
+      8: ['shiba', 'alpaca', 'sheep', 'owl', 'polarbear'],
+      9: ['reindeer', 'hedgehog', 'otter', 'fox', 'panda'],
+      10: ['shiba', 'cow', 'pig', 'rabbit', 'owl'],
+      11: ['reindeer', 'polarbear', 'lion', 'shiba', 'deer']
     },
     5: {
-      0: ['duck', 'rabbit', 'deer', 'owl', 'sheep'],
-      1: ['sheep', 'fox', 'squirrel', 'giraffe', 'rabbit'],
-      2: ['owl', 'monkey', 'squirrel', 'fox', 'panda'],
-      3: ['deer', 'rabbit', 'sheep', 'panda', 'fox'],
-      4: ['duck', 'turtle', 'seal', 'deer', 'monkey'],
-      5: ['panda', 'rabbit', 'duck', 'owl', 'squirrel'],
-      6: ['owl', 'fox', 'duck', 'rabbit', 'sheep'],
-      7: ['lion', 'giraffe', 'elephant', 'deer', 'owl'],
-      8: ['squirrel', 'fox', 'panda', 'sheep', 'monkey'],
-      9: ['duck', 'turtle', 'seal', 'penguin', 'deer'],
-      10: ['deer', 'rabbit', 'owl', 'fox', 'sheep'],
-      11: ['elephant', 'lion', 'giraffe', 'panda', 'owl']
+      0: ['swan', 'otter', 'alpaca', 'duck', 'rabbit'],
+      1: ['cow', 'sheep', 'chick', 'shiba', 'otter'],
+      2: ['owl', 'koala', 'squirrel', 'hedgehog', 'fox'],
+      3: ['alpaca', 'deer', 'shiba', 'rabbit', 'panda'],
+      4: ['swan', 'otter', 'turtle', 'duck', 'deer'],
+      5: ['koala', 'hedgehog', 'panda', 'rabbit', 'owl'],
+      6: ['shiba', 'chick', 'pig', 'fox', 'sheep'],
+      7: ['lion', 'giraffe', 'alpaca', 'reindeer', 'owl'],
+      8: ['squirrel', 'hedgehog', 'koala', 'shiba', 'monkey'],
+      9: ['swan', 'duck', 'otter', 'turtle', 'penguin'],
+      10: ['deer', 'alpaca', 'shiba', 'rabbit', 'owl'],
+      11: ['elephant', 'lion', 'giraffe', 'reindeer', 'koala']
     },
     6: {
-      0: ['owl', 'fox', 'giraffe', 'deer'],
-      1: ['elephant', 'panda', 'squirrel', 'owl', 'rabbit'],
-      2: ['lion', 'sheep', 'deer', 'fox', 'monkey'],
-      3: ['panda', 'deer', 'rabbit', 'owl', 'squirrel'],
-      4: ['duck', 'turtle', 'seal', 'deer', 'fox'],
-      5: ['giraffe', 'lion', 'owl', 'panda', 'sheep'],
-      6: ['elephant', 'deer', 'rabbit', 'squirrel', 'fox'],
-      7: ['fox', 'owl', 'monkey', 'rabbit', 'panda'],
-      8: ['sheep', 'lion', 'giraffe', 'rabbit', 'deer'],
-      9: ['duck', 'penguin', 'seal', 'elephant', 'owl'],
-      10: ['giraffe', 'lion', 'panda', 'fox', 'deer'],
-      11: ['elephant', 'lion', 'giraffe', 'deer', 'owl']
+      0: ['owl', 'reindeer', 'shiba', 'giraffe', 'fox'],
+      1: ['elephant', 'koala', 'panda', 'hedgehog', 'rabbit'],
+      2: ['lion', 'alpaca', 'shiba', 'deer', 'owl'],
+      3: ['koala', 'panda', 'hedgehog', 'rabbit', 'squirrel'],
+      4: ['swan', 'otter', 'dolphin', 'turtle', 'deer'],
+      5: ['giraffe', 'lion', 'reindeer', 'alpaca', 'owl'],
+      6: ['elephant', 'shiba', 'hedgehog', 'deer', 'squirrel'],
+      7: ['shiba', 'fox', 'chick', 'koala', 'panda'],
+      8: ['alpaca', 'giraffe', 'reindeer', 'rabbit', 'koala'],
+      9: ['swan', 'otter', 'dolphin', 'seal', 'owl'],
+      10: ['giraffe', 'lion', 'shiba', 'reindeer', 'fox'],
+      11: ['elephant', 'lion', 'alpaca', 'reindeer', 'owl']
     }
   };
 
@@ -187,6 +187,13 @@ window.CurriculumLoader = (() => {
         });
       });
     });
+    if (window.FARM_DATA && Array.isArray(window.FARM_DATA.extraAnimals)) {
+      window.FARM_DATA.extraAnimals.forEach((a) => {
+        if (a && a.id && !map[a.id]) {
+          map[a.id] = a;
+        }
+      });
+    }
     return map;
   }
 
@@ -205,6 +212,13 @@ window.CurriculumLoader = (() => {
         });
       });
     });
+    if (window.FARM_DATA && Array.isArray(window.FARM_DATA.extraFeeds)) {
+      window.FARM_DATA.extraFeeds.forEach((f) => {
+        if (f && f.id && !map[f.id]) {
+          map[f.id] = f;
+        }
+      });
+    }
     return map;
   }
 

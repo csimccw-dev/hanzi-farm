@@ -555,3 +555,129 @@ window.FARM_DATA = {
     }
   ]
 };
+
+window.FARM_DATA.extraFeeds = [
+  { id: 'hay_bale', name: '黃金牧草捲', emoji: '🌾', desc: '乳牛最愛啃的香甜牧草捲' },
+  { id: 'truffle_corn', name: '香甜玉米穗', emoji: '🌽', desc: '粉紅小豬最愛的金黃玉米' },
+  { id: 'millet_seed', name: '金黃小米粒', emoji: '🌾', desc: '毛絨小雞最愛的陽光穀粒' },
+  { id: 'clover_bundle', name: '幸運草束', emoji: '🍀', desc: '草泥馬最愛嚼的嫩綠三葉草' },
+  { id: 'berry_cup', name: '森林野莓杯', emoji: '🫐', desc: '小刺蝟最愛的酸甜漿果' },
+  { id: 'eucalyptus', name: '尤加利嫩葉', emoji: '🌿', desc: '無尾熊懷裡抱著的清香樹葉' },
+  { id: 'river_clam', name: '溪畔小貝殼', emoji: '🐚', desc: '小水獺仰漂時最愛敲開的小貝殼' },
+  { id: 'silver_sardine', name: '銀光沙丁魚', emoji: '🐟', desc: '小海豚跳躍時最愛的鮮美小魚' },
+  { id: 'seaweed_roll', name: '翠綠海藻捲', emoji: '🥬', desc: '小螃蟹用大螯夾著吃的鮮海藻' },
+  { id: 'lotus_petal', name: '露珠蓮子餅', emoji: '🪷', desc: '白天鵝優雅品嚐的湖畔小點心' },
+  { id: 'snow_moss', name: '雪地苔蘚果', emoji: '🍒', desc: '小馴鹿在松林雪地尋獲的甜果' },
+  { id: 'bone_biscuit', name: '香脆骨頭餅', emoji: '🦴', desc: '柴犬搖著捲尾巴最愛的蜂蜜餅乾' }
+];
+
+window.FARM_DATA.extraAnimals = [
+  {
+    id: 'cow',
+    name: '乳牛',
+    zoneName: '青青大牧場',
+    emoji: '🐮',
+    favFoodId: 'hay_bale',
+    happyText: '哞嗚～銅鈴叮噹響，草地微風好舒服！',
+    poseLabels: { standing: '牛鈴叮噹站著微笑', walking: '悠閒散步吃牧草', sleeping: '趴在草坪打盹睡著了…' }
+  },
+  {
+    id: 'pig',
+    name: '粉紅小豬',
+    zoneName: '陽光圍欄區',
+    emoji: '🐷',
+    favFoodId: 'truffle_corn',
+    happyText: '哼哼～玉米脆又甜，好想再多吃一口！',
+    poseLabels: { standing: '圓滾滾搖著捲尾巴', walking: '哼哼小跑尋寶去', sleeping: '捲成粉紅球呼呼大睡…' }
+  },
+  {
+    id: 'chick',
+    name: '毛絨小雞',
+    zoneName: '農舍穀倉區',
+    emoji: '🐥',
+    favFoodId: 'millet_seed',
+    happyText: '嘰嘰～小米粒最香了，翅膀開心拍拍！',
+    poseLabels: { standing: '歪頭啾啾東張西望', walking: '小碎步蹦跳往前衝', sleeping: '縮小腳丫閉眼窩著睡…' }
+  },
+  {
+    id: 'alpaca',
+    name: '草泥馬',
+    zoneName: '微風牧草丘',
+    emoji: '🦙',
+    favFoodId: 'clover_bundle',
+    happyText: '呼～蓬鬆的毛好保暖，心情像雲朵一樣飄起來！',
+    poseLabels: { standing: '挺起長脖子溫柔看你', walking: '優雅輕步逛草坡', sleeping: '把長腿收好趴著安睡…' }
+  },
+  {
+    id: 'hedgehog',
+    name: '小刺蝟',
+    zoneName: '漿果草叢邊',
+    emoji: '🦔',
+    favFoodId: 'berry_cup',
+    happyText: '沙沙～野莓甜甜的，我把小刺都收起來囉！',
+    poseLabels: { standing: '嗅嗅空氣找尋莓果', walking: '踩著小短腿沙沙漫步', sleeping: '蜷成溫暖毛刺球熟睡…' }
+  },
+  {
+    id: 'koala',
+    name: '無尾熊',
+    zoneName: '樹蔭木平台',
+    emoji: '🐨',
+    favFoodId: 'eucalyptus',
+    happyText: '唔…尤加利葉清香又多汁，好想一直抱著睡！',
+    poseLabels: { standing: '圓耳朵一動一動打招呼', walking: '慢吞吞地逛著找樹葉', sleeping: '蜷成灰絨團甜甜入睡…' }
+  },
+  {
+    id: 'otter',
+    name: '小水獺',
+    zoneName: '清澈溪畔灣',
+    emoji: '🦦',
+    favFoodId: 'river_clam',
+    happyText: '噗通～敲開小貝殼，河水涼涼的好開心！',
+    poseLabels: { standing: '捧著幸運小石頭微笑', walking: '擺動長尾巴靈活滑步', sleeping: '仰躺在水草邊牽手睡…' }
+  },
+  {
+    id: 'dolphin',
+    name: '小海豚',
+    zoneName: '蔚藍跳躍灣',
+    emoji: '🐬',
+    favFoodId: 'silver_sardine',
+    happyText: '嗶嗶！浪花噴起小彩虹，一起在海灣兜風吧！',
+    poseLabels: { standing: '探出亮晶晶水花微笑', walking: '劃過澄藍水波悠遊', sleeping: '靜靜浮在柔波裡做美夢…' }
+  },
+  {
+    id: 'crab',
+    name: '小螃蟹',
+    zoneName: '細沙淺灘區',
+    emoji: '🦀',
+    favFoodId: 'seaweed_roll',
+    happyText: '喀嚓～海藻捲真美味，兩隻大螯揮揮舞！',
+    poseLabels: { standing: '高舉橘紅大螯比YA', walking: '橫著沙沙踏過水紋', sleeping: '縮進海螺邊安靜補眠…' }
+  },
+  {
+    id: 'swan',
+    name: '白天鵝',
+    zoneName: '天鵝鏡面湖',
+    emoji: '🦢',
+    favFoodId: 'lotus_petal',
+    happyText: '翩翩起舞真優雅～蝴蝶結在湖面閃閃發光！',
+    poseLabels: { standing: '舒展雪白翅膀優雅點頭', walking: '滑過波光水面悠然前行', sleeping: '將頭輕靠羽翼靜靜沉睡…' }
+  },
+  {
+    id: 'reindeer',
+    name: '小馴鹿',
+    zoneName: '松雪星光坡',
+    emoji: '🦌',
+    favFoodId: 'snow_moss',
+    happyText: '鈴鈴～紅白圍巾暖呼呼，準備好奔跑雪地啦！',
+    poseLabels: { standing: '小小金角閃閃發亮望著你', walking: '踩著輕快蹄步在林間小跑', sleeping: '收攏四肢趴在絨毯上沉睡…' }
+  },
+  {
+    id: 'shiba',
+    name: '柴犬',
+    zoneName: '陽光石板路',
+    emoji: '🐕',
+    favFoodId: 'bone_biscuit',
+    happyText: '汪汪！綠色領巾帥不帥？隨時陪你去散步！',
+    poseLabels: { standing: '捲著蓬鬆尾巴燦爛吐舌笑', walking: '元氣滿滿晃尾巴散步', sleeping: '蜷成奶油麵包捲安穩打呼…' }
+  }
+];
