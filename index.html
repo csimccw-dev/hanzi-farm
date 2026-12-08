@@ -8,13 +8,46 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=95">
+  <link rel="stylesheet" href="./css/styles.css?v=96">
   <link rel="stylesheet" href="./css/alchemy.css?v=74">
   <link rel="stylesheet" href="./css/battle.css?v=91">
   <link rel="stylesheet" href="./css/living-scene.css?v=83">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
-<body>
+<body class="passcode-locked">
+  <!-- ================= SITE PASSCODE GATE ================= -->
+  <div id="site-passcode-gate" class="site-passcode-gate" role="dialog" aria-modal="true" aria-labelledby="passcode-gate-title">
+    <div class="passcode-gate-card">
+      <div class="passcode-gate-pets" aria-hidden="true">
+        <img src="./images/animals/shiba.png?v=95" alt="">
+        <img src="./images/animals/cow.png?v=95" alt="">
+        <img src="./images/animals/rabbit.png?v=95" alt="">
+      </div>
+      <h1 id="passcode-gate-title" class="passcode-gate-title">🔐 動物樂園通行密碼</h1>
+      <p class="passcode-gate-sub">請輸入 4 位數通關密碼進入學習遊戲</p>
+      <div id="passcode-pin-dots" class="passcode-pin-dots" aria-label="密碼輸入進度">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div id="passcode-gate-msg" class="passcode-gate-msg" role="status" aria-live="polite">請輸入 4 位數通關密碼</div>
+      <div class="passcode-keypad" role="group" aria-label="數字密碼鍵盤">
+        <button type="button" class="pin-key-btn" data-pin-key="1">1</button>
+        <button type="button" class="pin-key-btn" data-pin-key="2">2</button>
+        <button type="button" class="pin-key-btn" data-pin-key="3">3</button>
+        <button type="button" class="pin-key-btn" data-pin-key="4">4</button>
+        <button type="button" class="pin-key-btn" data-pin-key="5">5</button>
+        <button type="button" class="pin-key-btn" data-pin-key="6">6</button>
+        <button type="button" class="pin-key-btn" data-pin-key="7">7</button>
+        <button type="button" class="pin-key-btn" data-pin-key="8">8</button>
+        <button type="button" class="pin-key-btn" data-pin-key="9">9</button>
+        <button type="button" class="pin-key-btn pin-fn-btn" data-pin-key="clear">清除</button>
+        <button type="button" class="pin-key-btn" data-pin-key="0">0</button>
+        <button type="button" class="pin-key-btn pin-fn-btn" data-pin-key="back" aria-label="退格">⌫</button>
+      </div>
+    </div>
+  </div>
   <div id="living-bg-stage" aria-hidden="true">
     <div id="living-home-layers" class="living-home-layers hidden" aria-hidden="true"></div>
     <canvas id="living-bg-fx"></canvas>
@@ -85,6 +118,7 @@
       <div class="global-menu-divider"></div>
       <button type="button" id="btn-top-save" class="global-menu-item save-row" role="menuitem">💾 存檔與備份</button>
       <button type="button" id="btn-reset-farm" class="global-menu-item reset-row farm-only-top" role="menuitem">🗑️ 清空本課紀錄</button>
+      <button type="button" id="btn-top-lock" class="global-menu-item lock-row" role="menuitem">🔒 重新鎖定密碼</button>
       <button type="button" id="btn-top-exit" class="global-menu-item exit-row" role="menuitem">🚪 離開遊戲</button>
     </div>
 
@@ -1500,5 +1534,6 @@
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=95"></script>
   <script src="./js/app.js?v=95"></script>
+  <script src="./js/passcode-gate.js?v=96"></script>
 </body>
 </html>

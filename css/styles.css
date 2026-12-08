@@ -10185,4 +10185,163 @@ body.grade-themed .portal-lesson-check-btn.done:not(.checked) {
   font-weight: 900;
 }
 
+/* ==================== V96 PER-SESSION PASSCODE GATE ==================== */
+body.passcode-locked {
+  overflow: hidden;
+}
+
+body.passcode-locked #app {
+  display: none !important;
+}
+
+.site-passcode-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at top left, #FEF3C7 0%, #DCFCE7 48%, #E0F2FE 100%);
+  overflow-y: auto;
+}
+
+.site-passcode-gate.hidden {
+  display: none !important;
+}
+
+.passcode-gate-card {
+  width: 100%;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 3px solid #FDE68A;
+  border-radius: 28px;
+  padding: 24px 22px 22px;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.16);
+  text-align: center;
+}
+
+.passcode-gate-pets {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.passcode-gate-pets img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.12));
+}
+
+.passcode-gate-title {
+  margin: 0 0 4px;
+  font-size: 1.42rem;
+  font-weight: 900;
+  color: #14532D;
+}
+
+.passcode-gate-sub {
+  margin: 0 0 16px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.passcode-pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.passcode-pin-dots .pin-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2.5px solid #94A3B8;
+  background: #F8FAFC;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.passcode-pin-dots .pin-dot.filled {
+  background: #16A34A;
+  border-color: #15803D;
+  transform: scale(1.12);
+}
+
+.passcode-pin-dots.is-error .pin-dot {
+  background: #EF4444;
+  border-color: #B91C1C;
+}
+
+.passcode-pin-dots.is-error {
+  animation: pinShake 0.36s ease;
+}
+
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.passcode-gate-msg {
+  min-height: 1.35em;
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #64748B;
+}
+
+.passcode-gate-msg.is-error {
+  color: #DC2626;
+}
+
+.passcode-gate-msg.is-success {
+  color: #16A34A;
+}
+
+.passcode-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pin-key-btn {
+  min-height: 58px;
+  border-radius: 18px;
+  border: 2px solid #E2E8F0;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  color: #1E293B;
+  font-family: inherit;
+  font-size: 1.45rem;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 0 #CBD5E1;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+}
+
+.pin-key-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #CBD5E1;
+}
+
+.pin-key-btn.pin-fn-btn {
+  font-size: 1.05rem;
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  color: #92400E;
+  box-shadow: 0 4px 0 #F59E0B;
+}
+
+.pin-key-btn.pin-fn-btn:active {
+  box-shadow: 0 1px 0 #F59E0B;
+}
+
+
 
