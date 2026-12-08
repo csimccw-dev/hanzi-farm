@@ -6593,13 +6593,13 @@ button.top-lesson-pill:hover {
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
-  overflow-y: auto;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 body {
-  overflow-x: clip;
-  overflow-y: auto;
-  touch-action: pan-y;
+  overflow: visible;
+  touch-action: manipulation;
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -10344,9 +10344,23 @@ body.passcode-locked #app {
 }
 
 /* ==================== V98 TABLET RESPONSIVE & TOUCH POLISH ==================== */
-html, body {
-  overscroll-behavior-y: contain;
+html {
+  -webkit-overflow-scrolling: touch;
+}
+
+body:not(.passcode-locked) {
+  overflow: visible !important;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: none), (pointer: coarse) {
+  body.grade-themed,
+  body.farm-themed,
+  body.alchemy-fullscreen,
+  body.battle-fullscreen {
+    background-attachment: scroll !important;
+  }
 }
 
 .app-shell {
@@ -10355,7 +10369,6 @@ html, body {
   padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
 
-.mi-grid-box,
 .hanzi-writer-target,
 #hanzi-target,
 #hanzi-target svg {
