@@ -84,9 +84,9 @@ window.TownJigsaw = (() => {
     const g = Math.min(6, Math.max(1, Number(gradeNum) || 4));
     const n = Number(totalLessons) || 12;
     if (g === 1 && n === 10) {
-      return './images/town/iso-mural-g1-10.jpg?v=95';
+      return './images/town/iso-mural-g1-10.jpg?v=97';
     }
-    return `./images/town/iso-mural-g${g}.jpg?v=95`;
+    return `./images/town/iso-mural-g${g}.jpg?v=97`;
   }
 
   function computeCellRect(idx, totalLessons) {
