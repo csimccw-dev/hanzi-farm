@@ -568,9 +568,6 @@
       const msg = '現在打造自己的動物樂園！請點選下方框起來的可愛動物，寫對注音就能領養牠喔！';
       showAnimalGuideHighlight();
       showCaption(msg);
-      if (els.animalDockCard) {
-        els.animalDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
       window.FarmSound.speak(msg, () => {
         if (gid !== state.guideSessionId || !els.screens.farm.classList.contains('active')) return;
         hideCaption();
@@ -581,9 +578,6 @@
     const msg = '歡迎來到打造動物樂園！寫筆順拿飼料，或直接聽考生字領養動物，兩邊都依勾選課次隨機出題喔！';
     showFeedGuideHighlight();
     showCaption(msg);
-    if (els.feedDockCard) {
-      els.feedDockCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
     window.FarmSound.playVoiceClip('guide-farm', msg, () => {
       if (gid !== state.guideSessionId || !els.screens.farm.classList.contains('active')) return;
       hideCaption();
@@ -2626,6 +2620,7 @@
     const isDualFeedWrite = isFeedMode && !target.isZhuyin;
     const isBlindAdopt = !isFeedMode && !target.isZhuyin;
     const forceDemo = Boolean(options && options.forceDemo);
+    const isSilentResize = Boolean(options && options.silent);
 
     state.quizFailed = false;
     state.consecutiveWriteMistakes = 0;
@@ -2735,7 +2730,9 @@
       els.btnWriteSpeak.textContent = (isDictationMode && !forceDemo) ? '🔊 朗讀題目' : '🔊 唸生字';
     }
 
-    if (target.isZhuyin) {
+    if (isSilentResize) {
+      // Skip replaying speech audio when auto-refitting canvas after tablet rotation
+    } else if (target.isZhuyin) {
       const zhuyinSpeech = stepIdx === 0
         ? `${target.char}，${cleanWord || target.char}，先看一次筆順示範！`
         : `下一個注音符號，${currentSym}，先看筆順示範！`;
@@ -2768,18 +2765,18 @@
     let demoSize = 180;
     if (isDualFeedWrite) {
       if (window.innerWidth >= 720) {
-        const availH = Math.max(175, window.innerHeight - wrapTop - 72);
+        const availH = Math.max(168, window.innerHeight - wrapTop - 124);
         const availW = Math.floor(Math.min(window.innerWidth - 40, 1080) * 0.46);
-        boardSize = Math.max(175, Math.min(390, availH, availW));
-        demoSize = Math.max(108, Math.min(195, Math.floor(boardSize * 0.56)));
+        boardSize = Math.max(168, Math.min(380, availH, availW));
+        demoSize = Math.max(104, Math.min(188, Math.floor(boardSize * 0.56)));
       } else {
         demoSize = Math.max(100, Math.min(128, Math.floor(window.innerWidth * 0.28)));
         boardSize = Math.max(210, Math.min(window.innerWidth - 52, 290));
       }
     } else if (window.innerWidth >= 720) {
       const availW = Math.floor(Math.min(window.innerWidth - 48, 1120) * 0.54) - 36;
-      const availH = Math.max(185, window.innerHeight - wrapTop - 58);
-      boardSize = Math.max(185, Math.min(availW, availH, 520));
+      const availH = Math.max(176, window.innerHeight - wrapTop - 96);
+      boardSize = Math.max(176, Math.min(availW, availH, 480));
     } else {
       boardSize = Math.max(220, Math.min(window.innerWidth - 52, 310));
     }
@@ -5268,6 +5265,26 @@
     state.townPreviewFull = !state.townPreviewFull;
     renderAnimalTownPage();
   });
+
+  let lastTabletW = window.innerWidth;
+  let lastTabletH = window.innerHeight;
+  let tabletResizeTimer = null;
+  function onTabletViewportChange() {
+    clearTimeout(tabletResizeTimer);
+    tabletResizeTimer = setTimeout(() => {
+      const nw = window.innerWidth;
+      const nh = window.innerHeight;
+      if (Math.abs(nw - lastTabletW) <= 60 && Math.abs(nh - lastTabletH) <= 60) return;
+      lastTabletW = nw;
+      lastTabletH = nh;
+      if (els.screens.write && els.screens.write.classList.contains('active') && state.selectedChar) {
+        state.writeSessionId += 1;
+        runWriteSymbolStep(state.writeSessionId, { silent: true });
+      }
+    }, 250);
+  }
+  window.addEventListener('resize', onTabletViewportChange);
+  window.addEventListener('orientationchange', onTabletViewportChange);
 
   renderProfilePills();
   renderGradeSelect();
