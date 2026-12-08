@@ -12,6 +12,9 @@ window.AlchemyGame = (() => {
     petActionMode: null,
     stageToken: 0,
     queues: { idiom: [], potion: [], ore: [], fusion: [] },
+    reviewQueue: { idiom: [], fusion: [] },
+    reviewMode: { idiom: false, fusion: false },
+    sessionWrongIds: { idiom: new Set(), fusion: new Set() },
     currentItem: { idiom: null, potion: null, ore: null, fusion: null },
     lastItemId: { idiom: null, potion: null, ore: null, fusion: null },
     lastOrder: { idiom: '', potion: '', ore: '', fusion: '' },
@@ -527,22 +530,194 @@ window.AlchemyGame = (() => {
     const needsReview = items.filter((it) => (mistakes[it.id] || 0) > 0);
 
     if (unsolved.length > 0) {
-      const seenIds = new Set();
-      const pool = [];
-      [...unsolved, ...needsReview].forEach((it) => {
-        if (it && it.id && !seenIds.has(it.id)) {
-          seenIds.add(it.id);
-          pool.push(it);
-        }
-      });
-      return pool;
+      return unsolved;
     }
     return [...items];
+  }
+
+  function getModeScopeStatus(mode) {
+    const items = getLessonItems(mode, state.selectedLessons);
+    const save = window.FarmStorage.getAlchemyState(state.gradeId);
+    const cat = getCategoryKey(mode);
+    const solvedSet = new Set(save[cat] || []);
+    const unsolved = items.filter((it) => it && it.id && !solvedSet.has(it.id));
+    const mistakes = save.mistakeCounts || {};
+    const sessWrong = state.sessionWrongIds && state.sessionWrongIds[mode];
+    const wrongItems = items.filter((it) => (
+      it && it.id && ((mistakes[it.id] || 0) > 0 || (sessWrong && sessWrong.has(it.id)))
+    ));
+    const totalWords = mode === 'fusion'
+      ? items.reduce((sum, entry) => sum + ((entry && entry.tasks && entry.tasks.length) || 0), 0)
+      : items.length;
+    return {
+      save,
+      items,
+      done: items.length - unsolved.length,
+      total: items.length,
+      unsolved,
+      allDone: items.length > 0 && unsolved.length === 0,
+      wrongItems,
+      totalWords
+    };
+  }
+
+  function hideChallengeCompleteModal() {
+    const overlay = document.getElementById('alchemy-complete-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  function startMistakeReview(mode) {
+    hideChallengeCompleteModal();
+    const status = getModeScopeStatus(mode);
+    const targets = status.wrongItems.length > 0 ? status.wrongItems : status.items;
+    state.reviewQueue[mode] = targets.map((it) => it.id);
+    state.reviewMode[mode] = true;
+    state.lastItemId[mode] = null;
+    if (mode === 'idiom') {
+      showView('idiom');
+      renderIdiomStage();
+    } else if (mode === 'fusion') {
+      showView('fusion');
+      renderFusionStage();
+    }
+  }
+
+  function showChallengeCompleteModal(mode, opts = {}) {
+    cacheEls();
+    const overlay = document.getElementById('alchemy-complete-overlay');
+    if (!overlay) return;
+    const giftOverlay = document.getElementById('fusion-gift-overlay');
+    if (giftOverlay) giftOverlay.classList.add('hidden');
+
+    const pillEl = document.getElementById('alchemy-complete-pill');
+    const heroEl = document.getElementById('alchemy-complete-hero');
+    const titleEl = document.getElementById('alchemy-complete-title');
+    const subEl = document.getElementById('alchemy-complete-sub');
+    const petBoxEl = document.getElementById('alchemy-complete-pet-box');
+    const summaryEl = document.getElementById('alchemy-complete-summary');
+    const btnPets = document.getElementById('btn-complete-go-pets');
+    const btnWrong = document.getElementById('btn-complete-retry-wrong');
+    const btnHub = document.getElementById('btn-complete-back-hub');
+    const btnClose = document.getElementById('btn-complete-close');
+
+    const status = getModeScopeStatus(mode);
+    const lessonLabel = formatSelectedLessonsLabel(state.selectedLessons);
+    const wrongCount = status.wrongItems.length;
+    const fromReview = Boolean(opts.fromReview);
+
+    if (mode === 'idiom') {
+      const isWord = isGrade1Book();
+      const pet = opts.hatchedPet || (SVG() ? SVG().getLessonPet(state.lessonNum) : null);
+      if (pillEl) pillEl.textContent = fromReview ? '🔥 錯題複習全部完成！' : `🎊 ${lessonLabel} 挑戰達成！`;
+      if (heroEl) heroEl.innerHTML = '';
+      if (titleEl) {
+        titleEl.textContent = fromReview
+          ? '太棒了！錯題全部訂正完成！'
+          : `恭喜達成！已完成本課全部 ${status.total} 題${isWord ? '詞語' : '成語'}挑戰！`;
+      }
+      if (subEl) {
+        subEl.textContent = wrongCount > 0
+          ? `你已經完成本課所有題目並獲得寵物夥伴，還可以順便把答錯的題目再練一次喔！`
+          : `所有題目全部破關！魔法寵物已經順利孵化並加入你的夥伴名單囉！`;
+      }
+      if (petBoxEl && pet && SVG()) {
+        petBoxEl.classList.remove('hidden');
+        petBoxEl.innerHTML = `
+          <div class="complete-pet-img">${SVG().renderPetSVG(pet.id, false)}</div>
+          <div class="complete-pet-info">
+            <div class="complete-pet-name">🐾 收服並孵化魔法寵物【${escapeHtml(pet.name)}】！</div>
+            <div class="complete-pet-desc">${escapeHtml(pet.desc)}</div>
+          </div>
+        `;
+      } else if (petBoxEl) {
+        petBoxEl.classList.add('hidden');
+      }
+      if (summaryEl) {
+        summaryEl.textContent = wrongCount > 0
+          ? `📝 錯題統計：本課尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加深印象！`
+          : '🏆 零失誤滿分通關！每一題都穩穩答對！';
+      }
+      if (btnWrong) {
+        btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
+        btnWrong.onclick = () => startMistakeReview('idiom');
+      }
+    } else {
+      if (pillEl) pillEl.textContent = fromReview ? '🔥 元素錯題複習完成！' : `🔮 ${lessonLabel} 元素挑戰全部完成！`;
+      if (petBoxEl) petBoxEl.classList.add('hidden');
+      if (heroEl) {
+        const spellId = opts.lastSpellId || 'flame';
+        const spellIcon = SVG() ? SVG().renderSpellSVG(spellId, false) : '✨';
+        const stemBadges = status.items.map((it) => {
+          const st = (it.circle && (it.circle.displayStem || it.circle.stem)) || '';
+          return `<span class="fusion-gift-char-pill">🔮 核心【${escapeHtml(st)}】</span>`;
+        }).join('');
+        heroEl.innerHTML = `
+          <div class="complete-spell-wrap">${spellIcon}</div>
+          <div class="complete-stems-row">${stemBadges}</div>
+        `;
+      }
+      if (titleEl) {
+        titleEl.textContent = fromReview
+          ? '太棒了！融合錯題全部訂正完成！'
+          : `已完成魔法元素挑戰（共 ${status.total} 組・${status.totalWords} 題）！`;
+      }
+      if (subEl) {
+        subEl.textContent = `${lessonLabel} 的核心部件字族全部融合成功，魔力與元素技能已收入魔法技能書！`;
+      }
+      if (summaryEl) {
+        summaryEl.textContent = wrongCount > 0
+          ? `📝 錯題統計：尚有 ${wrongCount} 組曾選錯部首，建議點下方「錯題再答一次」加強練習！`
+          : '🏆 零失誤全部通關！所有同部件字族結構與詞義都掌握囉！';
+      }
+      if (btnWrong) {
+        btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 組）` : '🔄 全部元素再練一次';
+        btnWrong.onclick = () => startMistakeReview('fusion');
+      }
+    }
+
+    if (btnPets) {
+      btnPets.onclick = () => {
+        hideChallengeCompleteModal();
+        window.FarmSound.stopSpeak();
+        openPetManagementPage();
+      };
+    }
+    if (btnHub) {
+      btnHub.onclick = () => {
+        hideChallengeCompleteModal();
+        window.FarmSound.stopSpeak();
+        state.reviewMode[mode] = false;
+        state.reviewQueue[mode] = [];
+        state.hubCabinetTab = mode === 'idiom' ? 'pets' : 'spells';
+        renderHub();
+        showView('hub');
+      };
+    }
+    if (btnClose) {
+      btnClose.onclick = () => hideChallengeCompleteModal();
+    }
+
+    state.reviewMode[mode] = false;
+    state.reviewQueue[mode] = [];
+    overlay.classList.remove('hidden');
   }
 
   function pickNextItem(mode, preferredCircleId = null) {
     const items = getLessonItems(mode, state.selectedLessons);
     if (items.length === 0) return null;
+    if ((mode === 'idiom' || mode === 'fusion') && state.reviewMode[mode] && !preferredCircleId) {
+      while (state.reviewQueue[mode].length > 0) {
+        const nextId = state.reviewQueue[mode][0];
+        const hit = items.find((it) => it && it.id === nextId);
+        if (hit) {
+          state.currentItem[mode] = hit;
+          state.lastItemId[mode] = hit.id;
+          return hit;
+        }
+        state.reviewQueue[mode].shift();
+      }
+      return null;
+    }
     const save = window.FarmStorage.getAlchemyState(state.gradeId);
     if (window.FarmAppSync && window.FarmAppSync.refreshTopStepper) {
       window.FarmAppSync.refreshTopStepper();
@@ -592,6 +767,9 @@ window.AlchemyGame = (() => {
   function recordAndShowMistake(badgeEl, itemId) {
     state.currentAttemptWrong = true;
     if (!itemId) return;
+    if (state.currentView === 'idiom' || state.currentView === 'fusion') {
+      state.sessionWrongIds[state.currentView].add(itemId);
+    }
     window.FarmStorage.recordAlchemyMistake(state.gradeId, itemId);
     const updatedSave = window.FarmStorage.getAlchemyState(state.gradeId);
     renderMistakeBadge(badgeEl, itemId, updatedSave);
@@ -2273,6 +2451,8 @@ window.AlchemyGame = (() => {
       btn.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
+        state.reviewMode.fusion = false;
+        state.reviewQueue.fusion = [];
         renderFusionStage(c.id);
       });
       els.fusionTabs.appendChild(btn);
@@ -2409,6 +2589,13 @@ window.AlchemyGame = (() => {
               const spellId = SVG() ? SVG().pickSpellForItem(circle.id, saveBefore.collectedSpells) : 'flame';
               const spellMeta = SVG() ? SVG().getSpellMeta(spellId) : { name: '元素魔法' };
               window.FarmStorage.recordAlchemyWin(state.gradeId, 'fusions', circle.id, 1, null, null, spellId, state.currentAttemptWrong);
+              if (!state.currentAttemptWrong && state.sessionWrongIds.fusion) {
+                state.sessionWrongIds.fusion.delete(circle.id);
+              }
+              const wasReview = state.reviewMode.fusion;
+              if (wasReview) {
+                state.reviewQueue.fusion = state.reviewQueue.fusion.filter((id) => id !== circle.id);
+              }
               const unlockedTitles = evaluateAndAwardTitles('fusion');
               updateCrystalBadges();
               window.FarmSound.success();
@@ -2435,10 +2622,16 @@ window.AlchemyGame = (() => {
               els.fusionFeedback.classList.remove('hidden');
               showTitleBanner(els.fusionTitleBanner, unlockedTitles);
               showSpellAward(els.fusionGemAward, spellId);
+              const fStatus = getModeScopeStatus('fusion');
+              const fusionAllFinished = wasReview ? state.reviewQueue.fusion.length === 0 : fStatus.allDone;
+              els.btnFusionNext.textContent = fusionAllFinished ? '🎉 查看魔法元素完成總結 →' : '下一個融合任務 →';
               els.btnFusionNext.classList.remove('hidden');
               setTimeout(() => {
                 if (myToken === state.stageToken) {
-                  showFusionGiftCelebration(circle, spellId, spellMeta, tasks);
+                  showFusionGiftCelebration(circle, spellId, spellMeta, tasks, {
+                    allFinished: fusionAllFinished,
+                    fromReview: wasReview
+                  });
                 }
               }, 380);
             } else {
@@ -2477,7 +2670,12 @@ window.AlchemyGame = (() => {
 
   function renderFusionStage(preferredCircleId = null) {
     const entry = pickNextItem('fusion', preferredCircleId);
-    if (!entry) return;
+    if (!entry) {
+      if (state.reviewMode.fusion) {
+        showChallengeCompleteModal('fusion', { fromReview: true });
+      }
+      return;
+    }
     const { circle, task } = entry;
     state.stageToken += 1;
     const myToken = state.stageToken;
@@ -2632,8 +2830,14 @@ window.AlchemyGame = (() => {
 
   function renderIdiomStage() {
     const item = pickNextItem('idiom');
-    if (!item) return;
+    if (!item) {
+      if (state.reviewMode.idiom) {
+        showChallengeCompleteModal('idiom', { fromReview: true });
+      }
+      return;
+    }
     state.stageToken += 1;
+    const myToken = state.stageToken;
     state.idiomResolved = false;
     state.currentAttemptWrong = false;
 
@@ -2700,6 +2904,13 @@ window.AlchemyGame = (() => {
           btn.classList.add('correct');
           els.idiomOptionsGrid.querySelectorAll('button').forEach((b) => { b.disabled = true; });
           window.FarmStorage.recordAlchemyWin(state.gradeId, 'idioms', item.id, 1, null, null, null, state.currentAttemptWrong);
+          if (!state.currentAttemptWrong && state.sessionWrongIds.idiom) {
+            state.sessionWrongIds.idiom.delete(item.id);
+          }
+          const wasReview = state.reviewMode.idiom;
+          if (wasReview) {
+            state.reviewQueue.idiom = state.reviewQueue.idiom.filter((id) => id !== item.id);
+          }
 
           const unlockedTitles = evaluateAndAwardTitles('idiom');
           const afterSave = window.FarmStorage.getAlchemyState(state.gradeId);
@@ -2737,8 +2948,23 @@ window.AlchemyGame = (() => {
             );
             if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.remove('hidden');
           }
+          const idStatus = getModeScopeStatus('idiom');
+          const idiomAllFinished = wasReview ? state.reviewQueue.idiom.length === 0 : idStatus.allDone;
+          els.btnIdiomNext.textContent = idiomAllFinished
+            ? '🎉 查看本課達成總結 →'
+            : (isWord ? '下一題詞語 →' : '下一題成語 →');
           els.btnIdiomNext.classList.remove('hidden');
           playItemVoice(item, `alchemy/i_ok_${item.id}.mp3`, item.spokenAnswer);
+          if (idiomAllFinished) {
+            setTimeout(() => {
+              if (myToken === state.stageToken) {
+                showChallengeCompleteModal('idiom', {
+                  fromReview: wasReview,
+                  hatchedPet: newlyHatchedPet ? newlyHatchedPet.pet : null
+                });
+              }
+            }, 600);
+          }
         } else {
           recordAndShowMistake(els.idiomMistakeBadge, item.id);
           btn.classList.add('wrong');
@@ -3072,6 +3298,11 @@ window.AlchemyGame = (() => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
         const mode = btn.getAttribute('data-alchemy-mode');
+        hideChallengeCompleteModal();
+        if (mode === 'idiom' || mode === 'fusion') {
+          state.reviewMode[mode] = false;
+          state.reviewQueue[mode] = [];
+        }
         showView(mode);
         if (mode === 'idiom') renderIdiomStage();
         if (mode === 'potion') renderPotionStage();
@@ -3084,6 +3315,9 @@ window.AlchemyGame = (() => {
       window.FarmSound.unlockVoice();
       window.FarmSound.strokeOk();
       window.FarmSound.stopSpeak();
+      hideChallengeCompleteModal();
+      state.reviewMode = { idiom: false, fusion: false };
+      state.reviewQueue = { idiom: [], fusion: [] };
       if (state.currentView === 'idiom' || state.currentView === 'pets') state.hubCabinetTab = 'pets';
       else if (state.currentView === 'potion') state.hubCabinetTab = 'potions';
       else if (state.currentView === 'ore') state.hubCabinetTab = 'gems';
@@ -3263,6 +3497,12 @@ window.AlchemyGame = (() => {
       els.btnIdiomNext.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
+        const reviewDone = state.reviewMode.idiom && state.reviewQueue.idiom.length === 0;
+        const normalDone = !state.reviewMode.idiom && getModeScopeStatus('idiom').allDone;
+        if (reviewDone || normalDone) {
+          showChallengeCompleteModal('idiom', { fromReview: reviewDone });
+          return;
+        }
         renderIdiomStage();
       });
     }
@@ -3281,6 +3521,12 @@ window.AlchemyGame = (() => {
     els.btnFusionNext.addEventListener('click', () => {
       window.FarmSound.unlockVoice();
       window.FarmSound.strokeOk();
+      const reviewDone = state.reviewMode.fusion && state.reviewQueue.fusion.length === 0;
+      const normalDone = !state.reviewMode.fusion && getModeScopeStatus('fusion').allDone;
+      if (reviewDone || normalDone) {
+        showChallengeCompleteModal('fusion', { fromReview: reviewDone });
+        return;
+      }
       renderFusionStage();
     });
 
@@ -3291,9 +3537,13 @@ window.AlchemyGame = (() => {
         window.FarmStorage.clearAlchemy(state.gradeId);
         state.petActionMode = null;
         state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
+        state.reviewQueue = { idiom: [], fusion: [] };
+        state.reviewMode = { idiom: false, fusion: false };
+        state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
         state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
         state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
         state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };
+        hideChallengeCompleteModal();
         renderHub();
       }
     });
@@ -3313,9 +3563,13 @@ window.AlchemyGame = (() => {
     cacheEls();
     setSelectedLessons([Number(lessonNum)]);
     state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
+    state.reviewQueue = { idiom: [], fusion: [] };
+    state.reviewMode = { idiom: false, fusion: false };
+    state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
     state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };
+    hideChallengeCompleteModal();
     if (state.currentView === 'idiom') {
       renderIdiomStage();
     } else if (state.currentView === 'potion') {
@@ -3354,9 +3608,13 @@ window.AlchemyGame = (() => {
     applyLessonSelection();
     state.petActionMode = null;
     state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
+    state.reviewQueue = { idiom: [], fusion: [] };
+    state.reviewMode = { idiom: false, fusion: false };
+    state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
     state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };
+    hideChallengeCompleteModal();
     if (window.CurriculumLoader && typeof window.CurriculumLoader.isBookLoaded === 'function' && !window.CurriculumLoader.isBookLoaded(state.gradeId)) {
       window.CurriculumLoader.loadBook(state.gradeId).then(() => {
         applyLessonSelection();
@@ -3397,7 +3655,7 @@ window.AlchemyGame = (() => {
     }, 950);
   }
 
-  function showFusionGiftCelebration(circle, spellId, spellMeta, tasks) {
+  function showFusionGiftCelebration(circle, spellId, spellMeta, tasks, opts = {}) {
     const overlay = document.getElementById('fusion-gift-overlay');
     if (!overlay) return;
     const boxEl = document.getElementById('fusion-gift-box');
@@ -3408,6 +3666,9 @@ window.AlchemyGame = (() => {
     const confettiEl = document.getElementById('fusion-gift-confetti');
     const nextBtn = document.getElementById('btn-fusion-gift-next');
     const closeBtn = document.getElementById('btn-fusion-gift-close');
+
+    const allFinished = Boolean(opts && opts.allFinished);
+    const fromReview = Boolean(opts && opts.fromReview);
 
     if (titleEl) titleEl.textContent = `太神了！獲得禮物【${spellMeta.name || '元素魔法'}】！`;
     if (subEl) {
@@ -3439,8 +3700,13 @@ window.AlchemyGame = (() => {
     overlay.classList.remove('hidden');
 
     if (nextBtn) {
+      nextBtn.textContent = allFinished ? '🎉 查看挑戰完成總結 →' : '🎁 收下禮物・挑戰下一組 →';
       nextBtn.onclick = () => {
         overlay.classList.add('hidden');
+        if (allFinished) {
+          showChallengeCompleteModal('fusion', { fromReview, lastSpellId: spellId });
+          return;
+        }
         if (els.btnFusionNext) els.btnFusionNext.click();
       };
     }
@@ -3456,6 +3722,7 @@ window.AlchemyGame = (() => {
     state.stageToken += 1;
     const giftOverlayEl = document.getElementById('fusion-gift-overlay');
     if (giftOverlayEl) giftOverlayEl.classList.add('hidden');
+    hideChallengeCompleteModal();
     delete document.body.dataset.alchemyScene;
     if (els && els.btnHubTop) {
       els.btnHubTop.classList.add('hidden');
