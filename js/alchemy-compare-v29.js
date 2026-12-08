@@ -573,8 +573,104 @@
     '搓': ['搓手', '搓湯圓'], '磋': ['切磋', '磋商'],
     '尚': ['和尚', '高尚'], '賞': ['欣賞', '獎賞'],
     '劃': ['規劃', '計畫'], '畫': ['畫圖', '圖畫'], '划': ['划船', '划龍舟'],
-    '己': ['自己', '知己'], '已': ['已經', '不得已'], '以': ['以後', '可以']
+    '己': ['自己', '知己'], '已': ['已經', '不得已'], '以': ['以後', '可以'],
+    '猜': ['猜謎', '猜想'], '請': ['請問', '請客'], '清': ['清水', '清潔'],
+    '字': ['國字', '寫字'], '仔': ['仔細', '牛仔'],
+    '謎': ['謎語', '字謎'], '迷': ['迷路', '著迷'], '給': ['送給', '交給'],
+    '搖': ['搖頭', '搖動'], '遙': ['遙遠', '遙控'], '謠': ['童謠', '民謠'],
+    '奇': ['奇特', '好奇'], '分': ['分數', '分享'], '種': ['種子', '種類'],
+    '數': ['數學', '數字'], '答': ['回答', '答案'], '扇': ['扇子', '電扇'],
+    '曲': ['歌曲', '彎曲'], '倒': ['倒水', '摔倒'], '校': ['學校', '校園'],
+    '沖': ['沖水', '沖泡'], '胖': ['胖嘟嘟', '微胖'], '見': ['看見', '再見'],
+    '節': ['節日', '春節'], '搶': ['搶答', '搶先'], '哪': ['哪裡', '哪些'],
+    '苔': ['海苔', '青苔'], '讀': ['閱讀', '讀書'], '閒': ['清閒', '空間'],
+    '肚': ['肚子', '肚皮'], '帶': ['帶路', '領帶'], '輕': ['輕輕', '年輕'],
+    '圓': ['圓形', '湯圓'], '園': ['花園', '樂園'], '粒': ['米粒', '顆粒'],
+    '蛋': ['雞蛋', '蛋糕'], '淡': ['淡水', '清淡'], '但': ['但是', '不但'],
+    '快': ['快樂', '快速'], '筷': ['筷子', '竹筷'], '忘': ['忘記', '難忘'],
+    '旺': ['興旺', '旺盛'], '撥': ['撥動', '點撥'], '波': ['波浪', '水波'],
+    '坡': ['山坡', '下坡'], '師': ['老師', '醫師'], '獅': ['獅子', '舞獅'],
+    '詩': ['唐詩', '詩人'], '異': ['奇異', '特異'], '對': ['對錯', '面對'],
+    '隊': ['排隊', '隊伍'], '黃': ['黃色', '金黃'], '皇': ['皇帝', '皇后'],
+    '名': ['名字', '姓名'], '明': ['明天', '光明'], '蒸': ['蒸氣', '清蒸'],
+    '爭': ['競爭', '爭取'], '佛': ['彷彿', '佛像'], '扁': ['扁平', '扁豆'],
+    '背': ['背包', '背書'], '降': ['降落', '下降'], '切': ['親切', '切菜'],
+    '溜': ['溜冰', '溜滑梯'], '華': ['中華', '華麗'], '匙': ['湯匙', '鑰匙'],
+    '間': ['房間', '時間'], '鑰': ['鑰匙', '鎖鑰'], '未': ['未來', '尚未'],
+    '味': ['味道', '美味'], '鬱': ['鬱悶', '蔥鬱'], '遇': ['遇見', '遭遇'],
+    '郁': ['濃郁', '馥郁'], '震': ['地震', '震動'], '鎮': ['城鎮', '小鎮'],
+    '訊': ['訊息', '音訊'], '迅': ['迅速', '迅捷'], '訓': ['訓練', '特訓'],
+    '堤': ['河堤', '堤防'], '題': ['題目', '問題'], '示': ['表示', '指示'],
+    '勢': ['姿勢', '手勢'], '幻': ['幻想', '夢幻'], '換': ['交換', '更換'],
+    '遍': ['普遍', '走遍'], '辨': ['分辨', '辨別'], '錶': ['手錶', '鐘錶'],
+    '表': ['表現', '代表'], '遲': ['遲到', '延遲'], '池': ['池塘', '水池'],
+    '既': ['既然', '既往'], '刺': ['刺繡', '魚刺'], '次': ['每次', '次序'],
+    '盜': ['強盜', '盜賊'], '道': ['道路', '知道'], '沾': ['沾水', '沾光'],
+    '占': ['占領', '占用'], '印': ['腳印', '列印'], '蔭': ['樹蔭', '綠蔭'],
+    '醬': ['果醬', '醬油'], '議': ['建議', '會議'], '麵': ['麵包', '麵條'],
+    '面': ['表面', '上面'], '壽': ['長壽', '壽司'], '授': ['教授', '傳授'],
+    '醋': ['烏醋', '白醋'], '促': ['急促', '促進'], '阻': ['阻擋', '阻止'],
+    '組': ['小組', '組合'], '尼': ['尼龍', '比丘尼'], '泥': ['泥土', '水泥'],
+    '器': ['樂器', '電器'], '棄': ['放棄', '丟棄'], '京': ['北京', '南京'],
+    '精': ['精神', '精彩'], '晴': ['晴天', '晴朗'], '情': ['心情', '感情'],
+    '吉': ['吉祥', '吉利'], '級': ['年級', '高級'], '橋': ['木橋', '大橋'],
+    '瞧': ['瞧見', '瞧一瞧'], '泰': ['國泰', '安泰'], '態': ['態度', '狀態'],
+    '廟': ['寺廟', '廟宇'], '妙': ['奇妙', '美妙'], '埃': ['塵埃', '埃及'],
+    '哀': ['哀傷', '悲哀'], '羅': ['羅列', '網羅'], '蘿': ['蘿蔔', '胡蘿蔔'],
+    '窪': ['低窪', '水窪'], '挖': ['挖掘', '開挖'], '防': ['預防', '防備'],
+    '房': ['房間', '房屋'], '潮': ['潮汐', '漲潮'], '嘲': ['嘲笑', '自嘲'],
+    '瞬': ['瞬間', '一瞬間'], '順': ['順利', '順暢'], '驗': ['實驗', '體驗'],
+    '燕': ['燕子', '海燕'], '牙': ['牙齒', '門牙'], '芽': ['發芽', '嫩芽'],
+    '芝': ['芝麻', '靈芝'], '枝': ['樹枝', '枝葉'], '邁': ['豪邁', '年邁'],
+    '賣': ['買賣', '拍賣'], '困': ['困難', '困住'], '睏': ['想睏', '發睏'],
+    '榮': ['光榮', '榮譽'], '容': ['容易', '笑容'], '富': ['豐富', '財富'],
+    '掉': ['掉落', '忘掉'], '釣': ['釣魚', '釣竿'], '深': ['深淺', '深海'],
+    '伸': ['伸展', '伸手'], '鎖': ['門鎖', '上鎖'], '索': ['思索', '探索'],
+    '汁': ['果汁', '湯汁'], '織': ['編織', '織布'], '迫': ['迫切', '強迫'],
+    '破': ['打破', '破壞'], '盒': ['餐盒', '盒子'], '合': ['合作', '集合'],
+    '妖': ['妖怪', '妖精'], '腰': ['彎腰', '腰帶'], '盯': ['盯著看', '緊盯'],
+    '釘': ['鐵釘', '圖釘'], '蘑': ['蘑菇', '香菇'], '魔': ['魔法', '魔術'],
+    '菇': ['香菇', '蘑菇'], '孤': ['孤單', '孤獨'], '綁': ['綁住', '綁鞋帶'],
+    '榜': ['榜樣', '排行榜'], '盤': ['盤子', '鍵盤'], '磐': ['磐石', '安如磐石'],
+    '青': ['青草', '青蛙'], '元': ['單元', '元旦'], '塊': ['一塊餅', '方塊'],
+    '望': ['希望', '盼望'], '彌': ['彌補', '沙彌'], '易': ['容易', '交易'],
+    '鳴': ['鳥鳴', '共鳴'], '位': ['座位', '位置'], '振': ['振作', '振動'],
+    '提': ['提醒', '提高'], '喚': ['呼喚', '叫喚'], '變': ['改變', '變化'],
+    '持': ['堅持', '維持'], '到': ['到達', '遲到'], '瞻': ['高瞻遠矚', '觀瞻'],
+    '映': ['倒映', '反映'], '將': ['將來', '將軍'], '受': ['接受', '感受'],
+    '趣': ['有趣', '興趣'], '祖': ['祖先', '祖國'], '霓': ['霓虹燈', '虹霓'],
+    '氣': ['空氣', '天氣'], '經': ['經過', '已經'], '擎': ['引擎', '點擊'],
+    '及': ['及時', '及格'], '僑': ['華僑', '僑胞'], '太': ['太陽', '太空'],
+    '挨': ['挨近', '挨餓'], '螺': ['海螺', '螺絲'], '蛙': ['青蛙', '樹蛙'],
+    '妨': ['妨礙', '何妨'], '朝': ['朝陽', '朝代'], '厭': ['討厭', '厭煩'],
+    '崖': ['山崖', '懸崖'], '之': ['之後', '之間'], '脈': ['山脈', '脈絡'],
+    '融': ['融合', '融化'], '副': ['副手', '一副'], '調': ['調整', '音調'],
+    '身': ['身體', '全身'], '所': ['所以', '場所'], '知': ['知道', '知識'],
+    '魄': ['氣魄', '魂魄'], '河': ['小河', '河水'], '邀': ['邀請', '邀約'],
+    '丁': ['園丁', '布丁'], '磨': ['磨練', '磨刀'], '姑': ['姑姑', '姑娘'],
+    '減': ['減少', '加減'], '喊': ['喊叫', '呼喊'], '識': ['認識', '知識'],
+    '嘴': ['嘴巴', '嘴角'], '哥': ['哥哥', '表哥'], '百': ['一百', '百姓'],
+    '趕': ['趕緊', '趕路'], '突': ['突然', '突破'], '口': ['入口', '門口']
   };
+
+  const SAFE_COMPOUND_WORDS = new Set([
+    '現在', '存在', '標的', '酒吧', '吧檯', '呢絨', '和聲', '好玩', '好吃', '好看',
+    '好久', '好學', '好勝', '很好', '很快', '正好', '剛好', '直尺', '直接', '一直',
+    '正直', '真正', '真心', '真實', '推翻', '推進', '推廣', '推理', '猜一猜', '想一想', '看一看'
+  ]);
+
+  function isCleanCompoundWord(w, ch) {
+    const clean = String(w || '').replace(/[？?_\s「」『』()（）]/g, '').trim();
+    if (!clean || clean.length < 2 || clean.length > 4) return false;
+    if (ch && !clean.includes(ch)) return false;
+    if (!/^[\u4e00-\u9fff]+$/.test(clean)) return false;
+    if (SAFE_COMPOUND_WORDS.has(clean)) return true;
+    // Reject obvious particle/adverb fragment slices like 的猜, 字的, 推反, 謎給, 直搖
+    if (/^[的了嗎呢吧呀啊哦喔直很太就才都卻並而被把給]$/.test(clean[0])) return false;
+    if (/^[的了嗎呢吧呀啊哦喔給]$/.test(clean[clean.length - 1])) return false;
+    if (clean === '推反') return false;
+    return true;
+  }
 
   function buildPairKey(chars) {
     return Array.from(new Set(chars.filter(Boolean))).sort().join('|');
@@ -650,17 +746,20 @@
     };
   }
 
-  // Extract a clean 2..3 char word containing `ch` from a sentence / spokenWord / bonus word
+  // Extract a clean 2..3 char word containing `ch` from a curated/quoted word first
   function extractCleanWord(item, ch) {
     const bonusWord = item.bonus && item.bonus.answerWord ? String(item.bonus.answerWord).trim() : '';
-    if (bonusWord && bonusWord.includes(ch) && bonusWord.length >= 2) return bonusWord;
+    if (isCleanCompoundWord(bonusWord, ch)) return bonusWord;
 
     const sp1 = String(item.spokenAnswer1 || '');
     const m = sp1.match(/「([^」]{2,6})」/);
-    if (m && m[1].includes(ch)) return m[1];
+    if (m && isCleanCompoundWord(m[1], ch)) return m[1];
 
-    const sw = String(item.spokenWord || '').replace(/^.*的/, '').trim();
-    if (sw && sw.includes(ch) && sw.length >= 2) return sw;
+    const swRaw = String(item.spokenWord || '').trim();
+    const sw = swRaw.includes('的') ? swRaw.split('的')[0].trim() : swRaw.replace(/^.*的/, '').trim();
+    if (isCleanCompoundWord(sw, ch)) return sw;
+
+    if (EXTRA_CHAR_WORDS[ch] && EXTRA_CHAR_WORDS[ch][0]) return EXTRA_CHAR_WORDS[ch][0];
 
     const b = String(item.sentenceBefore || '');
     const a = String(item.sentenceAfter || '');
@@ -668,43 +767,40 @@
     const headMatch = a.match(/^([\u4e00-\u9fff]{1,2})/);
     if (tailMatch && tailMatch[1].length >= 1) {
       const candidate = tailMatch[1].slice(-1) + ch;
-      if (headMatch && headMatch[1].length >= 1 && b.endsWith(tailMatch[1])) {
-        return candidate;
-      }
-      return candidate;
+      if (isCleanCompoundWord(candidate, ch)) return candidate;
     }
     if (headMatch && headMatch[1].length >= 1) {
-      return ch + headMatch[1].slice(0, 1);
+      const candidate = ch + headMatch[1].slice(0, 1);
+      if (isCleanCompoundWord(candidate, ch)) return candidate;
     }
-    if (EXTRA_CHAR_WORDS[ch] && EXTRA_CHAR_WORDS[ch][0]) return EXTRA_CHAR_WORDS[ch][0];
-    return `${ch}字`;
+    return `${ch}詞`;
   }
 
   function extractCharWordsForOre(ch, existingItem, isPrimary) {
     const words = [];
     const seen = new Set();
     const pushW = (w) => {
-      const clean = String(w || '').replace(/[？?_\s]/g, '').trim();
-      if (!clean || clean.length < 2 || !clean.includes(ch) || seen.has(clean)) return;
+      const clean = String(w || '').replace(/[？?_\s「」『』()（）]/g, '').trim();
+      if (!isCleanCompoundWord(clean, ch) || seen.has(clean)) return;
       seen.add(clean);
       words.push(clean);
     };
 
+    // 1. Prioritize curated, MOE-accurate words first so sentence fragments like 的猜/字的 never appear
+    (EXTRA_CHAR_WORDS[ch] || []).forEach(pushW);
+
+    // 2. Supplement only with explicit clean words (spokenWord / radicalQuiz.answerWord / quoted words), NEVER raw prevC+ch slices
     if (isPrimary && existingItem) {
       const sw = String(existingItem.spokenWord || '');
       const swClean = sw.includes('的') ? sw.split('的')[0] : sw;
       pushW(swClean);
-      const b = String(existingItem.sentenceBefore || '');
-      const a = String(existingItem.sentenceAfter || '');
-      const prevC = (b.match(/([\u4e00-\u9fff])$/) || [])[1] || '';
-      const nextC = (a.match(/^([\u4e00-\u9fff])/) || [])[1] || '';
-      if (nextC) pushW(ch + nextC);
-      if (prevC) pushW(prevC + ch);
+      if (existingItem.knowledge) {
+        String(existingItem.knowledge).split(/[、，。；：「」『』（）\s]+/).forEach(pushW);
+      }
     } else if (!isPrimary && existingItem && existingItem.radicalQuiz) {
       pushW(existingItem.radicalQuiz.answerWord);
     }
 
-    (EXTRA_CHAR_WORDS[ch] || []).forEach(pushW);
     return words.slice(0, 2);
   }
 

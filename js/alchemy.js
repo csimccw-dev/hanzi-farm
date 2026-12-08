@@ -12,9 +12,9 @@ window.AlchemyGame = (() => {
     petActionMode: null,
     stageToken: 0,
     queues: { idiom: [], potion: [], ore: [], fusion: [] },
-    reviewQueue: { idiom: [], fusion: [] },
-    reviewMode: { idiom: false, fusion: false },
-    sessionWrongIds: { idiom: new Set(), fusion: new Set() },
+    reviewQueue: { idiom: [], potion: [], ore: [], fusion: [] },
+    reviewMode: { idiom: false, potion: false, ore: false, fusion: false },
+    sessionWrongIds: { idiom: new Set(), potion: new Set(), ore: new Set(), fusion: new Set() },
     currentItem: { idiom: null, potion: null, ore: null, fusion: null },
     lastItemId: { idiom: null, potion: null, ore: null, fusion: null },
     lastOrder: { idiom: '', potion: '', ore: '', fusion: '' },
@@ -576,9 +576,45 @@ window.AlchemyGame = (() => {
     if (mode === 'idiom') {
       showView('idiom');
       renderIdiomStage();
+    } else if (mode === 'potion') {
+      showView('potion');
+      renderPotionStage();
+    } else if (mode === 'ore') {
+      showView('ore');
+      renderOreStage();
     } else if (mode === 'fusion') {
       showView('fusion');
       renderFusionStage();
+    }
+  }
+
+  function completePotionOrOreRound(mode, item, awardId, myToken) {
+    if (!state.currentAttemptWrong && state.sessionWrongIds[mode]) {
+      state.sessionWrongIds[mode].delete(item.id);
+    }
+    const wasReview = state.reviewMode[mode];
+    if (wasReview) {
+      state.reviewQueue[mode] = state.reviewQueue[mode].filter((id) => id !== item.id);
+    }
+    const status = getModeScopeStatus(mode);
+    const allFinished = wasReview ? state.reviewQueue[mode].length === 0 : status.allDone;
+    const isPotion = mode === 'potion';
+    const nextBtn = isPotion ? els.btnPotionNext : els.btnOreNext;
+    if (nextBtn) {
+      nextBtn.textContent = allFinished
+        ? (isPotion ? '🎉 查看變形魔藥完成總結 →' : '🎉 查看神秘礦石完成總結 →')
+        : (isPotion ? '調配下一瓶魔藥 →' : '煉製下一顆礦石 →');
+      nextBtn.classList.remove('hidden');
+    }
+    if (allFinished) {
+      setTimeout(() => {
+        if (myToken === state.stageToken) {
+          const modalOpts = { fromReview: wasReview };
+          if (isPotion) modalOpts.lastPotionId = awardId;
+          else modalOpts.lastGemId = awardId;
+          showChallengeCompleteModal(mode, modalOpts);
+        }
+      }, 650);
     }
   }
 
@@ -641,6 +677,56 @@ window.AlchemyGame = (() => {
         btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
         btnWrong.onclick = () => startMistakeReview('idiom');
       }
+    } else if (mode === 'potion') {
+      if (pillEl) pillEl.textContent = fromReview ? '🔥 魔藥錯題複習完成！' : `🧪 ${lessonLabel} 變形魔藥全部完成！`;
+      if (petBoxEl) petBoxEl.classList.add('hidden');
+      if (heroEl) {
+        const potionId = opts.lastPotionId || 'love';
+        const potionIcon = SVG() ? SVG().renderPotionSVG(potionId, false) : '🧪';
+        heroEl.innerHTML = `<div class="complete-spell-wrap">${potionIcon}</div>`;
+      }
+      if (titleEl) {
+        titleEl.textContent = fromReview
+          ? '太棒了！魔藥錯題全部訂正完成！'
+          : `已完成變形魔藥（共 ${status.total} 題）！`;
+      }
+      if (subEl) {
+        subEl.textContent = `${lessonLabel} 的變形魔藥與多音字詞語全部調配成功，功能魔藥已經收入百寶袋！`;
+      }
+      if (summaryEl) {
+        summaryEl.textContent = wrongCount > 0
+          ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
+          : '🏆 零失誤全部通關！所有字音與詞語辨析都掌握囉！';
+      }
+      if (btnWrong) {
+        btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
+        btnWrong.onclick = () => startMistakeReview('potion');
+      }
+    } else if (mode === 'ore') {
+      if (pillEl) pillEl.textContent = fromReview ? '🔥 礦石錯題複習完成！' : `💎 ${lessonLabel} 神秘礦石全部完成！`;
+      if (petBoxEl) petBoxEl.classList.add('hidden');
+      if (heroEl) {
+        const gemId = opts.lastGemId || 'sapphire';
+        const gemIcon = SVG() ? SVG().renderGemSVG(gemId, false) : '💎';
+        heroEl.innerHTML = `<div class="complete-spell-wrap">${gemIcon}</div>`;
+      }
+      if (titleEl) {
+        titleEl.textContent = fromReview
+          ? '太棒了！礦石錯題全部訂正完成！'
+          : `已完成神秘礦石（共 ${status.total} 題）！`;
+      }
+      if (subEl) {
+        subEl.textContent = `${lessonLabel} 的神秘礦石與同音／形近字全部鍛造完成，傳奇寶石已經閃亮登場！`;
+      }
+      if (summaryEl) {
+        summaryEl.textContent = wrongCount > 0
+          ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
+          : '🏆 零失誤全部通關！所有同音字與形近字都能一眼分辨！';
+      }
+      if (btnWrong) {
+        btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
+        btnWrong.onclick = () => startMistakeReview('ore');
+      }
     } else {
       if (pillEl) pillEl.textContent = fromReview ? '🔥 元素錯題複習完成！' : `🔮 ${lessonLabel} 元素挑戰全部完成！`;
       if (petBoxEl) petBoxEl.classList.add('hidden');
@@ -688,7 +774,11 @@ window.AlchemyGame = (() => {
         window.FarmSound.stopSpeak();
         state.reviewMode[mode] = false;
         state.reviewQueue[mode] = [];
-        state.hubCabinetTab = mode === 'idiom' ? 'pets' : 'spells';
+        state.reviewMode[mode] = false;
+        state.reviewQueue[mode] = [];
+        state.hubCabinetTab = mode === 'idiom'
+          ? 'pets'
+          : (mode === 'potion' ? 'potions' : (mode === 'ore' ? 'gems' : 'spells'));
         renderHub();
         showView('hub');
       };
@@ -705,7 +795,7 @@ window.AlchemyGame = (() => {
   function pickNextItem(mode, preferredCircleId = null) {
     const items = getLessonItems(mode, state.selectedLessons);
     if (items.length === 0) return null;
-    if ((mode === 'idiom' || mode === 'fusion') && state.reviewMode[mode] && !preferredCircleId) {
+    if (state.reviewMode[mode] && !preferredCircleId) {
       while (state.reviewQueue[mode].length > 0) {
         const nextId = state.reviewQueue[mode][0];
         const hit = items.find((it) => it && it.id === nextId);
@@ -767,7 +857,7 @@ window.AlchemyGame = (() => {
   function recordAndShowMistake(badgeEl, itemId) {
     state.currentAttemptWrong = true;
     if (!itemId) return;
-    if (state.currentView === 'idiom' || state.currentView === 'fusion') {
+    if (state.sessionWrongIds[state.currentView]) {
       state.sessionWrongIds[state.currentView].add(itemId);
     }
     window.FarmStorage.recordAlchemyMistake(state.gradeId, itemId);
@@ -1898,7 +1988,7 @@ window.AlchemyGame = (() => {
               els.potionFeedback.classList.remove('hidden');
               showTitleBanner(els.potionTitleBanner, unlockedTitles);
               showPotionAward(els.potionGemAward, potionId);
-              els.btnPotionNext.classList.remove('hidden');
+              completePotionOrOreRound('potion', item, potionId, myToken);
               els.btnPotionNext.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               playItemVoice(item, 'alchemy/p_ok2_shared.mp3', '太棒了！完全答對，成功調配出專屬功能魔藥！');
             } else {
@@ -1930,7 +2020,10 @@ window.AlchemyGame = (() => {
 
   function renderPotionStage() {
     const item = pickNextItem('potion');
-    if (!item) return;
+    if (!item) {
+      if (state.reviewMode.potion) showChallengeCompleteModal('potion', { fromReview: true });
+      return;
+    }
     state.stageToken += 1;
     const myToken = state.stageToken;
     state.potionStep1Done = false;
@@ -2072,7 +2165,7 @@ window.AlchemyGame = (() => {
           els.potionFeedback.classList.remove('hidden');
           showTitleBanner(els.potionTitleBanner, unlockedTitles);
           showPotionAward(els.potionGemAward, potionId);
-          els.btnPotionNext.classList.remove('hidden');
+          completePotionOrOreRound('potion', item, potionId, myToken);
           playItemVoice(item, 'alchemy/p_ok2_shared.mp3', '太棒了！完全答對，成功調配出專屬功能魔藥！');
         } else {
           recordAndShowMistake(els.potionMistakeBadge, item.id);
@@ -2214,7 +2307,7 @@ window.AlchemyGame = (() => {
               els.oreFeedback.classList.remove('hidden');
               showTitleBanner(els.oreTitleBanner, unlockedTitles);
               showGemAward(els.oreGemAward, gemId);
-              els.btnOreNext.classList.remove('hidden');
+              completePotionOrOreRound('ore', item, gemId, myToken);
               els.btnOreNext.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
               playItemVoice(item, 'alchemy/o_ok2_shared.mp3', '答對了！恭喜鍛造出閃亮的傳奇寶石！');
             } else {
@@ -2246,7 +2339,10 @@ window.AlchemyGame = (() => {
 
   function renderOreStage() {
     const item = pickNextItem('ore');
-    if (!item) return;
+    if (!item) {
+      if (state.reviewMode.ore) showChallengeCompleteModal('ore', { fromReview: true });
+      return;
+    }
     state.stageToken += 1;
     const myToken = state.stageToken;
     state.oreStep1Done = false;
@@ -2392,7 +2488,7 @@ window.AlchemyGame = (() => {
           els.oreFeedback.classList.remove('hidden');
           showTitleBanner(els.oreTitleBanner, unlockedTitles);
           showGemAward(els.oreGemAward, gemId);
-          els.btnOreNext.classList.remove('hidden');
+          completePotionOrOreRound('ore', item, gemId, myToken);
           playItemVoice(item, 'alchemy/o_ok2_shared.mp3', '答對了！恭喜鍛造出閃亮的傳奇寶石！');
         } else {
           recordAndShowMistake(els.oreMistakeBadge, item.id);
@@ -3299,7 +3395,7 @@ window.AlchemyGame = (() => {
         window.FarmSound.strokeOk();
         const mode = btn.getAttribute('data-alchemy-mode');
         hideChallengeCompleteModal();
-        if (mode === 'idiom' || mode === 'fusion') {
+        if (mode && state.reviewMode[mode] !== undefined) {
           state.reviewMode[mode] = false;
           state.reviewQueue[mode] = [];
         }
@@ -3316,8 +3412,8 @@ window.AlchemyGame = (() => {
       window.FarmSound.strokeOk();
       window.FarmSound.stopSpeak();
       hideChallengeCompleteModal();
-      state.reviewMode = { idiom: false, fusion: false };
-      state.reviewQueue = { idiom: [], fusion: [] };
+      state.reviewMode = { idiom: false, potion: false, ore: false, fusion: false };
+      state.reviewQueue = { idiom: [], potion: [], ore: [], fusion: [] };
       if (state.currentView === 'idiom' || state.currentView === 'pets') state.hubCabinetTab = 'pets';
       else if (state.currentView === 'potion') state.hubCabinetTab = 'potions';
       else if (state.currentView === 'ore') state.hubCabinetTab = 'gems';
@@ -3459,6 +3555,15 @@ window.AlchemyGame = (() => {
     els.btnPotionNext.addEventListener('click', () => {
       window.FarmSound.unlockVoice();
       window.FarmSound.strokeOk();
+      const reviewDone = state.reviewMode.potion && state.reviewQueue.potion.length === 0;
+      const normalDone = !state.reviewMode.potion && getModeScopeStatus('potion').allDone;
+      if (reviewDone || normalDone) {
+        const cur = currentPotion();
+        const save = window.FarmStorage.getAlchemyState(state.gradeId);
+        const potionId = cur && SVG() ? SVG().pickPotionForItem(cur.id, save.collectedPotions) : 'love';
+        showChallengeCompleteModal('potion', { fromReview: reviewDone, lastPotionId: potionId });
+        return;
+      }
       renderPotionStage();
     });
 
@@ -3477,6 +3582,14 @@ window.AlchemyGame = (() => {
     els.btnOreNext.addEventListener('click', () => {
       window.FarmSound.unlockVoice();
       window.FarmSound.strokeOk();
+      const reviewDone = state.reviewMode.ore && state.reviewQueue.ore.length === 0;
+      const normalDone = !state.reviewMode.ore && getModeScopeStatus('ore').allDone;
+      if (reviewDone || normalDone) {
+        const cur = currentOre();
+        const gemId = (cur && cur.gemId) || (cur && SVG() ? SVG().pickGemForItem(cur.id) : 'sapphire');
+        showChallengeCompleteModal('ore', { fromReview: reviewDone, lastGemId: gemId });
+        return;
+      }
       renderOreStage();
     });
 
@@ -3537,9 +3650,9 @@ window.AlchemyGame = (() => {
         window.FarmStorage.clearAlchemy(state.gradeId);
         state.petActionMode = null;
         state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
-        state.reviewQueue = { idiom: [], fusion: [] };
-        state.reviewMode = { idiom: false, fusion: false };
-        state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
+        state.reviewQueue = { idiom: [], potion: [], ore: [], fusion: [] };
+        state.reviewMode = { idiom: false, potion: false, ore: false, fusion: false };
+        state.sessionWrongIds = { idiom: new Set(), potion: new Set(), ore: new Set(), fusion: new Set() };
         state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
         state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
         state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };
@@ -3563,9 +3676,9 @@ window.AlchemyGame = (() => {
     cacheEls();
     setSelectedLessons([Number(lessonNum)]);
     state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
-    state.reviewQueue = { idiom: [], fusion: [] };
-    state.reviewMode = { idiom: false, fusion: false };
-    state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
+    state.reviewQueue = { idiom: [], potion: [], ore: [], fusion: [] };
+    state.reviewMode = { idiom: false, potion: false, ore: false, fusion: false };
+    state.sessionWrongIds = { idiom: new Set(), potion: new Set(), ore: new Set(), fusion: new Set() };
     state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };
@@ -3608,9 +3721,9 @@ window.AlchemyGame = (() => {
     applyLessonSelection();
     state.petActionMode = null;
     state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
-    state.reviewQueue = { idiom: [], fusion: [] };
-    state.reviewMode = { idiom: false, fusion: false };
-    state.sessionWrongIds = { idiom: new Set(), fusion: new Set() };
+    state.reviewQueue = { idiom: [], potion: [], ore: [], fusion: [] };
+    state.reviewMode = { idiom: false, potion: false, ore: false, fusion: false };
+    state.sessionWrongIds = { idiom: new Set(), potion: new Set(), ore: new Set(), fusion: new Set() };
     state.currentItem = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastItemId = { idiom: null, potion: null, ore: null, fusion: null };
     state.lastOrder = { idiom: '', potion: '', ore: '', fusion: '' };

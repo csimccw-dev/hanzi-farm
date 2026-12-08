@@ -77,6 +77,7 @@ window.PetBattle = (() => {
     inArena: false,
     stageSpec: null,
     questions: [],
+    sessionWrongQuestions: [],
     qIndex: 0,
     answeredCurrent: false,
     petId: 'starfox',
@@ -192,6 +193,8 @@ window.PetBattle = (() => {
       resultMonsterCard: document.getElementById('battle-result-monster-card'),
       resultBreakdown: document.getElementById('battle-result-breakdown'),
       resultEaten: document.getElementById('battle-result-eaten'),
+      btnResultRetryWrong: document.getElementById('btn-battle-result-retry-wrong'),
+      btnResultPets: document.getElementById('btn-battle-result-pets'),
       btnResultRetry: document.getElementById('btn-battle-result-retry'),
       btnResultLobby: document.getElementById('btn-battle-result-lobby')
     };
@@ -1053,6 +1056,7 @@ window.PetBattle = (() => {
     state.stageSpec = resolvedStageSpec;
     state.activeMonster = spawnRandomMonster(Boolean(resolvedStageSpec.isBoss));
     state.questions = questions;
+    state.sessionWrongQuestions = [];
     state.qIndex = 0;
     state.answeredCurrent = false;
     state.petStats = pStats;
@@ -1614,6 +1618,9 @@ window.PetBattle = (() => {
       const nextPetHp = Math.max(0, state.petHp - dmgToPet);
       const targetKo = nextPetHp <= 0;
       window.FarmStorage.addBattleWrongQuestion(state.bookId, curQ);
+      if (!state.sessionWrongQuestions.some((q) => q && q.id === curQ.id)) {
+        state.sessionWrongQuestions.push(curQ);
+      }
       if (els.tutorBadge) els.tutorBadge.textContent = '🧑‍🏫 國語小家教解析（已收錄進錯題本）：';
 
       if (els.tutorExp) {
@@ -1800,6 +1807,16 @@ window.PetBattle = (() => {
       }
     }
 
+    if (els.btnResultRetryWrong) {
+      const stageWrongs = (state.sessionWrongQuestions || []).filter(Boolean);
+      if (stageWrongs.length > 0) {
+        els.btnResultRetryWrong.textContent = `🔥 錯題再答一次（${stageWrongs.length} 題）`;
+        els.btnResultRetryWrong.classList.remove('hidden');
+      } else {
+        els.btnResultRetryWrong.classList.add('hidden');
+      }
+    }
+
     if (window.FarmAppSync && typeof window.FarmAppSync.refreshTopStepper === 'function') {
       window.FarmAppSync.refreshTopStepper();
     }
@@ -1915,6 +1932,32 @@ window.PetBattle = (() => {
     }
     if (els.btnNextQ) {
       els.btnNextQ.addEventListener('click', advanceBattle);
+    }
+    if (els.btnResultRetryWrong) {
+      els.btnResultRetryWrong.addEventListener('click', () => {
+        const wrongs = (state.sessionWrongQuestions || []).filter(Boolean);
+        if (wrongs.length === 0) return;
+        startStage({
+          id: 'battle-session-wrong',
+          term: (state.stageSpec && state.stageSpec.term) || 'all',
+          title: `🔥 本戰錯題複習（${wrongs.length} 題）`,
+          monsterType: wrongs[0].category || 'typo',
+          category: 'mixed',
+          count: wrongs.length,
+          isBoss: false,
+          isRevenge: true,
+          customQuestions: wrongs,
+          expReward: 35,
+          crystalReward: 2
+        });
+      });
+    }
+    if (els.btnResultPets) {
+      els.btnResultPets.addEventListener('click', () => {
+        if (window.FarmAppSync && typeof window.FarmAppSync.openAlchemy === 'function') {
+          window.FarmAppSync.openAlchemy({ openPets: true });
+        }
+      });
     }
     if (els.btnResultRetry) {
       els.btnResultRetry.addEventListener('click', () => {
