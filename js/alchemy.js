@@ -1546,12 +1546,29 @@ window.AlchemyGame = (() => {
     return state.currentItem.potion || pickNextItem('potion');
   }
 
+  function isTruePolyphoneCompareItem(item) {
+    if (!item || !Array.isArray(item.items) || item.items.length < 2) return false;
+    const chars = new Set(item.items.map((e) => String(e.targetChar || '').trim()).filter(Boolean));
+    const answers = new Set(item.items.map((e) => String(e.answer || '').trim()).filter(Boolean));
+    return chars.size === 1 && answers.size >= 2;
+  }
+
+  function playPotionCompareVoice(item, opts = {}) {
+    if (!item) return;
+    if (isTruePolyphoneCompareItem(item) && !item.ttsOnly) {
+      playItemVoice(item, item.spokenKey || 'alchemy/compare-pron-q.mp3', item.spokenPrompt || item.title, null, opts);
+      return;
+    }
+    const text = item.spokenPrompt || '課本生字注音大挑戰！請替畫面上每個詞語，選出正確的注音吧！';
+    window.FarmSound.speak(text, null, opts);
+  }
+
   function speakPotionPrompt() {
     const item = currentPotion();
     if (!item) return;
     window.FarmSound.unlockVoice();
     if (item.compareMode === 'pronunciation') {
-      playItemVoice(item, item.spokenKey || 'alchemy/compare-pron-q.mp3', item.spokenPrompt || item.title, null, { userInitiated: true });
+      playPotionCompareVoice(item, { userInitiated: true });
       return;
     }
     if (state.potionStep1Done && !state.potionResolved) {
@@ -1585,6 +1602,42 @@ window.AlchemyGame = (() => {
             <span class="compare-summary-words">${g.words.map(escapeHtml).join('、')}</span>
           </div>
         `).join('')}
+      </div>
+    `;
+  }
+
+  function highlightWordWithRuby(sentence, targetWord) {
+    const text = String(sentence || '');
+    const word = String(targetWord || '');
+    if (!text) return '';
+    if (!word || !text.includes(word)) return rubyHtml(text);
+    const parts = text.split(word);
+    const wrappedTarget = `<mark class="fusion-ex-hl">${rubyHtml(word)}</mark>`;
+    return parts.map((p) => rubyHtml(p)).join(wrappedTarget);
+  }
+
+  function renderFusionSentenceSummaryHtml(tasks) {
+    if (!Array.isArray(tasks) || tasks.length === 0) return '';
+    const colClass = tasks.length === 3 ? 'cols-3' : '';
+    const rubyCls = getRubyClass();
+    return `
+      <div class="compare-summary-box fusion-notes-box ${colClass}">
+        <div class="fusion-notes-head">📝 融合筆記・造句練習</div>
+        <div class="fusion-notes-grid ${colClass}">
+          ${tasks.map((tk) => {
+            const sentence = String(tk.example || tk.tip || '').trim();
+            const wordLabel = `${tk.resultWord}（${tk.answerRadical}部）`;
+            return `
+              <div class="compare-summary-col fusion-note-col">
+                <div class="fusion-note-head">
+                  <span class="compare-summary-label">${escapeHtml(wordLabel)}</span>
+                  <button type="button" class="fusion-note-speak-btn" data-speak="${escapeHtml(sentence)}" title="朗讀造句" aria-label="朗讀「${escapeHtml(tk.resultWord)}」造句">🔊</button>
+                </div>
+                <div class="fusion-note-sentence ${rubyCls}">${highlightWordWithRuby(sentence, tk.resultWord)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   }
@@ -1694,7 +1747,7 @@ window.AlchemyGame = (() => {
       grid.appendChild(card);
     });
 
-    playItemVoice(item, item.spokenKey || 'alchemy/compare-pron-q.mp3', item.spokenPrompt || item.title);
+    playPotionCompareVoice(item);
   }
 
   function renderPotionStage() {
@@ -2284,7 +2337,7 @@ window.AlchemyGame = (() => {
         ? `<span class="cmp-blank-group zy-left">${zySpan}<span class="cmp-char-blank">？</span></span>`
         : `<span class="cmp-blank-group zy-right"><span class="cmp-char-blank">？</span>${zySpan}</span>`;
       const spokenWordAndMeaning = t.clue
-        ? `${t.resultWord || t.resultChar}，${t.clue}`
+        ? `${t.resultWord || t.resultChar}，意思是：${t.clue}`
         : (t.resultWord || t.resultChar);
       const lowGrade = isLowGradeBook();
       card.innerHTML = `
@@ -2298,7 +2351,7 @@ window.AlchemyGame = (() => {
           <span>${rubyHtml(t.before)}</span>${blankGroupHtml}<span>${rubyHtml(t.after)}</span>
           <button type="button" class="fusion-word-speak-btn" title="朗讀「${escapeHtml(t.resultWord)}」與詞義" aria-label="朗讀「${escapeHtml(t.resultWord)}」與詞義">🔊</button>
         </div>
-        <div class="fusion-clue-desc ${getRubyClass()}">💡 詞義：${rubyHtml(t.clue)}</div>
+        <div class="fusion-clue-desc ${getRubyClass()}"><span class="fusion-clue-label">💡 詞義：</span><span class="fusion-clue-body">${rubyHtml(t.clue)}</span></div>
         <div class="compare-choice-row ${choiceRowClass}">
           ${shuffledRunes.map((r) => `<button type="button" class="compare-choice-btn rune-btn" data-rad="${escapeHtml(r.radical)}"><span class="mini-rune-ico">${escapeHtml(r.icon)}</span><span>${escapeHtml(r.radical)}</span></button>`).join('')}
         </div>
@@ -2360,12 +2413,21 @@ window.AlchemyGame = (() => {
               updateCrystalBadges();
               window.FarmSound.success();
               if (summaryEl) {
-                summaryEl.innerHTML = renderCompareSummaryHtml(
-                  tasks.map((tk) => ({
-                    label: `${tk.resultWord}（${tk.answerRadical}部）`,
-                    words: [tk.clue]
-                  }))
-                );
+                summaryEl.innerHTML = renderFusionSentenceSummaryHtml(tasks);
+                summaryEl.querySelectorAll('.fusion-note-speak-btn').forEach((sBtn) => {
+                  sBtn.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    window.FarmSound.unlockVoice();
+                    const line = sBtn.dataset.speak || '';
+                    if (!line) return;
+                    sBtn.classList.remove('speaking');
+                    void sBtn.offsetWidth;
+                    sBtn.classList.add('speaking');
+                    window.FarmSound.speak(line, () => {
+                      sBtn.classList.remove('speaking');
+                    }, { userInitiated: true });
+                  });
+                });
               }
               setBubble(els.fusionBubble, `太神了！核心【${displayStem}】家族全部融合成功！習得【${spellMeta.name}】！`, 'bubble-ok');
               els.fusionFeedback.className = 'alchemy-feedback ok';

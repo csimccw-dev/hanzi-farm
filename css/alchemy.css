@@ -3572,3 +3572,278 @@ body.alchemy-fullscreen .stat-pill {
   0% { transform: rotate(var(--ang)) translateY(0) scale(0.4); opacity: 1; }
   100% { transform: rotate(var(--ang)) translateY(calc(-1 * var(--dist))) scale(1.05); opacity: 0; }
 }
+
+/* ==================== V102 ALCHEMY READABILITY, FUSION NOTES & ZHUYIN UPGRADE ==================== */
+.alchemy-rpg-stage {
+  grid-template-columns: 222px minmax(0, 1fr);
+}
+
+.drawer-back-hub-btn {
+  font-size: 0.98rem;
+  padding: 9px 12px;
+}
+
+.drawer-title {
+  font-size: 1.04rem;
+}
+
+.drawer-crystal {
+  font-size: 1rem;
+  padding: 3px 10px;
+}
+
+.drawer-stage-pill {
+  font-size: 0.96rem;
+  padding: 7px 10px;
+}
+
+.drawer-speak-btn {
+  font-size: 1rem;
+  padding: 10px 12px;
+}
+
+.drawer-gems-label {
+  font-size: 0.94rem;
+}
+
+.drawer-gem-qty {
+  font-size: 0.88rem;
+}
+
+.quest-mode-badge,
+.quest-speak-btn {
+  font-size: 1rem;
+  padding: 5px 15px;
+}
+
+.cmp-hero-title {
+  font-size: 1.45rem;
+  margin-bottom: 6px;
+}
+
+.cmp-hero-title.has-zy-ruby {
+  line-height: 2.38 !important;
+}
+
+.cmp-hero-sub {
+  font-size: 1.12rem;
+  line-height: 1.55;
+  margin-top: 4px;
+}
+
+.cmp-hero-sub.has-zy-ruby {
+  line-height: 2.45 !important;
+}
+
+.compare-prog-pill {
+  font-size: 1.08rem;
+  padding: 6px 20px;
+}
+
+.compare-word-text {
+  font-size: clamp(1.75rem, 2.7vw, 2.2rem);
+}
+
+.compare-choice-btn {
+  font-size: 1.22rem;
+  padding: 9px 12px;
+}
+
+.compare-choice-row.choices-3 .compare-choice-btn,
+.compare-choice-row.choices-4 .compare-choice-btn {
+  font-size: 1.1rem;
+  padding: 8px 8px;
+}
+
+.compare-choice-btn.rune-btn {
+  font-size: 1.12rem;
+  padding: 8px 8px;
+}
+
+.compare-card-badge {
+  font-size: 1.04rem;
+}
+
+.fusion-tab-btn {
+  font-size: 1.04rem;
+  padding: 7px 16px;
+}
+
+.mini-rad-slot {
+  font-size: 0.96rem;
+  padding: 5px 10px;
+}
+
+.fusion-mini-layout-tag {
+  font-size: 0.96rem;
+  padding: 3px 12px;
+}
+
+.cmp-blank-zy {
+  font-size: 1.08rem;
+  padding: 4px 10px;
+}
+
+.pair-meta-top {
+  font-size: 1.04rem;
+}
+
+.pair-meta-desc {
+  font-size: 0.96rem;
+}
+
+.alchemist-speech-bubble,
+.alchemy-feedback {
+  font-size: 1.06rem;
+  line-height: 1.55;
+  padding: 10px 22px;
+}
+
+.compare-summary-label {
+  font-size: 1.04rem;
+  padding: 4px 14px;
+}
+
+.compare-summary-words {
+  font-size: 1.06rem;
+}
+
+/* Fix Fusion upper clue layout so 詞義： never breaks across lines as a skinny flex column */
+.fusion-clue-desc {
+  display: block;
+  width: 100%;
+  min-height: auto;
+  text-align: left;
+  background: rgba(245, 243, 255, 0.72);
+  border: 1.5px solid #DDD6FE;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: #334155;
+  line-height: 1.55;
+}
+
+.fusion-clue-desc.has-zy-ruby,
+.fusion-clue-desc.has-zy-hard {
+  line-height: 2.45 !important;
+  padding-top: 10px;
+}
+
+.fusion-clue-label {
+  display: inline;
+  font-weight: 900;
+  color: #5B21B6;
+  white-space: nowrap;
+  margin-right: 2px;
+}
+
+.fusion-clue-body {
+  display: inline;
+}
+
+/* Lower Fusion Notes: Example Sentences (造句) */
+.fusion-notes-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.fusion-notes-head {
+  font-size: 1.08rem;
+  font-weight: 900;
+  color: #4C1D95;
+  text-align: center;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed #A7F3D0;
+}
+
+.fusion-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.fusion-notes-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.fusion-note-col {
+  align-items: flex-start;
+  text-align: left;
+  background: #FFFFFF;
+  border: 1.5px solid #A7F3D0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.fusion-note-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fusion-note-speak-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid #60A5FA;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.96rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.fusion-note-speak-btn:hover {
+  background: #DBEAFE;
+  transform: scale(1.06);
+}
+
+.fusion-note-speak-btn.speaking {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+}
+
+.fusion-note-sentence {
+  font-size: 1.06rem;
+  font-weight: 800;
+  color: #1E293B;
+  line-height: 1.6;
+  width: 100%;
+}
+
+.fusion-note-sentence.has-zy-ruby,
+.fusion-note-sentence.has-zy-hard {
+  line-height: 2.45 !important;
+}
+
+.fusion-ex-hl {
+  background: #FEF08A;
+  color: #78350F;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+@media (max-width: 1020px) {
+  .alchemy-rpg-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .fusion-notes-grid,
+  .fusion-notes-grid.cols-3 {
+    grid-template-columns: 1fr;
+  }
+}

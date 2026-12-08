@@ -96,7 +96,8 @@
       char: '當／清',
       title: '常寫錯的注音：「當」然 ＆ 「清」潔',
       subtitle: '注意舌根鼻音韻母「ㄤ」和「ㄧㄥ」，不要拼成 ㄉㄢ 或 ㄑㄧㄣ 喔！一起在同頁選出正確讀音！',
-      spokenKey: 'alchemy/compare-pron-q.mp3',
+      spokenKey: '',
+      ttsOnly: true,
       spokenPrompt: '常寫錯的注音挑戰！請小心分辨當然和清潔的正確注音吧！',
       items: [
         { word: '當然', targetChar: '當', choices: ['ㄉㄤ', 'ㄉㄢ'], answer: 'ㄉㄤ', hint: '「當」然的韻母是 ㄤ，念 ㄉㄤ（○），不是 ㄉㄢ（×）喔！' },

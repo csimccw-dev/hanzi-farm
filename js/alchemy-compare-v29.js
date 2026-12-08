@@ -823,8 +823,9 @@
             char: charList,
             title: `課本生字注音同頁特訓（${chunk.map((c) => `「${c.targetChar}」`).join('')}）`,
             subtitle: `一起把這 ${chunk.length} 個生字的詞語擺在同一頁，仔細分辨正確的注音聲調與韻母！`,
-            spokenKey: 'alchemy/compare-pron-q.mp3',
-            spokenPrompt: '生字注音同頁大挑戰！請替畫面上每個詞語選出正確的注音！',
+            spokenKey: '',
+            ttsOnly: true,
+            spokenPrompt: '課本生字注音大挑戰！請替畫面上每個詞語，選出正確的注音吧！',
             items: chunk,
             summaryGroups: [
               {
