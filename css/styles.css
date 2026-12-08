@@ -10389,106 +10389,61 @@ body:not(.passcode-locked) {
   touch-action: pan-x;
 }
 
-/* Tablet Landscape Top Bar: single neat horizontal line with uniform button heights */
-@media (min-width: 960px) and (max-width: 1280px) {
-  .top-bar {
-    flex-wrap: nowrap;
-    gap: 8px;
-    padding: 7px 12px;
+/* Tablet Top Bar (Portrait & Landscape up to 1366px): spacious 2-row layout with large 16px labels & >=14px sublabels */
+@media (min-width: 600px) and (max-width: 1366px) {
+  .top-bar,
+  body.writing-focus-mode .top-bar {
+    flex-direction: column !important;
+    flex-wrap: wrap !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+    margin-bottom: 10px !important;
   }
 
   .contextual-nav-icons {
-    gap: 6px;
-    flex-shrink: 1;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .contextual-nav-icons .nav-icon-btn,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-btn {
     min-width: 0;
+    min-height: 54px;
+    max-height: none;
+    padding: 6px 10px !important;
+    gap: 8px !important;
+    justify-content: center;
+    border-radius: 14px;
   }
 
-  .nav-icon-btn {
-    min-height: 44px;
-    max-height: 48px;
-    padding: 4px 9px 4px 6px;
-    gap: 6px;
-    flex-shrink: 1;
+  .contextual-nav-icons .nav-icon-img,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-img {
+    width: 36px !important;
+    height: 36px !important;
   }
 
-  .nav-icon-img {
-    width: 30px;
-    height: 30px;
-  }
-
-  .nav-icon-text strong {
-    font-size: 0.78rem;
+  .contextual-nav-icons .nav-icon-text strong,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-text strong {
+    font-size: 1rem !important;
+    line-height: 1.2;
   }
 
   .nav-sub-row {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     flex-wrap: nowrap;
     white-space: nowrap;
   }
 
-  .nav-icon-sub,
-  .nav-icon-badge,
-  .nav-current-tag {
-    font-size: 0.68rem;
+  .contextual-nav-icons .nav-icon-sub,
+  .contextual-nav-icons .nav-icon-badge {
+    font-size: 0.875rem !important;
+    line-height: 1.2;
     white-space: nowrap;
-  }
-
-  .top-utility-tools {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    gap: 5px;
-  }
-
-  .top-lesson-pill {
-    font-size: 0.76rem;
-    padding: 4px 9px;
-  }
-
-  .voice-guide-pill-btn {
-    padding: 5px 10px;
-    font-size: 0.78rem;
-  }
-}
-
-/* Tablet Portrait Top Bar: crisp 4-column nav bar + centered utilities */
-@media (min-width: 600px) and (max-width: 959px) {
-  .top-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 7px 10px;
-    margin-bottom: 10px;
-  }
-
-  .contextual-nav-icons {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    width: 100%;
-  }
-
-  .nav-icon-btn {
-    min-width: 0;
-    padding: 5px 6px;
-    gap: 6px;
-    justify-content: center;
-    min-height: 44px;
-  }
-
-  .nav-icon-img {
-    width: 30px;
-    height: 30px;
-  }
-
-  .nav-icon-text strong {
-    font-size: 0.78rem;
-  }
-
-  .nav-icon-sub,
-  .nav-icon-badge {
-    font-size: 0.68rem;
   }
 
   .nav-current-tag {
@@ -10496,8 +10451,160 @@ body:not(.passcode-locked) {
   }
 
   .top-utility-tools {
-    justify-content: center;
-    gap: 8px;
+    justify-content: center !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .top-utility-tools .top-lesson-pill,
+  .top-utility-tools .voice-guide-pill-btn,
+  body.writing-focus-mode .top-utility-tools .voice-guide-pill-btn {
+    font-size: 0.94rem !important;
+    padding: 6px 13px !important;
+    min-height: 38px;
+  }
+
+  .top-utility-tools .top-lesson-pill .lesson-view-tag {
+    font-size: 0.875rem !important;
+  }
+}
+
+/* Global Tablet Readability Floor (>= 14px across ALL tablet viewports & screens) */
+@media (min-width: 600px) and (max-width: 1366px) {
+  .portal-pub-btn,
+  .portal-sem-btn {
+    font-size: 0.95rem !important;
+  }
+
+  .portal-grade-btn strong {
+    font-size: 0.96rem !important;
+  }
+
+  .portal-grade-btn span {
+    font-size: 0.875rem !important;
+  }
+
+  .portal-preset-btn {
+    font-size: 0.9rem !important;
+    padding: 5px 11px;
+  }
+
+  .portal-range-label {
+    min-width: 0;
+    flex: 1 1 0;
+    font-size: 0.92rem !important;
+  }
+
+  .portal-range-select {
+    font-size: 0.92rem !important;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .portal-lesson-check-btn {
+    font-size: 0.9rem !important;
+    padding: 5px 4px;
+  }
+
+  .portal-lesson-progress-pill,
+  .portal-mode-badge {
+    font-size: 0.9rem !important;
+  }
+
+  .portal-mode-icon-body h3 {
+    font-size: 1.08rem !important;
+  }
+
+  .portal-mode-icon-body p {
+    font-size: 0.92rem !important;
+    line-height: 1.35;
+  }
+
+  /* Animal Farm & Jigsaw Town */
+  .dock-roster-name,
+  .dock-roster-more {
+    font-size: 0.92rem !important;
+  }
+
+  .dock-roster-avatar {
+    width: 30px;
+    height: 30px;
+  }
+
+  .farm-puzzle-toggle-btn,
+  .farm-town-hub-btn,
+  #farm-town-puzzle-pill {
+    font-size: 0.94rem !important;
+  }
+
+  .farm-quest-tag,
+  .farm-quest-prog,
+  .farm-banner,
+  .gacha-shelf-title,
+  .gacha-tray-empty,
+  .gacha-station-sub {
+    font-size: 0.92rem !important;
+  }
+
+  .pano-zone-badge,
+  .pano-zone-foot,
+  .town-pano-foot,
+  .town-stat-pill {
+    font-size: 0.875rem !important;
+  }
+
+  /* Stroke Writing */
+  .stroke-lesson-divider {
+    font-size: 0.875rem !important;
+  }
+
+  .stroke-picker-mini-btn,
+  .stroke-picker-scope {
+    font-size: 0.9rem !important;
+  }
+
+  .back-btn,
+  .step-badge,
+  .preview-label,
+  .write-speak-btn,
+  .write-panel-tag,
+  .clue-title,
+  .progress-label,
+  .replay-demo-btn,
+  body.writing-focus-mode .back-btn,
+  body.writing-focus-mode .step-badge,
+  body.writing-focus-mode .write-panel-tag {
+    font-size: 0.94rem !important;
+  }
+
+  /* Alchemy & Battle */
+  .hub-pet-dex-cta,
+  .battle-book-pill,
+  .stage-card-desc,
+  .battle-pet-dex-cta,
+  .battle-upgrade-cta,
+  .battle-squad-eyebrow,
+  .battle-overall-stats,
+  .trio-elem-pill,
+  .trio-status-pill,
+  .trio-pet-stats,
+  .trio-select-cta,
+  .squad-starter-desc,
+  .battle-dex-pill,
+  .battle-wrong-pill,
+  .battle-term-sub,
+  .stage-type-badge,
+  .stage-stars-tag,
+  .stage-reward-row,
+  .stage-fight-btn {
+    font-size: 0.92rem !important;
+  }
+
+  .voice-guide-pill-btn {
+    font-size: 0.94rem !important;
   }
 }
 
@@ -10519,20 +10626,12 @@ body:not(.passcode-locked) {
     height: 54px;
   }
 
-  .portal-mode-icon-body h3 {
-    font-size: 0.96rem;
-  }
-
-  .portal-mode-icon-body p {
-    font-size: 0.76rem;
-  }
-
   .portal-lesson-checks {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-/* Home Portal & Farm Landscape Tablet (e.g. iPad 1024x768, 1180x820): fit everything comfortably above the fold */
+/* Home Portal & Farm Landscape Tablet (e.g. iPad 1024x768, 1180x820): clean fit with readable text */
 @media (min-width: 900px) and (max-height: 860px) {
   .grade-landing {
     padding-top: 4px;
@@ -10566,19 +10665,15 @@ body:not(.passcode-locked) {
   .portal-pub-btn,
   .portal-sem-btn {
     padding: 6px 8px;
-    font-size: 0.84rem;
+  }
+
+  .portal-grade-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .portal-grade-btn {
-    padding: 6px 4px;
-  }
-
-  .portal-grade-btn strong {
-    font-size: 0.82rem;
-  }
-
-  .portal-grade-btn span {
-    font-size: 0.68rem;
+    padding: 6px 6px;
   }
 
   .portal-range-row {
@@ -10586,13 +10681,8 @@ body:not(.passcode-locked) {
   }
 
   .portal-lesson-checks {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 4px;
-  }
-
-  .portal-lesson-check-btn {
-    padding: 4px 2px;
-    font-size: 0.74rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .portal-mode-icons-list {
@@ -10609,24 +10699,16 @@ body:not(.passcode-locked) {
     height: 52px;
   }
 
-  .portal-mode-icon-body h3 {
-    font-size: 0.96rem;
-  }
-
-  .portal-mode-icon-body p {
-    font-size: 0.76rem;
-  }
-
   /* Animal Farm landscape sizing: keep full mural aspect-ratio scaled proportionally inside viewport */
   .farm-scene.is-pano-multi {
-    max-width: min(100%, 740px);
+    max-width: min(100%, 720px);
     margin-left: auto;
     margin-right: auto;
     padding-bottom: 8px;
   }
 
   .farm-scene.is-pano-single {
-    max-width: min(100%, 620px);
+    max-width: min(100%, 600px);
     margin-left: auto;
     margin-right: auto;
   }
@@ -10638,7 +10720,7 @@ body:not(.passcode-locked) {
 
   .farm-caption {
     margin-top: 2px;
-    font-size: 0.82rem;
+    font-size: 0.92rem;
     padding: 6px 12px;
   }
 
@@ -10681,6 +10763,7 @@ body:not(.passcode-locked) {
     font-size: 1.25rem;
   }
 }
+
 
 
 
