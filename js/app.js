@@ -1616,12 +1616,11 @@
       uniqueAnimals.slice(0, maxShow).forEach((a) => {
         const chip = document.createElement('div');
         const isOwnedHere = adoptedInSelected.has(a.id);
-        const isFresh = !gradeOwned.has(a.id);
-        chip.className = `dock-roster-chip ${isOwnedHere ? 'is-owned' : (isFresh ? 'is-fresh' : '')}`.trim();
-        chip.title = `${a.name}${isOwnedHere ? '（本區已領養）' : (isFresh ? '（本冊尚未遇見！）' : '')}`;
+        chip.className = `dock-roster-chip ${isOwnedHere ? 'is-owned' : ''}`.trim();
+        chip.title = `${a.name}${isOwnedHere ? '（本區已領養）' : ''}`;
         const badgeHtml = isOwnedHere
           ? '<span class="dock-roster-badge is-owned">✓</span>'
-          : (isFresh ? '<span class="dock-roster-badge is-new">NEW</span>' : '');
+          : '';
         chip.innerHTML = `<span class="dock-roster-avatar">${renderAnimalSVG(a.id, 'standing')}</span><span class="dock-roster-name">${a.name}</span>${badgeHtml}`;
         rosterStripEl.appendChild(chip);
       });
