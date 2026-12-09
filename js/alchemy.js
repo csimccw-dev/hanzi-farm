@@ -10,6 +10,7 @@ window.AlchemyGame = (() => {
     hubCabinetTab: 'pets',
     petWorkbenchTab: 'potions',
     petActionMode: null,
+    previewPetStage: null,
     stageToken: 0,
     queues: { idiom: [], potion: [], ore: [], fusion: [] },
     reviewQueue: { idiom: [], potion: [], ore: [], fusion: [] },
@@ -643,7 +644,7 @@ window.AlchemyGame = (() => {
 
     if (mode === 'idiom') {
       const isWord = isGrade1Book();
-      const pet = opts.hatchedPet || (SVG() ? SVG().getLessonPet(state.lessonNum) : null);
+      const pet = opts.hatchedPet || (SVG() ? SVG().getLessonPet(state.lessonNum, state.gradeId) : null);
       if (pillEl) pillEl.textContent = fromReview ? '🔥 錯題複習全部完成！' : `🎊 ${lessonLabel} 挑戰達成！`;
       if (heroEl) heroEl.innerHTML = '';
       if (titleEl) {
@@ -657,11 +658,12 @@ window.AlchemyGame = (() => {
           : `所有題目全部破關！魔法寵物已經順利孵化並加入你的夥伴名單囉！`;
       }
       if (petBoxEl && pet && SVG()) {
+        const petEvo = SVG().getPetEvolutionByGrade(pet.id, state.gradeId);
         petBoxEl.classList.remove('hidden');
         petBoxEl.innerHTML = `
-          <div class="complete-pet-img">${SVG().renderPetSVG(pet.id, false)}</div>
+          <div class="complete-pet-img">${SVG().renderPetSVG(pet.id, false, state.gradeId)}</div>
           <div class="complete-pet-info">
-            <div class="complete-pet-name">🐾 收服並孵化魔法寵物【${escapeHtml(pet.name)}】！</div>
+            <div class="complete-pet-name">🐾 收服並孵化魔法寵物【${escapeHtml(petEvo.current.name)}】！</div>
             <div class="complete-pet-desc">${escapeHtml(pet.desc)}</div>
           </div>
         `;
@@ -952,7 +954,7 @@ window.AlchemyGame = (() => {
       const idProg = getLessonSolvedCount('idiom', ln, save);
       const idGoal = idProg.total;
       if (idGoal > 0 && idProg.done >= idGoal) {
-        const lessonPet = SVG() ? SVG().getLessonPet(ln) : null;
+        const lessonPet = SVG() ? SVG().getLessonPet(ln, state.gradeId) : null;
         if (lessonPet) tryUnlock(lessonPet.id);
       }
     });
@@ -1373,6 +1375,9 @@ window.AlchemyGame = (() => {
     const activeMeta = (SVG() && typeof SVG().getPetMeta === 'function')
       ? SVG().getPetMeta(activeId)
       : petsList.find((p) => p.id === activeId);
+    const activeEvo = (SVG() && activeMeta && typeof SVG().getPetEvolutionByGrade === 'function')
+      ? SVG().getPetEvolutionByGrade(activeMeta.id, state.gradeId)
+      : null;
     const activeData = petsMap[activeId] || null;
     const isUnlocked = Boolean(activeData);
 
@@ -1382,7 +1387,7 @@ window.AlchemyGame = (() => {
         els.petActiveCard.innerHTML = `
           <div class="pet-empty-callout">
             <div class="pet-stage-portrait" style="--pet-hex:${activeMeta.hex};--pet-glow:${activeMeta.glow};">
-              ${SVG() ? SVG().renderPetSVG(activeMeta.id, true) : ''}
+              ${SVG() ? SVG().renderPetSVG(activeMeta.id, true, state.gradeId) : ''}
             </div>
             <div class="pet-empty-title">🥚 尚未收服魔法寵物</div>
             <div class="pet-empty-sub">完成左側「📜 生字成語典故冒險」任一課，即可收服該課專屬魔法寵物！</div>
@@ -1404,17 +1409,19 @@ window.AlchemyGame = (() => {
         const availGemStock = gemsList.reduce((acc, g) => acc + Math.max(0, (gemsMap[g.id] || 0) - (usedGems[g.id] || 0)), 0);
         const availSpellStock = spellsList.reduce((acc, s) => acc + Math.max(0, (collectedSpells[s.id] || 0) - (usedSpells[s.id] || 0)), 0);
 
+        const activeDisplayName = activeEvo ? activeEvo.current.name : activeMeta.name;
+        const activeStageTitle = activeEvo ? activeEvo.current.title : lvl.stageTitle;
         els.petActiveCard.innerHTML = `
           <div class="pet-hero-row">
             <div class="pet-stage-portrait" style="--pet-hex:${activeMeta.hex};--pet-glow:${activeMeta.glow};">
-              ${SVG() ? SVG().renderPetSVG(activeMeta.id, false) : ''}
+              ${SVG() ? SVG().renderPetSVG(activeMeta.id, false, state.gradeId) : ''}
               ${equippedGemMeta && SVG() ? `<div class="pet-equipped-badge" title="配戴寶石：${equippedGemMeta.name}">${SVG().renderGemSVG(equippedGemMeta.id, false)}</div>` : ''}
             </div>
             <div class="pet-hero-meta">
               <div class="pet-name-line">
-                <span class="pet-hero-name">${activeMeta.name}</span>
+                <span class="pet-hero-name">${activeDisplayName}</span>
                 <span class="pet-lv-pill">Lv.${lvl.level}</span>
-                <span class="pet-stage-tag">${lvl.stageTitle}</span>
+                <span class="pet-stage-tag">${activeStageTitle}</span>
               </div>
               <div class="pet-exp-wrap">
                 <div class="pet-exp-track"><div class="pet-exp-fill" style="width:${pct}%"></div></div>
@@ -1455,32 +1462,32 @@ window.AlchemyGame = (() => {
         const unlocked = Boolean(pd);
         const isCurrent = unlocked && p.id === activeId;
         const lvl = window.FarmStorage.getPetLevelInfo((pd && pd.exp) || 0);
-        const shortBadge = p.unlockLesson
-          ? `第${p.unlockLesson}課`
-          : (p.milestone === 'potions3'
-            ? '3瓶魔藥'
-            : (p.milestone === 'gems3'
-              ? '3顆寶石'
-              : (p.milestone === 'spells3' ? '3種魔法' : '寵物Lv3')));
+        const pEvo = (SVG() && typeof SVG().getPetEvolutionByGrade === 'function')
+          ? SVG().getPetEvolutionByGrade(p.id, state.gradeId)
+          : null;
+        const pName = pEvo ? pEvo.current.name : p.name;
+        const pStageTitle = pEvo ? pEvo.current.title : lvl.stageTitle;
+        const shortBadge = p.unlockLesson ? `第${p.unlockLesson}課` : '隱藏寵';
 
         const card = document.createElement('button');
         card.type = 'button';
         card.className = `pet-roster-cell ${unlocked ? 'unlocked' : ''} ${isCurrent ? 'selected' : ''}`.trim();
         card.style.setProperty('--pet-hex', p.hex);
-        card.title = unlocked ? `${p.name}（Lv.${lvl.level}）— 點擊設為出戰夥伴` : `${p.name}：${p.unlockRule}`;
+        card.title = unlocked ? `${pName}（${pStageTitle}・Lv.${lvl.level}）— 點擊設為出戰夥伴` : `${pName}：${p.unlockRule}`;
         card.innerHTML = `
-          <div class="pet-roster-img">${SVG() ? SVG().renderPetSVG(p.id, !unlocked) : ''}</div>
-          <div class="pet-roster-name">${unlocked ? p.name : '???'}</div>
+          <div class="pet-roster-img">${SVG() ? SVG().renderPetSVG(p.id, !unlocked, state.gradeId) : ''}</div>
+          <div class="pet-roster-name">${unlocked ? pName : '???'}</div>
           <div class="pet-roster-lv">${unlocked ? `Lv.${lvl.level}${isCurrent ? ' ★' : ''}` : shortBadge}</div>
         `;
         card.addEventListener('click', () => {
           window.FarmSound.unlockVoice();
           window.FarmSound.strokeOk();
           if (unlocked) {
+            state.previewPetStage = null;
             window.FarmStorage.setActiveMagicPet(state.gradeId, p.id);
             renderHub();
             if (els.cabinetDetail) {
-              els.cabinetDetail.textContent = `🐾 已派出【${p.name}】（Lv.${lvl.level} ${lvl.stageTitle}）陪你冒險！${p.desc}`;
+              els.cabinetDetail.textContent = `🐾 已派出【${pName}】（${pStageTitle}・Lv.${lvl.level}）陪你冒險！${p.desc}`;
             }
           } else {
             const wg = getWritingGateState();
@@ -1588,6 +1595,12 @@ window.AlchemyGame = (() => {
       pillsWrap.appendChild(btn);
     });
     els.lessonPills.appendChild(pillsWrap);
+  }
+
+  function getCurrentGradeNum() {
+    return (SVG() && typeof SVG().getGradeNumFromBookId === 'function')
+      ? SVG().getGradeNumFromBookId(state.gradeId)
+      : 2;
   }
 
   function isGrade1Book() {
@@ -2910,7 +2923,7 @@ window.AlchemyGame = (() => {
 
   function renderIdiomPetPreview(save) {
     if (!els.idiomPetPreview || !SVG()) return;
-    const pet = SVG().getLessonPet(state.lessonNum);
+    const pet = SVG().getLessonPet(state.lessonNum, state.gradeId);
     const owned = Boolean(save.pets && save.pets[pet.id]);
     const idProg = getLessonSolvedCount('idiom', state.lessonNum, save);
     const idGoal = idProg.total;
@@ -2918,7 +2931,7 @@ window.AlchemyGame = (() => {
       ? pet.desc
       : `學完本課全部 ${idGoal} ${isGrade1Book() ? '個生活詞語' : '個成語'}即可收服（目前 ${idProg.done}/${idProg.total} 題）`;
     els.idiomPetPreview.innerHTML = `
-      <div class="idiom-pet-preview-img">${SVG().renderPetSVG(pet.id, !owned)}</div>
+      <div class="idiom-pet-preview-img">${SVG().renderPetSVG(pet.id, !owned, state.gradeId)}</div>
       <div class="idiom-pet-preview-name">${owned ? `✨ ${pet.name}（已收服）` : `🥚 ${pet.name}`}</div>
       <div class="idiom-pet-preview-rule">${petRule}</div>
     `;
@@ -3035,11 +3048,12 @@ window.AlchemyGame = (() => {
           const newlyHatchedPet = unlockedTitles.find((t) => t.isPet);
           if (newlyHatchedPet && SVG()) {
             const pm = newlyHatchedPet.pet;
+            const pmEvo = SVG().getPetEvolutionByGrade(pm.id, state.gradeId);
             showRewardBanner(
               els.idiomPetAward,
               'pet-award',
-              SVG().renderPetSVG(pm.id, false),
-              `🐾 成功孵出本課魔法寵物【${pm.name}】！`,
+              SVG().renderPetSVG(pm.id, false, state.gradeId),
+              `🐾 成功孵出本課魔法寵物【${pmEvo.current.name}】！`,
               `${pm.desc} 快進寵物小屋餵魔藥、吃寶石與吸元素升級！`
             );
             if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.remove('hidden');
@@ -3150,16 +3164,51 @@ window.AlchemyGame = (() => {
     }
 
     if (els.petPageHero && activeMeta) {
+      const gradeNum = getCurrentGradeNum();
+      const displayStage = (state.previewPetStage && state.previewPetStage >= 1 && state.previewPetStage <= gradeNum)
+        ? state.previewPetStage
+        : gradeNum;
+      const isPreviewing = isUnlocked && displayStage !== gradeNum;
+      const heroEvo = (SVG() && typeof SVG().getPetEvolutionByGrade === 'function')
+        ? SVG().getPetEvolutionByGrade(activeMeta.id, state.gradeId, displayStage)
+        : null;
+      const buildEvoChainHtml = () => {
+        if (!heroEvo || !Array.isArray(heroEvo.allStages)) return '';
+        const nodesHtml = heroEvo.allStages.map((st) => {
+          const isFuture = st.stage > gradeNum;
+          const isCurrentGrade = st.stage === gradeNum;
+          const isViewing = isUnlocked && st.stage === displayStage;
+          const badgeTxt = isCurrentGrade
+            ? '★ 目前'
+            : (isFuture ? '🔒 未進化' : (isViewing ? '👀 欣賞中' : '回顧'));
+          return `
+            <button type="button" class="pet-evo-node ${isFuture ? 'is-future-stage' : 'is-unlocked-stage'} ${isCurrentGrade ? 'is-current-grade' : ''} ${isViewing ? 'is-viewing' : ''}" data-evo-stage="${st.stage}" data-evo-name="${escapeHtml(st.name)}">
+              <div class="pet-evo-thumb">${SVG().renderPetSVG(activeMeta.id, false, st.stage)}</div>
+              <div class="pet-evo-grade">${st.stage}年級</div>
+              <div class="pet-evo-sname">${isFuture ? '???' : escapeHtml(st.name)}</div>
+              <div class="pet-evo-badge">${badgeTxt}</div>
+            </button>
+          `;
+        }).join('');
+        return `
+          <div class="pet-evo-chain-wrap">
+            <div class="pet-evo-chain-head">🌟 1～6 年級進化路線（目前：${gradeNum} 年級型態${isPreviewing ? `・正在欣賞 ${displayStage} 年級` : ''}）</div>
+            <div class="pet-evo-chain">${nodesHtml}</div>
+          </div>
+        `;
+      };
+
       if (!isUnlocked) {
         const heroTip = isGrade1Book()
           ? '挑戰「📖 生活詞語與疊詞冒險」學完任一課全部詞語，就能帶回第一隻魔法夥伴！'
           : '挑戰「📜 生字成語典故冒險」學完任一課全部成語，就能帶回第一隻魔法夥伴！';
         els.petPageHero.innerHTML = `
           <div class="pet-page-avatar-ring" style="--pet-hex:${activeMeta.hex};--pet-glow:${activeMeta.glow};">
-            ${SVG() ? SVG().renderPetSVG(activeMeta.id, true) : ''}
+            ${SVG() ? SVG().renderPetSVG(activeMeta.id, true, state.gradeId) : ''}
           </div>
           <div class="pet-hero-name">🥚 尚未領養魔法寵物</div>
           <div class="pet-active-trait">${heroTip}</div>
+          ${buildEvoChainHtml()}
         `;
       } else {
         const lvl = window.FarmStorage.getPetLevelInfo(activeData.exp || 0);
@@ -3167,15 +3216,17 @@ window.AlchemyGame = (() => {
         const equippedGemMeta = activeData.equippedGem && SVG()
           ? SVG().GEMS.find((g) => g.id === activeData.equippedGem)
           : null;
+        const heroDisplayName = heroEvo ? heroEvo.current.name : activeMeta.name;
+        const heroStageTitle = heroEvo ? heroEvo.current.title : lvl.stageTitle;
         els.petPageHero.innerHTML = `
           <div class="pet-page-avatar-ring" style="--pet-hex:${activeMeta.hex};--pet-glow:${activeMeta.glow};">
-            ${SVG() ? SVG().renderPetSVG(activeMeta.id, false) : ''}
+            ${SVG() ? SVG().renderPetSVG(activeMeta.id, false, state.gradeId, displayStage) : ''}
             ${equippedGemMeta && SVG() ? `<div class="pet-page-gem-pin" title="配戴中：${equippedGemMeta.name}">${SVG().renderGemSVG(equippedGemMeta.id, false)}</div>` : ''}
           </div>
           <div class="pet-name-line" style="justify-content:center;">
-            <span class="pet-hero-name">${activeMeta.name}</span>
+            <span class="pet-hero-name">${heroDisplayName}</span>
             <span class="pet-lv-pill">Lv.${lvl.level}</span>
-            <span class="pet-stage-tag">${lvl.stageTitle}</span>
+            <span class="pet-stage-tag">${heroStageTitle}</span>
           </div>
           <div class="pet-active-trait">${activeMeta.element}系・${activeMeta.desc}</div>
           <div class="pet-exp-wrap" style="width:100%;">
@@ -3187,8 +3238,31 @@ window.AlchemyGame = (() => {
             <span class="pet-stat-chip">💎 已吃寶石 ${activeData.gemsEaten || 0} 顆</span>
             <span class="pet-stat-chip">✨ 吸魔法 ${activeData.spellsAbsorbedCount || (activeData.absorbedSpells || []).length} 次</span>
           </div>
+          ${buildEvoChainHtml()}
         `;
       }
+
+      els.petPageHero.querySelectorAll('.pet-evo-node').forEach((evoBtn) => {
+        evoBtn.addEventListener('click', () => {
+          window.FarmSound.unlockVoice();
+          window.FarmSound.strokeOk();
+          const st = Number(evoBtn.dataset.evoStage) || 1;
+          const stName = evoBtn.dataset.evoName || '';
+          if (st > gradeNum) {
+            showPetPageFx(`🔒 切換至「${st}年級」課本時，會自動進化成【${stName}】喔！`);
+            return;
+          }
+          if (!isUnlocked) {
+            showPetPageFx(`🥚 先完成第 ${activeMeta.unlockLesson || 1} 課挑戰收服牠，就可以回顧 ${st} 年級型態！`);
+            return;
+          }
+          state.previewPetStage = (st === gradeNum) ? null : st;
+          renderPetManagementPage();
+          showPetPageFx(st === gradeNum
+            ? `✨ 已切回目前 ${gradeNum} 年級型態【${stName}】！`
+            : `🕰️ 正在欣賞 ${st} 年級寶寶／成長型態【${stName}】！`);
+        });
+      });
     }
 
     if (els.petPageRoster) {
@@ -3198,28 +3272,27 @@ window.AlchemyGame = (() => {
         const unlocked = Boolean(pd);
         const isSelected = unlocked && p.id === activeId;
         const lvl = window.FarmStorage.getPetLevelInfo((pd && pd.exp) || 0);
-        const shortBadge = p.unlockLesson
-          ? `第${p.unlockLesson}課`
-          : (p.milestone === 'potions3'
-            ? '3魔藥'
-            : (p.milestone === 'gems3'
-              ? '3寶石'
-              : (p.milestone === 'spells3' ? '3魔法' : '寵物Lv3')));
+        const pEvo = (SVG() && typeof SVG().getPetEvolutionByGrade === 'function')
+          ? SVG().getPetEvolutionByGrade(p.id, state.gradeId)
+          : null;
+        const pName = pEvo ? pEvo.current.name : p.name;
+        const shortBadge = p.unlockLesson ? `第${p.unlockLesson}課` : '隱藏寵';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `pet-roster-cell ${unlocked ? 'unlocked' : ''} ${isSelected ? 'selected' : ''}`.trim();
         btn.style.setProperty('--pet-hex', p.hex);
         btn.innerHTML = `
-          <div class="pet-roster-img">${SVG() ? SVG().renderPetSVG(p.id, !unlocked) : ''}</div>
-          <div class="pet-roster-name">${unlocked ? p.name : '???'}</div>
+          <div class="pet-roster-img">${SVG() ? SVG().renderPetSVG(p.id, !unlocked, state.gradeId) : ''}</div>
+          <div class="pet-roster-name">${unlocked ? pName : '???'}</div>
           <div class="pet-roster-lv">${unlocked ? `Lv.${lvl.level}${isSelected ? ' ★' : ''}` : shortBadge}</div>
         `;
         btn.addEventListener('click', () => {
           window.FarmSound.unlockVoice();
           if (unlocked) {
+            state.previewPetStage = null;
             window.FarmStorage.setActiveMagicPet(state.gradeId, p.id);
             renderPetManagementPage();
-            showPetPageFx(`🐾 切換照顧【${p.name}】（Lv.${lvl.level}）！`);
+            showPetPageFx(`🐾 切換照顧【${pName}】（Lv.${lvl.level}）！`);
           } else {
             const wg = getWritingGateState();
             if (wg.locked && window.FarmAppSync && window.FarmAppSync.showFlowGateModal) {
@@ -3382,6 +3455,7 @@ window.AlchemyGame = (() => {
 
   function openPetManagementPage() {
     cacheEls();
+    state.previewPetStage = null;
     renderPetManagementPage();
     showView('pets');
   }
@@ -3720,6 +3794,7 @@ window.AlchemyGame = (() => {
     };
     applyLessonSelection();
     state.petActionMode = null;
+    state.previewPetStage = null;
     state.queues = { idiom: [], potion: [], ore: [], fusion: [] };
     state.reviewQueue = { idiom: [], potion: [], ore: [], fusion: [] };
     state.reviewMode = { idiom: false, potion: false, ore: false, fusion: false };

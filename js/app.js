@@ -5067,9 +5067,13 @@
       });
     }
 
-    const visiblePets = petDexGradeFilter === 'all'
-      ? allPets
-      : allPets.filter((p) => String(p.gradeGroup || '') === String(petDexGradeFilter));
+    const currentGrade = (SVG && typeof SVG.getGradeNumFromBookId === 'function')
+      ? SVG.getGradeNumFromBookId(state.currentGradeId)
+      : 2;
+    const previewGrade = petDexGradeFilter === 'all'
+      ? currentGrade
+      : Math.max(1, Math.min(6, Number(petDexGradeFilter) || currentGrade));
+    const visiblePets = allPets;
 
     grid.innerHTML = '';
     visiblePets.forEach((p) => {
@@ -5078,32 +5082,37 @@
         ? window.FarmStorage.getPetLevelInfo((owned && owned.exp) || 0)
         : { level: (owned && owned.level) || 1 };
       const curLv = owned ? lvInfo.level : 1;
-      const evo = (SVG && typeof SVG.getPetEvolution === 'function')
-        ? SVG.getPetEvolution(p.id, curLv)
-        : { current: { name: p.name, title: '幼年' }, allStages: [{ stage: 1, minLv: 1, name: p.name }] };
-      const theme = (SVG && SVG.GRADE_PET_THEMES && p.gradeGroup) ? SVG.GRADE_PET_THEMES[p.gradeGroup] : null;
+      const evo = (SVG && typeof SVG.getPetEvolutionByGrade === 'function')
+        ? SVG.getPetEvolutionByGrade(p.id, previewGrade)
+        : { current: { name: p.name, title: '幼年', img: `./images/pets/${p.id}.png?v=40` }, allStages: [{ stage: 1, minLv: 1, name: p.name }] };
+      const isFuturePreview = previewGrade > currentGrade;
+      const theme = (SVG && SVG.GRADE_PET_THEMES) ? SVG.GRADE_PET_THEMES[previewGrade] : null;
       const card = document.createElement('div');
       card.className = `pet-dex-card ${owned ? 'is-owned' : ''}`.trim();
       const evoHtml = (evo.allStages || []).map((st) => {
-        const reached = Boolean(owned && curLv >= st.minLv);
+        const unlockedStage = st.stage <= currentGrade;
+        const isCurrentStage = st.stage === previewGrade;
+        const stepCls = `${unlockedStage ? 'reached' : 'is-future-stage'} ${isCurrentStage ? 'is-current' : ''}`.trim();
         return `
-          <div class="pet-evo-step ${reached ? 'reached' : ''}">
-            <span class="pet-evo-lv">Lv.${st.minLv}・${st.title || ''}</span>
-            <span class="pet-evo-name">${st.name}</span>
+          <div class="pet-evo-step ${stepCls}" title="${st.stage}年級：${unlockedStage ? st.name : '未解鎖進化'}">
+            <img class="pet-evo-step-img" src="${st.img}" loading="lazy" alt="${unlockedStage ? st.name : '未進化'}">
+            <span class="pet-evo-lv">${st.stage}年級</span>
+            <span class="pet-evo-name">${unlockedStage ? st.name : '???'}</span>
           </div>
         `;
       }).join('');
 
       const isActive = Boolean(owned && p.id === activeId);
-      const displayName = owned ? evo.current.name : p.name;
+      const displayName = isFuturePreview ? `${previewGrade}年級・未知進化` : evo.current.name;
+      const lessonTag = p.unlockLesson ? `第 ${p.unlockLesson} 課專屬` : '里程碑夥伴';
       card.innerHTML = `
         <div class="pet-dex-card-head">
-          <span class="pet-dex-grade-pill">${p.gradeLabel || '全學年'}・${theme ? theme.title : p.element}</span>
-          <span class="pet-dex-owned-pill ${owned ? 'owned' : ''}">${owned ? `✅ Lv.${curLv}${isActive ? ' 出戰中' : ''}` : '🌟 可立即前往收集'}</span>
+          <span class="pet-dex-grade-pill">${lessonTag}・${previewGrade}年級型態</span>
+          <span class="pet-dex-owned-pill ${owned ? 'owned' : ''}">${isFuturePreview ? `🔒 升上 ${previewGrade} 年級進化` : (owned ? `✅ Lv.${curLv}${isActive ? ' 出戰中' : ''}` : '🌟 可前往收集')}</span>
         </div>
         <div class="pet-dex-card-body">
-          <div class="pet-dex-art-box" style="background:${theme ? theme.bg : '#F8FAFC'}">
-            <img src="./images/pets/${p.id}.png?v=40" alt="${displayName}">
+          <div class="pet-dex-art-box ${isFuturePreview ? 'is-future-stage' : ''}" style="background:${theme ? theme.bg : '#F8FAFC'}">
+            <img src="${evo.current.img}" loading="lazy" alt="${displayName}">
           </div>
           <div class="pet-dex-info">
             <h3 class="pet-dex-name">${displayName} <small style="font-size:0.75rem;color:#64748B;">(${p.element}系)</small></h3>
@@ -5114,7 +5123,7 @@
         <div class="pet-evo-track">${evoHtml}</div>
         <div class="pet-dex-card-actions">
           ${owned ? `<button type="button" class="pet-dex-action-btn ${isActive ? 'active-pet' : ''}" data-dex-equip="${p.id}">${isActive ? '⭐ 目前出戰夥伴' : '⭐ 設為出戰夥伴'}</button>` : ''}
-          <button type="button" class="pet-dex-action-btn primary" data-dex-go-grade="${p.gradeGroup || 4}">🚀 前往${p.gradeLabel || '本年級'}收集／養成</button>
+          <button type="button" class="pet-dex-action-btn primary" data-dex-go-grade="${previewGrade}">🚀 前往 ${previewGrade} 年級收集／養成</button>
         </div>
       `;
 

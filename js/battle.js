@@ -658,8 +658,14 @@ window.PetBattle = (() => {
     const critRate = 0.15 + (hasGem ? 0.15 : 0);
     const SVG = window.AlchemySVG;
     const meta = SVG ? SVG.getPetMeta(petId) : { id: petId, name: '星塵小狐', element: '星火', hex: '#F97316' };
+    const evo = (SVG && typeof SVG.getPetEvolutionByGrade === 'function')
+      ? SVG.getPetEvolutionByGrade(petId, bookId)
+      : null;
+    const displayName = evo ? evo.current.name : meta.name;
+    const imgSrc = evo ? evo.current.img : `./images/pets/${meta.id}.png?v=40`;
+    const gradeNum = evo ? evo.gradeNum : 2;
     const gemMeta = hasGem && SVG ? SVG.getGemMeta(pet.equippedGem) : null;
-    return { pet, lvInfo, lv, maxHp, atk, critRate, hasGem, gemMeta, spells, meta };
+    return { pet, lvInfo, lv, maxHp, atk, critRate, hasGem, gemMeta, spells, meta, evo, displayName, imgSrc, gradeNum };
   }
 
   function clearActorAnimClasses() {
@@ -774,9 +780,12 @@ window.PetBattle = (() => {
     // Squad Banner: Active Pet Detail + 3-Pet Summoning Trio Deck
     if (els.squadPetCard) {
       if (unlockedIds.length === 0) {
+        const starterSrc = (SVG && typeof SVG.getPetImgSrc === 'function')
+          ? SVG.getPetImgSrc('starfox', state.bookId)
+          : './images/pets/starfox.png?v=40';
         els.squadPetCard.innerHTML = `
           <div class="squad-starter-prompt">
-            <img class="squad-starter-img" src="./images/pets/starfox.png?v=40" alt="星塵小狐">
+            <img class="squad-starter-img" src="${starterSrc}" alt="星塵小狐">
             <div>
               <div class="squad-starter-title">點選上方任一隻魔法夥伴，立刻召喚並派牠出戰！</div>
               <p class="squad-starter-desc">也可以到魔法寵物養成餵牠喝魔藥、穿戴寶石提升戰力喔！</p>
@@ -786,11 +795,11 @@ window.PetBattle = (() => {
       } else {
         const stats = computePetCombatStats(state.bookId, state.petId);
         els.squadPetCard.innerHTML = `
-          <img class="squad-active-img" src="./images/pets/${stats.meta.id}.png?v=40" alt="${stats.meta.name}">
+          <img class="squad-active-img" src="${stats.imgSrc}" alt="${escapeHtml(stats.displayName)}">
           <div class="squad-active-meta">
             <div class="squad-name-row">
-              <strong>目前出戰：${stats.meta.name}</strong>
-              <span class="squad-lv-pill">Lv.${stats.lv}・${stats.lvInfo.stageTitle}</span>
+              <strong>目前出戰：${escapeHtml(stats.displayName)}</strong>
+              <span class="squad-lv-pill">${stats.gradeNum}年級・Lv.${stats.lv}</span>
             </div>
             <div class="squad-stat-chips">
               <span class="squad-stat-chip">❤️ 生命 ${stats.maxHp}</span>
@@ -826,10 +835,11 @@ window.PetBattle = (() => {
         card.type = 'button';
         card.className = `battle-pet-trio-card ${isActive ? 'is-active' : ''} ${isUnlocked ? 'is-unlocked' : 'is-starter'}`.trim();
         card.dataset.petId = pid;
-        const evoMeta = (SVG && typeof SVG.getPetEvolution === 'function' && isUnlocked)
-          ? SVG.getPetEvolution(pid, stats.lv)
+        const evoMeta = (SVG && typeof SVG.getPetEvolutionByGrade === 'function')
+          ? SVG.getPetEvolutionByGrade(pid, state.bookId)
           : null;
         const displayName = evoMeta ? evoMeta.current.name : meta.name;
+        const petImg = evoMeta ? evoMeta.current.img : `./images/pets/${pid}.png?v=40`;
         card.dataset.petElement = meta.element || '星火';
         card.innerHTML = `
           <div class="trio-card-top">
@@ -837,7 +847,7 @@ window.PetBattle = (() => {
             <span class="trio-status-pill">${isActive ? '✅ 出戰中' : (isUnlocked ? `Lv.${stats.lv}` : '🎁 免費領養')}</span>
           </div>
           <div class="trio-art-wrap">
-            <img src="./images/pets/${pid}.png?v=40" alt="${escapeHtml(displayName)}">
+            <img src="${petImg}" alt="${escapeHtml(displayName)}">
           </div>
           <div class="trio-pet-name">${escapeHtml(displayName)}</div>
           <div class="trio-pet-stats">${isUnlocked ? `❤️ ${stats.maxHp} ・ ⚔️ ${stats.atk}` : '點選立即免費加入並出戰'}</div>
@@ -872,11 +882,16 @@ window.PetBattle = (() => {
         els.petExtraSelector.appendChild(lbl);
         extraIds.forEach((pid) => {
           const meta = SVG ? SVG.getPetMeta(pid) : { id: pid, name: pid };
+          const evoMeta = (SVG && typeof SVG.getPetEvolutionByGrade === 'function')
+            ? SVG.getPetEvolutionByGrade(pid, state.bookId)
+            : null;
+          const chipName = evoMeta ? evoMeta.current.name : meta.name;
+          const chipImg = evoMeta ? evoMeta.current.img : `./images/pets/${pid}.png?v=40`;
           const lv = window.FarmStorage.getPetLevelInfo(alch.pets[pid].exp).level;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `battle-pet-chip ${pid === state.petId ? 'active' : ''}`.trim();
-          btn.innerHTML = `<img src="./images/pets/${pid}.png?v=40" alt=""><span>${meta.name} Lv.${lv}</span>`;
+          btn.innerHTML = `<img src="${chipImg}" alt="${escapeHtml(chipName)}"><span>${escapeHtml(chipName)} Lv.${lv}</span>`;
           btn.addEventListener('click', () => {
             window.FarmSound.unlockVoice();
             window.FarmSound.strokeOk();
@@ -1095,13 +1110,14 @@ window.PetBattle = (() => {
     if (els.comboBadge) els.comboBadge.textContent = `🔥 ${state.combo} 連擊`;
 
     if (els.petSprite) {
-      els.petSprite.classList.toggle('pet-face-right', PET_FLIP_RIGHT.has(stats.meta.id));
-      if (els.petSprite.dataset.petId !== stats.meta.id) {
-        els.petSprite.dataset.petId = stats.meta.id;
-        els.petSprite.innerHTML = `<img src="./images/pets/${stats.meta.id}.png?v=40" alt="${stats.meta.name}">`;
+      els.petSprite.classList.remove('pet-face-right');
+      const spriteKey = `${stats.meta.id}_g${stats.gradeNum}`;
+      if (els.petSprite.dataset.petId !== spriteKey) {
+        els.petSprite.dataset.petId = spriteKey;
+        els.petSprite.innerHTML = `<img src="${stats.imgSrc}" alt="${escapeHtml(stats.displayName)}">`;
       }
     }
-    if (els.petName) els.petName.textContent = stats.meta.name;
+    if (els.petName) els.petName.textContent = stats.displayName;
     if (els.petLvTag) els.petLvTag.textContent = `Lv.${stats.lv}`;
     const pPct = Math.max(0, Math.min(100, Math.round((state.petHp / state.petMaxHp) * 100)));
     if (els.petHpFill) els.petHpFill.style.width = `${pPct}%`;

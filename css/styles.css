@@ -7739,16 +7739,41 @@ body.writing-focus-mode .global-voice-caption {
 
 .pet-evo-track {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+@media (max-width: 640px) {
+  .pet-evo-track {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .pet-evo-step {
   border-radius: 12px;
   border: 1.5px solid #E2E8F0;
   background: rgba(255, 255, 255, 0.85);
-  padding: 6px 8px;
+  padding: 5px 4px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pet-evo-step-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.pet-evo-step.is-future-stage img,
+.pet-dex-art-box.is-future-stage img {
+  filter: brightness(0.06) opacity(0.55);
+}
+
+.pet-evo-step.is-current {
+  box-shadow: 0 0 0 2px #8B5CF6;
 }
 
 .pet-evo-step.reached {

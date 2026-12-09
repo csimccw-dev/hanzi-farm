@@ -101,122 +101,224 @@ window.AlchemySVG = (() => {
 
   const PETS = [
     {
-      id: 'cloudcat', name: '雲朵魔法貓', element: '嵐風', gradeGroup: 1, gradeLabel: '一年級', hex: '#38BDF8', glow: '#BAE6FD',
-      unlockRule: '完成任一冊第 9 課成語／詞語試煉（或在戰鬥大廳免費召喚）', unlockLesson: 9, milestone: null,
-      desc: '戴著迷你魔法帽的小藍貓，尾巴會飄出蓬鬆的星雲！',
+      id: 'cloudcat', name: '雲朵魔法貓', element: '嵐風', gradeGroup: 1, gradeLabel: '全學年（1～6階）', hex: '#38BDF8', glow: '#BAE6FD',
+      unlockRule: '完成任一冊第 1 課詞語／成語試煉（或在戰鬥大廳召喚）', unlockLesson: 1, milestone: null,
+      desc: '蓬鬆天藍色身軀搭捲雲尾巴的風系貓靈，隨年級進化會長出星雲風翼與天空光環！',
       evolutions: [
-        { stage: 1, minLv: 1, name: '雲朵魔法貓', title: '幼年雲貓' },
-        { stage: 2, minLv: 4, name: '風鈴星雲貓', title: '覺醒風靈' },
-        { stage: 3, minLv: 8, name: '天空聖光貓', title: '究極聖獸' }
+        { stage: 1, grade: 1, minLv: 1, name: '雲球小奶貓', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '雲朵魔法貓', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '風鈴星雲貓', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '疾風斗篷貓', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '蒼穹雙翼靈貓', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '天空聖光貓神', title: '六年級・傳說神獸' }
       ]
     },
     {
-      id: 'honeypanda', name: '蜜星小熊貓', element: '金琥', gradeGroup: 1, gradeLabel: '一年級', hex: '#D97706', glow: '#FDE68A',
-      unlockRule: '收集滿 3 種功能魔藥', unlockLesson: null, milestone: 'potions3',
-      desc: '綁著金色鈴鐺緞帶的小熊貓，抱著香甜的蜂蜜星晶罐！',
+      id: 'honeypanda', name: '蜜星小熊貓', element: '金琥', gradeGroup: 1, gradeLabel: '全學年（1～6階）', hex: '#D97706', glow: '#FDE68A',
+      unlockRule: '完成任一冊第 2 課試煉（或收集滿 3 種功能魔藥）', unlockLesson: 2, milestone: 'potions3',
+      desc: '抱著甜蜜花蜜的琥珀小熊貓，隨年級成長會鍛造出黃金戰甲與星皇王冠！',
       evolutions: [
-        { stage: 1, minLv: 1, name: '蜜星小熊貓', title: '幼年甜熊' },
-        { stage: 2, minLv: 4, name: '金鈴蜜熊', title: '覺醒琥珀' },
-        { stage: 3, minLv: 8, name: '琥珀星皇熊', title: '究極聖獸' }
+        { stage: 1, grade: 1, minLv: 1, name: '蜜糖小團熊', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '蜜星小熊貓', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '金鈴蜜罐熊', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '琥珀武士熊', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '黃金戰甲蜜熊', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '琥珀星皇熊神', title: '六年級・傳說神獸' }
       ]
     },
     {
-      id: 'bubbledragon', name: '泡泡水龍寶', element: '潮水', gradeGroup: 2, gradeLabel: '二年級', hex: '#06B6D4', glow: '#A5F3FC',
+      id: 'moonbunny', name: '月光垂耳兔', element: '月華', gradeGroup: 2, gradeLabel: '全學年（1～6階）', hex: '#F59E0B', glow: '#FEF3C7',
+      unlockRule: '完成任一冊第 3 課詞語／成語試煉（或在戰鬥大廳召喚）', unlockLesson: 3, milestone: null,
+      desc: '額頭閃耀金色新月印記的雪白兔靈，隨年級升階將展開星辰法陣與月神光翼！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '玉露小圓兔', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '月光垂耳兔', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '銀月書童兔', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '星輝魔導兔', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '新月祭司靈兔', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '滿月神諭天兔', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'leafdeer', name: '森靈小鹿', element: '森木', gradeGroup: 2, gradeLabel: '全學年（1～6階）', hex: '#10B981', glow: '#A7F3D0',
+      unlockRule: '完成任一冊第 4 課全部詞語／成語試煉', unlockLesson: 4, milestone: null,
+      desc: '頭頂嫩芽與翡綠枝枒的森林靈鹿，逐年進化出盛開花冠與生命聖樹晶翼！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '嫩芽小鹿寶', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '森靈小鹿', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '晨露花冠鹿', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '翡翠角冠靈鹿', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '千年森衛神鹿', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '生命聖樹神鹿', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'bubbledragon', name: '泡泡水龍寶', element: '潮水', gradeGroup: 3, gradeLabel: '全學年（1～6階）', hex: '#06B6D4', glow: '#A5F3FC',
+      unlockRule: '完成任一冊第 5 課全部詞語／成語試煉', unlockLesson: 5, milestone: null,
+      desc: '會吹出七彩泡沫的碧海小水龍，升上高年級將蛻變成展開虹彩巨翼的龍王！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '露珠小龍蛋', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '泡泡水龍寶', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '浪花彩翼龍', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '潮汐飛瀑龍', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '深海星潮巨龍', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '蒼海彩虹龍王', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'starfox', name: '星塵小狐', element: '星火', gradeGroup: 3, gradeLabel: '全學年（1～6階）', hex: '#F97316', glow: '#FED7AA',
+      unlockRule: '完成任一冊第 6 課試煉（或初始戰寵）', unlockLesson: 6, milestone: null,
+      desc: '戴著星空圍巾的小火狐，隨著年級升高尾巴一條接一條綻放，六年級覺醒成九尾天狐！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '火星小奶狐', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '星塵小狐', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '熾尾星耀狐', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '烈焰魔導狐', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '五尾星炎靈狐', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '九尾星辰天狐', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'sparkcorgi', name: '雷鳴小柯基', element: '閃雷', gradeGroup: 4, gradeLabel: '全學年（1～6階）', hex: '#EAB308', glow: '#FEF08A',
+      unlockRule: '完成任一冊第 7 課全部詞語／成語試煉', unlockLesson: 7, milestone: null,
+      desc: '耳尖跳動金色電火花的活潑小柯基，逐年披上雷電戰盔與蒼雷聖翼！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '電花小奶基', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '雷鳴小柯基', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '疾電星柯基', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '奔雷戰盔犬', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '雷霆獅鬃騎士犬', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '蒼雷聖騎士神犬', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'frostpenguin', name: '冰晶小企鵝', element: '極冰', gradeGroup: 4, gradeLabel: '全學年（1～6階）', hex: '#0EA5E9', glow: '#E0F2FE',
+      unlockRule: '完成任一冊第 8 課試煉（或收集滿 3 種傳奇寶石）', unlockLesson: 8, milestone: 'gems3',
+      desc: '頭戴雪花晶冠的極地小企鵝，高年級會化身手持冰晶權杖、展開極光羽翼的冰皇！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '雪球小企寶', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '冰晶小企鵝', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '霜冠滑冰鵝', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '寒星劍士企鵝', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '冰川領主戰鵝', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '極光冰皇神企', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'crystalowl', name: '紫晶智慧鴞', element: '心靈', gradeGroup: 5, gradeLabel: '全學年（1～6階）', hex: '#8B5CF6', glow: '#DDD6FE',
+      unlockRule: '完成任一冊第 9 課試煉（或習得滿 3 種元素魔法）', unlockLesson: 9, milestone: 'spells3',
+      desc: '佩帶紫水晶與圓框眼鏡的博學貓頭鷹，隨著學習歷程成長為統御星盤法陣的真理聖鴞！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '絨羽小圓鴞', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '紫晶智慧鴞', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '眼鏡學徒鴞', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '星語魔導鴞', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '紫曜占星大鴞', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '蒼穹真理聖鴞', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'sakurafawn', name: '櫻夢獨角獸', element: '虹光', gradeGroup: 5, gradeLabel: '全學年（1～6階）', hex: '#EC4899', glow: '#FBCFE8',
+      unlockRule: '完成任一冊第 10 課試煉（或任一隻魔法寵物升至 Lv.3）', unlockLesson: 10, milestone: 'petLv3',
+      desc: '額頭冒出櫻花芽角的小馬駒，一路奔馳進化成張開七彩羽翼的創世獨角獸！',
+      evolutions: [
+        { stage: 1, grade: 1, minLv: 1, name: '櫻苞小馬駒', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '櫻夢獨角獸', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '彩鬃飛躍馬', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '虹翼天馬', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '霞光星辰神馬', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '創世虹光獨角獸', title: '六年級・傳說神獸' }
+      ]
+    },
+    {
+      id: 'sunphoenix', name: '焰羽小火鳥', element: '烈陽', gradeGroup: 6, gradeLabel: '全學年（1～6階）', hex: '#EF4444', glow: '#FECACA',
       unlockRule: '完成任一冊第 11 課全部詞語／成語試煉', unlockLesson: 11, milestone: null,
-      desc: '拍動精靈小翅膀、會吹出彩虹魔力泡泡的頑皮小水龍！',
+      desc: '頭頂一撮暖陽火苗的赤羽小鳥，隨著高年級修煉蛻變成展翼金焰日輪的永恆太陽神鳳凰！',
       evolutions: [
-        { stage: 1, minLv: 1, name: '泡泡水龍寶', title: '幼年龍寶' },
-        { stage: 2, minLv: 4, name: '潮汐彩翼龍', title: '覺醒潮龍' },
-        { stage: 3, minLv: 8, name: '蒼海彩虹龍王', title: '究極龍王' }
+        { stage: 1, grade: 1, minLv: 1, name: '暖陽小雛鳥', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '焰羽小火鳥', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '朝日赤翼雀', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '熾陽金尾鸞', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '烈日焚天火鳳', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '永恆太陽神鳳凰', title: '六年級・傳說神獸' }
       ]
     },
     {
-      id: 'leafdeer', name: '森靈小鹿', element: '森木', gradeGroup: 2, gradeLabel: '二年級', hex: '#10B981', glow: '#A7F3D0',
-      unlockRule: '完成任一冊第 10 課全部詞語／成語試煉', unlockLesson: 10, milestone: null,
-      desc: '鹿角上開滿發光小花與晨露珠的翠綠小靈鹿！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '森靈小鹿', title: '幼年靈鹿' },
-        { stage: 2, minLv: 4, name: '翡翠花冠鹿', title: '覺醒森靈' },
-        { stage: 3, minLv: 8, name: '生命聖樹神鹿', title: '究極神鹿' }
-      ]
-    },
-    {
-      id: 'moonbunny', name: '月光垂耳兔', element: '月華', gradeGroup: 3, gradeLabel: '三年級', hex: '#F59E0B', glow: '#FEF3C7',
-      unlockRule: '完成任一冊第 8 課全部試煉（或在戰鬥大廳免費召喚）', unlockLesson: 8, milestone: null,
-      desc: '頭頂月亮光環的雪白兔寶寶，抱著星星魔法書陪伴大家！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '月光垂耳兔', title: '幼年月兔' },
-        { stage: 2, minLv: 4, name: '銀月星兔', title: '覺醒月詠' },
-        { stage: 3, minLv: 8, name: '滿月神諭靈兔', title: '究極月神' }
-      ]
-    },
-    {
-      id: 'starfox', name: '星塵小狐', element: '星火', gradeGroup: 4, gradeLabel: '四年級', hex: '#F97316', glow: '#FED7AA',
-      unlockRule: '初始戰寵 / 完成第 7 課試煉', unlockLesson: 7, milestone: null,
-      desc: '戴著星空藍圍巾的小狐狸，尾巴閃爍溫暖的星晶光芒！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '星塵小狐', title: '幼年星狐' },
-        { stage: 2, minLv: 4, name: '星耀魔狐', title: '覺醒熾狐' },
-        { stage: 3, minLv: 8, name: '九尾星辰天狐', title: '究極天狐' }
-      ]
-    },
-    {
-      id: 'sparkcorgi', name: '雷鳴小柯基', element: '閃雷', gradeGroup: 4, gradeLabel: '四年級', hex: '#EAB308', glow: '#FEF08A',
+      id: 'starwhale', name: '星海小鯨靈', element: '星海', gradeGroup: 6, gradeLabel: '全學年（1～6階）', hex: '#4F46E5', glow: '#C7D2FE',
       unlockRule: '完成任一冊第 12 課全部詞語／成語試煉', unlockLesson: 12, milestone: null,
-      desc: '披著星星斗篷的活潑小柯基，耳朵旁跳躍著金色星電火花！',
+      desc: '在泡泡裡嬉戲的星夜小鯨魚，成長後能背負星辰浮島並駕馭整座銀河星環！',
       evolutions: [
-        { stage: 1, minLv: 1, name: '雷鳴小柯基', title: '幼年雷犬' },
-        { stage: 2, minLv: 4, name: '疾電星柯基', title: '覺醒電光' },
-        { stage: 3, minLv: 8, name: '蒼雷聖騎士犬', title: '究極聖騎' }
-      ]
-    },
-    {
-      id: 'frostpenguin', name: '冰晶小企鵝', element: '極冰', gradeGroup: 5, gradeLabel: '五年級', hex: '#0EA5E9', glow: '#E0F2FE',
-      unlockRule: '收集滿 3 種傳奇寶石', unlockLesson: null, milestone: 'gems3',
-      desc: '戴著晶瑩雪花小皇冠的圓滾滾極地小企鵝！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '冰晶小企鵝', title: '幼年冰企' },
-        { stage: 2, minLv: 4, name: '霜冠戰鵝', title: '覺醒極冰' },
-        { stage: 3, minLv: 8, name: '極光冰皇企鵝', title: '究極冰皇' }
-      ]
-    },
-    {
-      id: 'crystalowl', name: '紫晶智慧鴞', element: '心靈', gradeGroup: 5, gradeLabel: '五年級', hex: '#8B5CF6', glow: '#DDD6FE',
-      unlockRule: '習得滿 3 種元素魔法', unlockLesson: null, milestone: 'spells3',
-      desc: '戴著小圓眼鏡與紫水晶胸針的博學貓頭鷹博士！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '紫晶智慧鴞', title: '幼年學梟' },
-        { stage: 2, minLv: 4, name: '星語魔導鴞', title: '覺醒心靈' },
-        { stage: 3, minLv: 8, name: '蒼穹真理聖鴞', title: '究極聖鴞' }
-      ]
-    },
-    {
-      id: 'sakurafawn', name: '櫻夢獨角獸', element: '虹光', gradeGroup: 6, gradeLabel: '六年級', hex: '#EC4899', glow: '#FBCFE8',
-      unlockRule: '任一隻魔法寵物升到 Lv.3', unlockLesson: null, milestone: 'petLv3',
-      desc: '散發七彩星光的粉櫻色獨角獸寶寶，象徵極致默契！',
-      evolutions: [
-        { stage: 1, minLv: 1, name: '櫻夢獨角獸', title: '幼年幻獸' },
-        { stage: 2, minLv: 4, name: '虹翼天馬', title: '覺醒虹羽' },
-        { stage: 3, minLv: 8, name: '創世星辰獨角獸', title: '傳說創世' }
+        { stage: 1, grade: 1, minLv: 1, name: '露泡小鯨寶', title: '一年級・萌芽寶寶' },
+        { stage: 2, grade: 2, minLv: 2, name: '星海小鯨靈', title: '二年級・魔法學徒' },
+        { stage: 3, grade: 3, minLv: 3, name: '銀潮飛天鯨', title: '三年級・元氣成長' },
+        { stage: 4, grade: 4, minLv: 4, name: '銀河背星鯨', title: '四年級・覺醒進階' },
+        { stage: 5, grade: 5, minLv: 5, name: '星穹浮空巨鯨', title: '五年級・聖域大師' },
+        { stage: 6, grade: 6, minLv: 6, name: '創界星海古神鯨', title: '六年級・傳說神獸' }
       ]
     }
   ];
 
-  function getPetEvolution(petId, level = 1) {
-    const meta = getPetMeta(petId);
-    const evos = Array.isArray(meta.evolutions) && meta.evolutions.length > 0
-      ? meta.evolutions
-      : [{ stage: 1, minLv: 1, name: meta.name, title: '萌芽幼寵' }];
-    const lv = Math.max(1, Number(level) || 1);
-    let current = evos[0];
-    let next = null;
-    for (let i = 0; i < evos.length; i += 1) {
-      if (lv >= evos[i].minLv) {
-        current = evos[i];
-        next = evos[i + 1] || null;
-      }
+  function getGradeNumFromBookId(bookIdOrGrade) {
+    if (typeof bookIdOrGrade === 'number' && !Number.isNaN(bookIdOrGrade)) {
+      return Math.max(1, Math.min(6, Math.round(bookIdOrGrade)));
     }
-    return { meta, current, next, allStages: evos, isMaxStage: !next };
+    const raw = String(bookIdOrGrade || '').trim();
+    if (!raw) return 2;
+    if (/^[1-6]$/.test(raw)) return Number(raw);
+    if (window.CURRICULUM_CATALOG && typeof window.CURRICULUM_CATALOG.getBookMeta === 'function') {
+      const resolvedId = typeof window.CURRICULUM_CATALOG.resolveBookId === 'function'
+        ? window.CURRICULUM_CATALOG.resolveBookId(raw)
+        : raw;
+      const meta = window.CURRICULUM_CATALOG.getBookMeta(resolvedId);
+      if (meta && meta.gradeNum >= 1 && meta.gradeNum <= 6) return Number(meta.gradeNum);
+    }
+    const m = raw.match(/g([1-6])/i);
+    if (m) return Number(m[1]);
+    return 2;
+  }
+
+  function getPetEvolutionByGrade(petId, bookIdOrGrade, stageOverride = null) {
+    const meta = getPetMeta(petId);
+    const gradeNum = getGradeNumFromBookId(bookIdOrGrade);
+    const targetStage = stageOverride
+      ? Math.max(1, Math.min(6, Number(stageOverride)))
+      : gradeNum;
+    const evos = (Array.isArray(meta.evolutions) && meta.evolutions.length >= 6)
+      ? meta.evolutions
+      : Array.from({ length: 6 }, (_, i) => ({
+          stage: i + 1,
+          grade: i + 1,
+          minLv: i + 1,
+          name: meta.name,
+          title: `${i + 1}年級型態`
+        }));
+    const enriched = evos.map((st, idx) => ({
+      ...st,
+      stage: idx + 1,
+      grade: st.grade || (idx + 1),
+      img: `./images/pets/${meta.id}_g${idx + 1}.png?v=105`
+    }));
+    const idx = Math.max(0, Math.min(enriched.length - 1, targetStage - 1));
+    const current = enriched[idx];
+    const next = enriched[idx + 1] || null;
+    return {
+      meta,
+      gradeNum,
+      stage: idx + 1,
+      current,
+      next,
+      allStages: enriched,
+      isMaxStage: idx >= enriched.length - 1
+    };
+  }
+
+  function getPetEvolution(petId, gradeOrBookId = 2) {
+    return getPetEvolutionByGrade(petId, gradeOrBookId);
+  }
+
+  function getPetImgSrc(petId, bookIdOrGrade = null, stageOverride = null) {
+    const evo = getPetEvolutionByGrade(petId, bookIdOrGrade, stageOverride);
+    return evo.current.img;
   }
 
   const TITLES = [
@@ -265,9 +367,12 @@ window.AlchemySVG = (() => {
     return PETS.find((p) => p.id === petId) || PETS[0];
   }
 
-  function getLessonPet(lessonNum) {
+  function getLessonPet(lessonNum, bookIdOrGrade = null) {
     const ln = Math.max(1, Number(lessonNum) || 1);
-    return PETS[(ln - 1) % 6] || PETS[0];
+    const base = PETS[(ln - 1) % PETS.length] || PETS[0];
+    if (!bookIdOrGrade) return base;
+    const evo = getPetEvolutionByGrade(base.id, bookIdOrGrade);
+    return { ...base, name: evo.current.name, title: evo.current.title, gradeNum: evo.gradeNum };
   }
 
   function hashCatalogId(itemId, catalog) {
@@ -329,8 +434,23 @@ window.AlchemySVG = (() => {
     return renderCollectibleIMG(getSpellMeta(spellId), 'spells', locked, '未習得魔法');
   }
 
-  function renderPetSVG(petId, locked = false) {
-    return renderCollectibleIMG(getPetMeta(petId), 'pets', locked, '未收服魔法寵物');
+  function renderPetSVG(petId, locked = false, bookIdOrGrade = null, stageOverride = null) {
+    const evo = getPetEvolutionByGrade(petId, bookIdOrGrade, stageOverride);
+    const imgSrc = evo.current.img;
+    const fallbackSrc = `./images/pets/${evo.meta.id}.png?v=40`;
+    if (locked) {
+      return `
+        <div class="gem-img-wrap gem-locked-wrap">
+          <img class="alchemy-gem-img gem-locked" src="${imgSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}'" loading="lazy" alt="未解鎖魔法寵物" draggable="false">
+          <span class="gem-lock-q" aria-hidden="true">?</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="gem-img-wrap">
+        <img class="alchemy-gem-img" src="${imgSrc}" onerror="this.onerror=null;this.src='${fallbackSrc}'" loading="lazy" alt="${evo.current.name}" draggable="false">
+      </div>
+    `;
   }
 
   function renderFlaskSVG(color, zhuyin) {
@@ -432,7 +552,10 @@ window.AlchemySVG = (() => {
     getPotionMeta,
     getSpellMeta,
     getPetMeta,
+    getGradeNumFromBookId,
+    getPetEvolutionByGrade,
     getPetEvolution,
+    getPetImgSrc,
     getLessonPet,
     pickGemForItem,
     pickPotionForItem,

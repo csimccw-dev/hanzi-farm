@@ -1939,7 +1939,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .pet-roster-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -2356,7 +2356,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .pet-page-roster {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
 }
 
@@ -4048,6 +4048,113 @@ body.alchemy-fullscreen .stat-pill {
 
 .idiom-pet-preview-name {
   font-size: 1.04rem;
+}
+
+/* ==================== V105: 6-GRADE POKEMON-STYLE PET EVOLUTION CHAIN ==================== */
+.pet-evo-chain-wrap {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 10px 8px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1.5px solid rgba(253, 230, 138, 0.35);
+}
+
+.pet-evo-chain-head {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #FDE68A;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.pet-evo-chain {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .pet-evo-chain {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pet-evo-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(203, 213, 225, 0.3);
+  background: rgba(30, 27, 75, 0.72);
+  color: #F8FAFC;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.pet-evo-node:hover {
+  transform: translateY(-2px);
+}
+
+.pet-evo-node.is-current-grade {
+  border-color: #FBBF24;
+  background: linear-gradient(145deg, rgba(120, 53, 15, 0.55), rgba(67, 56, 202, 0.65));
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+.pet-evo-node.is-viewing {
+  border-color: #A78BFA;
+  box-shadow: 0 0 0 2px #C4B5FD;
+}
+
+.pet-evo-thumb {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pet-evo-thumb img,
+.pet-evo-thumb .alchemy-gem-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.pet-evo-node.is-future-stage img,
+.pet-evo-node.is-future-stage .alchemy-gem-img {
+  filter: brightness(0.06) opacity(0.55);
+}
+
+.pet-evo-grade {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #FDE68A;
+}
+
+.pet-evo-sname {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+
+.pet-evo-node.is-future-stage .pet-evo-sname {
+  color: #94A3B8;
+}
+
+.pet-evo-badge {
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: #CBD5E1;
+}
+
+.pet-evo-node.is-current-grade .pet-evo-badge {
+  color: #FEF08A;
 }
 
 .idiom-pet-preview-rule {
