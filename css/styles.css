@@ -1708,8 +1708,8 @@ body.grade-themed {
 /* ================= V25 ANIMAL FARM OVERALL PAGE THEME & 2-ZONE HUB ================= */
 body.farm-themed {
   background:
-    linear-gradient(180deg, rgba(255, 250, 236, 0.34) 0%, rgba(254, 245, 224, 0.28) 52%, rgba(255, 243, 214, 0.42) 100%),
-    url('../images/farm/farm-page-bg.jpg?v=58') center / cover no-repeat fixed;
+    linear-gradient(180deg, rgba(255, 250, 236, 0.28) 0%, rgba(254, 245, 224, 0.20) 52%, rgba(255, 243, 214, 0.34) 100%),
+    url('../images/scenes/v109/farm-sky.jpg?v=109') center / cover no-repeat fixed;
 }
 
 body.farm-themed .top-bar {

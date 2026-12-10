@@ -29,6 +29,10 @@
   will-change: transform;
 }
 
+.home-world-stage.hidden {
+  display: none;
+}
+
 .home-world-stage::after {
   content: '';
   position: absolute;
@@ -112,6 +116,18 @@
   transform-origin: 6% 42%;
   animation: homeCanopySway var(--sway-dur, 4.9s) ease-in-out infinite;
   filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.24));
+}
+
+.home-vine-sprite {
+  transform-origin: 50% 0%;
+  animation: homeVineSway var(--sway-dur, 4.6s) ease-in-out infinite;
+  filter: drop-shadow(0 8px 14px rgba(10, 18, 34, 0.28));
+}
+
+.home-sprite-flip-wrap {
+  position: absolute;
+  transform: scaleX(-1);
+  pointer-events: none;
 }
 
 .home-crystal-sprite {
@@ -401,6 +417,11 @@
 @keyframes homeCanopySway {
   0%, 100% { transform: rotate(calc(var(--amp, 4.2deg) * -1)) translate(0px, 0px); }
   50%      { transform: rotate(var(--amp, 4.2deg)) translate(6px, 4px); }
+}
+
+@keyframes homeVineSway {
+  0%, 100% { transform: rotate(calc(var(--amp, 3.6deg) * -1)) skewX(calc(var(--skew, 1.4deg) * -1)); }
+  50%      { transform: rotate(var(--amp, 3.6deg)) skewX(var(--skew, 1.4deg)); }
 }
 
 @keyframes homeCrystalPulse {

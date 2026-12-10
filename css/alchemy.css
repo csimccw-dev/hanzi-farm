@@ -105,36 +105,36 @@ body.alchemy-fullscreen[data-alchemy-scene="hub"],
 body.alchemy-fullscreen[data-alchemy-scene="idiom"] {
   background-position: right center;
   background-image:
-    linear-gradient(180deg, rgba(20, 10, 34, 0.18) 0%, rgba(20, 10, 34, 0.08) 55%, rgba(20, 10, 34, 0.30) 100%),
-    url('../images/alchemy-hub-bg.png?v=40');
+    linear-gradient(180deg, rgba(20, 10, 34, 0.16) 0%, rgba(20, 10, 34, 0.06) 55%, rgba(20, 10, 34, 0.26) 100%),
+    url('../images/scenes/v109/sanctuary-sky.jpg?v=109');
 }
 
 body.alchemy-fullscreen[data-alchemy-scene="pets"] {
   background-position: center center;
   background-image:
-    linear-gradient(180deg, rgba(20, 10, 34, 0.22) 0%, rgba(20, 10, 34, 0.14) 55%, rgba(20, 10, 34, 0.38) 100%),
-    url('../images/pet-sanctuary-bg.jpg?v=40');
+    linear-gradient(180deg, rgba(20, 10, 34, 0.18) 0%, rgba(20, 10, 34, 0.08) 55%, rgba(20, 10, 34, 0.30) 100%),
+    url('../images/scenes/v109/sanctuary-sky.jpg?v=109');
 }
 
 body.alchemy-fullscreen[data-alchemy-scene="potion"] {
-  background-position: left center;
+  background-position: center center;
   background-image:
-    linear-gradient(180deg, rgba(20, 10, 34, 0.24) 0%, rgba(20, 10, 34, 0.14) 55%, rgba(20, 10, 34, 0.38) 100%),
-    url('../images/alchemy-potion-bg.png?v=40');
+    linear-gradient(180deg, rgba(20, 10, 34, 0.20) 0%, rgba(20, 10, 34, 0.10) 55%, rgba(20, 10, 34, 0.34) 100%),
+    url('../images/scenes/v109/alchemy-potion-hd.jpg?v=109');
 }
 
 body.alchemy-fullscreen[data-alchemy-scene="ore"] {
   background-position: center center;
   background-image:
-    linear-gradient(180deg, rgba(20, 10, 34, 0.24) 0%, rgba(20, 10, 34, 0.16) 55%, rgba(20, 10, 34, 0.40) 100%),
-    url('../images/alchemy-ore-bg.png?v=40');
+    linear-gradient(180deg, rgba(20, 10, 34, 0.20) 0%, rgba(20, 10, 34, 0.12) 55%, rgba(20, 10, 34, 0.36) 100%),
+    url('../images/scenes/v109/alchemy-ore-hd.jpg?v=109');
 }
 
 body.alchemy-fullscreen[data-alchemy-scene="fusion"] {
   background-position: center center;
   background-image:
-    linear-gradient(180deg, rgba(16, 12, 40, 0.26) 0%, rgba(16, 12, 40, 0.14) 55%, rgba(16, 12, 40, 0.42) 100%),
-    url('../images/alchemy-fusion-bg.png?v=40');
+    linear-gradient(180deg, rgba(16, 12, 40, 0.20) 0%, rgba(16, 12, 40, 0.10) 55%, rgba(16, 12, 40, 0.36) 100%),
+    url('../images/scenes/v109/sanctuary-sky.jpg?v=109');
 }
 
 .brand {

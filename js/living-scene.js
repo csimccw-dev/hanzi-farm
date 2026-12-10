@@ -1,15 +1,14 @@
-// v108 Physics-Accurate Multi-Layer 2.5D Living Scenery Engine
-// Physically anchored static objects (sky, far kingdom hills, windmill tower, crystal castle, stone bridge/pedestals,
-// barn, wooden fences, ground rocks, stationary crystals) stay 100% locked with ZERO drift or scale jitter.
-// Physically dynamic elements (multi-layer clouds passing in front & behind castle, soaring doves, wind-swaying
-// rooted flora, blinking & head-turning animals, twinkling stars/crystal glints, and drifting fireflies) animate naturally.
+// v109 Physics-Accurate Multi-Layer 2.5D Living Scenery Engine (All 9 Game Scenes)
+// Physically anchored static objects (sky, hills, barns, castle, walls, bookshelves, stone arches, furnace, rocks, crystals)
+// remain 100% stationary with ZERO drift or scale jitter.
+// Physically dynamic elements (clouds passing behind hills & outside conservatory/observatory windows, flapping doves,
+// rooted swaying flora & hanging vines, blinking + head-turning grounded animals, stars, and glowing particles) animate naturally.
 window.LivingScene = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const PANO_W = 3888;
   const PANO_H = 768;
   const HOME_W = 1920;
   const HOME_H = 1080;
-  const HOME_COVER_BLEED = 1.0;
 
   const REDUCED_MOTION = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -27,13 +26,9 @@ window.LivingScene = (() => {
   const imageCache = new Map();
 
   let homeLayersWrap = null;
-  let homeStageEl = null;
-  let homeSpriteCount = 0;
-  let homePlanes = [];
-  let homeClouds = [];
-  let homeAnimals = [];
+  const sceneStages = new Map(); // sceneKey -> { el, planes, clouds, animals, spriteCount, lastKey }
+  let activeStageKey = null;
   let birdFrames = [];
-  let lastLayoutKey = '';
   let bgCanvasFX = null;
   let bgCtxFX = null;
   let currentBgSpec = null;
@@ -122,174 +117,194 @@ window.LivingScene = (() => {
       ]
     },
     'farm-page': {
-      url: './images/farm/farm-page-bg.jpg?v=58',
+      url: './images/scenes/v109/farm-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
-      clouds: 4,
-      birds: 2,
+      sunbeams: true,
+      clouds: 0,
+      birds: 4,
       particles: 'petals',
-      particleCount: 64,
-      grassTufts: [
-        { x: 0.06, y: 0.95, color: '#458932', s: 1.0 },
-        { x: 0.14, y: 0.97, color: '#58A241', s: 0.95 },
-        { x: 0.23, y: 0.96, color: '#4D9538', s: 0.9 },
-        { x: 0.78, y: 0.96, color: '#4D9538', s: 0.95 },
-        { x: 0.88, y: 0.97, color: '#58A241', s: 1.0 },
-        { x: 0.95, y: 0.94, color: '#458932', s: 0.9 }
-      ],
+      particleCount: 72,
       butterflies: [
-        { x: 0.18, y: 0.72, c1: '#FDE047', c2: '#FB923C', speed: 1.0 },
-        { x: 0.82, y: 0.68, c1: '#BAE6FD', c2: '#38BDF8', speed: 1.15 }
+        { x: 0.24, y: 0.78, c1: '#FDE047', c2: '#FB923C', speed: 1.05 },
+        { x: 0.78, y: 0.75, c1: '#BAE6FD', c2: '#38BDF8', speed: 1.15 }
       ]
     },
     'alchemy-hub': {
-      url: './images/alchemy-hub-bg.png?v=40',
-      bgPosX: 1.0, bgPosY: 0.5,
+      url: './images/scenes/v109/sanctuary-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
+      bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
       clouds: 0,
       birds: 0,
       particles: 'alchemy-lamps',
-      particleCount: 68,
+      particleCount: 74,
       lamps: [
-        { x: 0.520, y: 0.200, r: 105 },
-        { x: 0.304, y: 0.190, r: 78 },
-        { x: 0.731, y: 0.160, r: 64 },
-        { x: 0.779, y: 0.240, r: 66 },
-        { x: 0.569, y: 0.330, r: 58 }
+        { x: 0.145, y: 0.195, r: 90 },
+        { x: 0.483, y: 0.215, r: 72 },
+        { x: 0.895, y: 0.165, r: 95 },
+        { x: 0.798, y: 0.725, r: 44 }
       ],
       potionGlows: [
-        { x: 0.228, y: 0.410, r: 24, phase: 0.2, glow: '52, 211, 153', rim: '#A7F3D0' },
-        { x: 0.250, y: 0.280, r: 22, phase: 1.0, glow: '192, 132, 252', rim: '#F3E8FF' },
-        { x: 0.262, y: 0.410, r: 23, phase: 1.9, glow: '251, 191, 36', rim: '#FEF3C7' },
-        { x: 0.286, y: 0.420, r: 23, phase: 2.7, glow: '56, 189, 248', rim: '#E0F2FE' },
-        { x: 0.308, y: 0.420, r: 22, phase: 3.5, glow: '244, 114, 182', rim: '#FCE7F3' },
-        { x: 0.266, y: 0.120, r: 22, phase: 0.8, glow: '167, 139, 250', rim: '#EDE9FE' },
-        { x: 0.232, y: 0.540, r: 24, phase: 2.2, glow: '52, 211, 153', rim: '#D1FAE5' },
-        { x: 0.273, y: 0.540, r: 24, phase: 3.0, glow: '250, 204, 21', rim: '#FEF9C3' },
-        { x: 0.306, y: 0.540, r: 23, phase: 4.1, glow: '125, 211, 252', rim: '#E0F2FE' },
-        { x: 0.517, y: 0.440, r: 24, phase: 1.5, glow: '192, 132, 252', rim: '#F5D0FE' }
+        { x: 0.128, y: 0.270, r: 22, phase: 0.2, glow: '52, 211, 153', rim: '#A7F3D0' },
+        { x: 0.258, y: 0.365, r: 22, phase: 1.4, glow: '56, 189, 248', rim: '#E0F2FE' },
+        { x: 0.756, y: 0.768, r: 24, phase: 2.3, glow: '52, 211, 153', rim: '#A7F3D0' },
+        { x: 0.825, y: 0.782, r: 22, phase: 3.1, glow: '251, 191, 36', rim: '#FEF3C7' },
+        { x: 0.945, y: 0.675, r: 22, phase: 0.9, glow: '52, 211, 153', rim: '#D1FAE5' }
       ],
       stars: [
-        { x: 0.620, y: 0.270, r: 8, phase: 0.3 },
-        { x: 0.660, y: 0.320, r: 7, phase: 1.6 },
-        { x: 0.700, y: 0.280, r: 8, phase: 2.9 },
-        { x: 0.640, y: 0.390, r: 7, phase: 3.8 }
+        // Visible outside the Gothic window
+        { x: 0.675, y: 0.295, r: 7, phase: 0.4 },
+        { x: 0.710, y: 0.365, r: 8, phase: 1.8 },
+        { x: 0.665, y: 0.455, r: 7, phase: 2.9 }
       ]
     },
     'alchemy-pets': {
-      url: './images/pet-sanctuary-bg.jpg?v=40',
+      url: './images/scenes/v109/sanctuary-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
+      shootingStars: true,
       clouds: 0,
       birds: 0,
       particles: 'magic-sparks',
-      particleCount: 64,
+      particleCount: 74,
       lamps: [
-        { x: 0.24, y: 0.26, r: 82 },
-        { x: 0.76, y: 0.26, r: 82 }
+        { x: 0.275, y: 0.405, r: 78 },
+        { x: 0.722, y: 0.405, r: 78 },
+        { x: 0.055, y: 0.380, r: 80 },
+        { x: 0.945, y: 0.380, r: 80 }
       ],
       castleSparkles: [
-        { x: 0.50, y: 0.22, r: 12, phase: 0.5, core: '#FFFFFF', glow: '196, 181, 253' },
-        { x: 0.36, y: 0.34, r: 10, phase: 1.7, core: '#FEF9C3', glow: '125, 211, 252' },
-        { x: 0.64, y: 0.34, r: 10, phase: 2.9, core: '#FFFFFF', glow: '167, 139, 250' }
+        { x: 0.068, y: 0.520, r: 12, phase: 0.5, core: '#E0F2FE', glow: '96, 165, 250' },
+        { x: 0.934, y: 0.515, r: 12, phase: 1.7, core: '#FEF9C3', glow: '125, 211, 252' }
+      ],
+      stars: [
+        // Twinkling stars seen outside the 3 arched conservatory windows
+        { x: 0.345, y: 0.455, r: 7, phase: 0.3 },
+        { x: 0.500, y: 0.425, r: 8, phase: 1.5 },
+        { x: 0.655, y: 0.460, r: 7, phase: 2.7 },
+        { x: 0.502, y: 0.215, r: 7, phase: 3.4 }
       ]
     },
     'alchemy-potion': {
-      url: './images/alchemy-potion-bg.png?v=40',
-      bgPosX: 0.0, bgPosY: 0.5,
+      url: './images/scenes/v109/alchemy-potion-hd.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
+      bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
+      sunbeams: true,
       clouds: 0,
       birds: 0,
       particles: 'potion-motes',
-      particleCount: 68,
+      particleCount: 82,
       lamps: [
-        { x: 0.42, y: 0.22, r: 95 },
-        { x: 0.75, y: 0.28, r: 72 }
+        { x: 0.312, y: 0.415, r: 105 },
+        { x: 0.692, y: 0.415, r: 105 },
+        { x: 0.840, y: 0.395, r: 64 }
       ],
       potionGlows: [
-        { x: 0.24, y: 0.62, r: 30, phase: 0.4, glow: '52, 211, 153', rim: '#A7F3D0' },
-        { x: 0.34, y: 0.58, r: 28, phase: 1.8, glow: '192, 132, 252', rim: '#F5D0FE' },
-        { x: 0.45, y: 0.65, r: 32, phase: 3.1, glow: '56, 189, 248', rim: '#E0F2FE' }
+        { x: 0.095, y: 0.415, r: 28, phase: 0.4, glow: '52, 211, 153', rim: '#A7F3D0' },
+        { x: 0.605, y: 0.520, r: 30, phase: 1.6, glow: '251, 191, 36', rim: '#FEF3C7' },
+        { x: 0.720, y: 0.575, r: 28, phase: 2.7, glow: '56, 189, 248', rim: '#E0F2FE' },
+        { x: 0.895, y: 0.560, r: 28, phase: 3.5, glow: '244, 114, 182', rim: '#FCE7F3' }
       ]
     },
     'alchemy-ore': {
-      url: './images/alchemy-ore-bg.png?v=40',
+      url: './images/scenes/v109/alchemy-ore-hd.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
       clouds: 0,
       birds: 0,
       particles: 'forge-embers',
-      particleCount: 68,
+      particleCount: 84,
       lamps: [
-        { x: 0.50, y: 0.48, r: 110 },
-        { x: 0.28, y: 0.35, r: 70 }
+        { x: 0.265, y: 0.585, r: 120 },
+        { x: 0.180, y: 0.340, r: 68 },
+        { x: 0.308, y: 0.330, r: 64 },
+        { x: 0.432, y: 0.415, r: 64 }
       ],
       castleSparkles: [
-        { x: 0.46, y: 0.38, r: 12, phase: 0.3, core: '#FEF9C3', glow: '56, 189, 248' },
-        { x: 0.54, y: 0.35, r: 13, phase: 1.5, core: '#FFFFFF', glow: '167, 139, 250' },
-        { x: 0.62, y: 0.46, r: 11, phase: 2.7, core: '#FEF3C7', glow: '251, 191, 36' }
+        // Pure specular glints locked onto stationary cave & minecart crystals
+        { x: 0.105, y: 0.855, r: 14, phase: 0.3, core: '#E0F2FE', glow: '96, 165, 250' },
+        { x: 0.525, y: 0.175, r: 13, phase: 1.2, core: '#FFFFFF', glow: '125, 211, 252' },
+        { x: 0.535, y: 0.720, r: 13, phase: 2.1, core: '#E0F2FE', glow: '56, 189, 248' },
+        { x: 0.665, y: 0.705, r: 12, phase: 2.9, core: '#FEF9C3', glow: '52, 211, 153' },
+        { x: 0.905, y: 0.745, r: 14, phase: 1.6, core: '#FEF3C7', glow: '251, 191, 36' },
+        { x: 0.875, y: 0.155, r: 13, phase: 3.4, core: '#D1FAE5', glow: '52, 211, 153' }
       ]
     },
     'alchemy-fusion': {
-      url: './images/alchemy-fusion-bg.png?v=40',
+      url: './images/scenes/v109/sanctuary-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
+      shootingStars: true,
       clouds: 0,
       birds: 0,
       particles: 'magic-sparks',
-      particleCount: 72,
+      particleCount: 84,
       lamps: [
-        { x: 0.50, y: 0.44, r: 120 }
+        { x: 0.130, y: 0.365, r: 78 },
+        { x: 0.254, y: 0.395, r: 68 },
+        { x: 0.746, y: 0.395, r: 68 },
+        { x: 0.865, y: 0.365, r: 78 }
       ],
       stars: [
-        { x: 0.25, y: 0.16, r: 9, phase: 0.5 },
-        { x: 0.74, y: 0.18, r: 9, phase: 1.9 },
-        { x: 0.50, y: 0.12, r: 10, phase: 3.1 }
+        // Sparkling constellation stars through the glass dome & arches
+        { x: 0.365, y: 0.165, r: 9,  phase: 0.4 },
+        { x: 0.500, y: 0.135, r: 11, phase: 1.3 },
+        { x: 0.635, y: 0.165, r: 9,  phase: 2.2 },
+        { x: 0.375, y: 0.515, r: 8,  phase: 2.9 },
+        { x: 0.500, y: 0.495, r: 9,  phase: 0.9 },
+        { x: 0.625, y: 0.515, r: 8,  phase: 3.6 }
       ]
     },
     'battle-forest': {
-      url: './images/battle/battle-rpg-forest.jpg?v=50',
+      url: './images/scenes/v109/battle-forest-hd.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
+      sunbeams: true,
       clouds: 0,
       birds: 0,
-      sunbeams: true,
       particles: 'forest-fireflies',
-      particleCount: 68,
-      grassTufts: [
-        { x: 0.08, y: 0.96, color: '#2F6C2B', s: 1.0 },
-        { x: 0.18, y: 0.97, color: '#3E8235', s: 0.9 },
-        { x: 0.82, y: 0.97, color: '#3E8235', s: 0.95 },
-        { x: 0.92, y: 0.96, color: '#2F6C2B', s: 1.0 }
-      ],
-      canopyClusters: [
-        { x: 0.05, y: 0.08, r: 30, color: '#295D26' },
-        { x: 0.14, y: 0.06, r: 28, color: '#35742E' },
-        { x: 0.86, y: 0.06, r: 28, color: '#35742E' },
-        { x: 0.95, y: 0.09, r: 30, color: '#295D26' }
-      ],
+      particleCount: 80,
       butterflies: [
-        { x: 0.26, y: 0.66, c1: '#A7F3D0', c2: '#34D399', speed: 0.95 }
+        { x: 0.26, y: 0.66, c1: '#A7F3D0', c2: '#34D399', speed: 0.95 },
+        { x: 0.72, y: 0.62, c1: '#FEF08A', c2: '#F59E0B', speed: 1.08 }
       ]
     },
     'battle-meadow': {
-      url: './images/battle/battle-rpg-meadow.jpg?v=50',
+      url: './images/scenes/v109/farm-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: false,
-      clouds: 3,
-      birds: 2,
       sunbeams: true,
+      clouds: 0,
+      birds: 4,
       particles: 'meadow-seeds',
-      particleCount: 64,
-      grassTufts: [
-        { x: 0.07, y: 0.96, color: '#5B7C28', s: 1.0 },
-        { x: 0.17, y: 0.97, color: '#789A34', s: 0.95 },
-        { x: 0.83, y: 0.97, color: '#789A34', s: 0.95 },
-        { x: 0.93, y: 0.96, color: '#5B7C28', s: 1.0 }
-      ],
+      particleCount: 74,
       butterflies: [
-        { x: 0.22, y: 0.72, c1: '#FDE047', c2: '#F59E0B', speed: 1.1 },
-        { x: 0.78, y: 0.70, c1: '#FBCFE8', c2: '#EC4899', speed: 0.9 }
+        { x: 0.22, y: 0.74, c1: '#FDE047', c2: '#F59E0B', speed: 1.1 },
+        { x: 0.78, y: 0.72, c1: '#FBCFE8', c2: '#EC4899', speed: 0.92 }
       ]
     }
   };
@@ -1364,25 +1379,41 @@ window.LivingScene = (() => {
     { key: 'fox',   x: 1365, y: 1058, w: 194, h: 180, breatheDur: 3.7, blinkIn: 1.9, turnIn: 3.1, aura: true }
   ];
 
-  function createLayerSpriteV107(item) {
+  function assetUrl(file) {
+    if (file.startsWith('./') || file.startsWith('v107/') || file.startsWith('v109/')) {
+      return file.startsWith('./') ? file : (file.startsWith('v107/') ? `./images/grade/${file}?v=108` : `./images/scenes/${file}?v=109`);
+    }
+    return `./images/grade/v107/${file}?v=108`;
+  }
+
+  function animalAssetUrl(key, frameIdx) {
+    const folder = (key === 'duck' || key === 'owl') ? 'scenes/v109' : 'grade/v107';
+    const ver = folder === 'scenes/v109' ? '109' : '108';
+    return `./images/${folder}/animal-${key}-${frameIdx}.png?v=${ver}`;
+  }
+
+  function createLayerSprite(item) {
     const img = document.createElement('img');
     img.className = `home-sprite ${item.cls || ''}`;
-    img.src = `./images/grade/v107/${item.file}?v=107`;
+    img.src = assetUrl(item.file);
     img.alt = '';
     img.decoding = 'async';
     const estH = item.w * 0.82;
-    const left = item.topLeft ? item.x : Math.round(item.x - item.w * 0.5);
-    const top = item.topLeft ? item.y : Math.round(item.y - estH);
+    const topAnchor = Boolean(item.topLeft || item.topAnchor);
+    const left = item.flip ? 0 : (topAnchor ? item.x : Math.round(item.x - item.w * 0.5));
+    const top = item.flip ? 0 : (topAnchor ? item.y : Math.round(item.y - estH));
     img.style.left = `${left}px`;
     img.style.top = `${top}px`;
     img.style.width = `${item.w}px`;
     img.style.height = 'auto';
-    img.onload = () => {
-      if (!item.topLeft && img.naturalWidth > 0) {
-        const renderedH = Math.round(item.w * (img.naturalHeight / img.naturalWidth));
-        img.style.top = `${Math.round(item.y - renderedH)}px`;
-      }
-    };
+    if (!item.flip) {
+      img.onload = () => {
+        if (!topAnchor && img.naturalWidth > 0) {
+          const renderedH = Math.round(item.w * (img.naturalHeight / img.naturalWidth));
+          img.style.top = `${Math.round(item.y - renderedH)}px`;
+        }
+      };
+    }
     if (item.isCrystal) {
       img.style.setProperty('--pulse-dur', `${item.dur}s`);
     } else {
@@ -1391,158 +1422,336 @@ window.LivingScene = (() => {
       if (typeof item.skew === 'number') img.style.setProperty('--skew', `${item.skew}deg`);
     }
     img.style.animationDelay = `-${item.delay}s`;
+    if (item.flip) {
+      const wrap = document.createElement('div');
+      wrap.className = 'home-sprite-flip-wrap';
+      wrap.style.left = `${item.x}px`;
+      wrap.style.top = `${item.y}px`;
+      wrap.style.width = `${item.w}px`;
+      wrap.style.height = `${Math.round(estH)}px`;
+      wrap.appendChild(img);
+      return wrap;
+    }
     return img;
   }
 
   function preloadBirdFrames() {
     if (birdFrames.length > 0) return;
     for (let i = 0; i < 4; i += 1) {
-      birdFrames.push(loadImage(`./images/grade/v107/bird-${i}.png?v=107`));
+      birdFrames.push(loadImage(`./images/grade/v107/bird-${i}.png?v=108`));
     }
   }
 
-  function mountHomeLayers() {
-    homeLayersWrap = document.getElementById('living-home-layers');
-    if (!homeLayersWrap || homeStageEl) return;
+  const SCENE_STAGE_SPECS = {
+    home: {
+      sky: 'v107/home-sky.jpg',
+      far: 'v107/home-far-kingdom.png',
+      main: 'v107/home-mid-meadow.png',
+      clouds: HOME_CLOUDS_SPEC,
+      midFlora: HOME_MID_FLORA,
+      animals: HOME_ANIMALS_SPEC,
+      fg: HOME_FG_ELEMENTS
+    },
+    'farm-page': {
+      sky: 'v109/farm-sky.jpg',
+      main: 'v109/farm-midground.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-1.png', x: 110,  y: 52,  w: 390, speed: 12.0, op: 0.90, bobAmp: 5, phase: 0.3 },
+        { plane: 'far', file: 'cloud-2.png', x: 760,  y: 118, w: 430, speed: 14.5, op: 0.84, bobAmp: 6, phase: 2.0 },
+        { plane: 'far', file: 'cloud-1.png', x: 1410, y: 68,  w: 360, speed: 10.5, op: 0.82, bobAmp: 4, phase: 3.6 }
+      ],
+      midFlora: [
+        { file: 'fg-grass-1.png',  x: 1160, y: 840, w: 165, dur: 4.0, amp: 5.8, skew: 2.2, delay: 0.5, cls: 'home-grass-sprite' },
+        { file: 'fg-flower-1.png', x: 1420, y: 880, w: 155, dur: 4.3, amp: 5.5, skew: 1.9, delay: 1.4, cls: 'home-flower-sprite' }
+      ],
+      animals: [
+        { key: 'bunny', x: 135,  y: 980,  w: 165, h: 152, breatheDur: 3.5, blinkIn: 1.2, turnIn: 2.6, aura: false },
+        { key: 'duck',  x: 1755, y: 985,  w: 148, h: 138, breatheDur: 3.2, blinkIn: 2.0, turnIn: 3.4, aura: false },
+        { key: 'lamb',  x: 1815, y: 845,  w: 165, h: 152, breatheDur: 4.0, blinkIn: 2.7, turnIn: 4.3, aura: false }
+      ],
+      fg: [
+        { file: 'fg-canopy-left.png', x: -24,  y: 28,   w: 420, dur: 4.9, amp: 4.2, skew: 0, delay: 0.0, topLeft: true, cls: 'home-canopy-sprite' },
+        { file: 'fg-canopy-left.png', x: 1510, y: 18,   w: 420, dur: 5.3, amp: 4.0, skew: 0, delay: 1.7, topLeft: true, flip: true, cls: 'home-canopy-sprite' },
+        { file: 'fg-flower-2.png',    x: 90,   y: 1088, w: 265, dur: 3.5, amp: 7.2, skew: 2.5, delay: 0.3, cls: 'home-flower-sprite' },
+        { file: 'fg-grass-1.png',     x: 420,  y: 1092, w: 245, dur: 3.4, amp: 7.8, skew: 2.8, delay: 1.2, cls: 'home-grass-sprite' },
+        { file: 'fg-flower-1.png',    x: 1510, y: 1088, w: 250, dur: 3.7, amp: 6.8, skew: 2.3, delay: 2.1, cls: 'home-flower-sprite' },
+        { file: 'fg-grass-1.png',     x: 1790, y: 1092, w: 260, dur: 3.2, amp: 8.0, skew: 3.0, delay: 0.8, cls: 'home-grass-sprite' }
+      ]
+    },
+    'alchemy-pets': {
+      sky: 'v109/sanctuary-sky.jpg',
+      main: 'v109/sanctuary-interior.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-3.png', x: 520,  y: 345, w: 320, speed: 9.5,  op: 0.62, bobAmp: 4, phase: 0.6 },
+        { plane: 'far', file: 'cloud-3.png', x: 1080, y: 295, w: 290, speed: 12.0, op: 0.56, bobAmp: 4, phase: 2.4 }
+      ],
+      midFlora: [],
+      animals: [
+        { key: 'owl', x: 1080, y: 1052, w: 152, h: 142, breatheDur: 4.2, blinkIn: 1.5, turnIn: 3.0, aura: false }
+      ],
+      fg: [
+        { file: 'v109/sanctuary-vine-1.png', x: 470,  y: -14, w: 235, dur: 4.8, amp: 3.8, skew: 1.4, delay: 0.2, topAnchor: true, cls: 'home-vine-sprite' },
+        { file: 'v109/sanctuary-vine-2.png', x: 1450, y: -14, w: 235, dur: 5.2, amp: 3.6, skew: 1.3, delay: 1.9, topAnchor: true, cls: 'home-vine-sprite' }
+      ]
+    },
+    'alchemy-hub': {
+      sky: 'v109/sanctuary-sky.jpg',
+      main: 'v109/alchemy-hub-interior.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-3.png', x: 1180, y: 260, w: 310, speed: 10.0, op: 0.58, bobAmp: 4, phase: 1.1 }
+      ],
+      midFlora: [],
+      animals: [
+        { key: 'fox', x: 1755, y: 1055, w: 190, h: 176, breatheDur: 3.8, blinkIn: 1.7, turnIn: 3.2, aura: true }
+      ],
+      fg: []
+    },
+    'alchemy-potion': {
+      main: 'v109/alchemy-potion-hd.jpg',
+      clouds: [],
+      midFlora: [],
+      animals: [
+        { key: 'fox', x: 195, y: 1045, w: 185, h: 172, breatheDur: 3.7, blinkIn: 1.6, turnIn: 3.0, aura: true }
+      ],
+      fg: [
+        { file: 'v109/sanctuary-vine-1.png', x: 420,  y: -20, w: 200, dur: 5.0, amp: 3.4, skew: 1.2, delay: 0.4, topAnchor: true, cls: 'home-vine-sprite' },
+        { file: 'v109/sanctuary-vine-2.png', x: 1500, y: -20, w: 200, dur: 5.4, amp: 3.2, skew: 1.2, delay: 2.1, topAnchor: true, cls: 'home-vine-sprite' }
+      ]
+    },
+    'alchemy-ore': {
+      main: 'v109/alchemy-ore-hd.jpg',
+      clouds: [],
+      midFlora: [],
+      animals: [],
+      fg: [
+        // Anchored stationary cavern crystals (optical glow pulse ONLY, zero movement or scale)
+        { file: 'fg-crystal-1.png', x: 175,  y: 1085, w: 185, dur: 3.3, amp: 0, skew: 0, delay: 0.5, cls: 'home-crystal-sprite', isCrystal: true },
+        { file: 'fg-crystal-2.png', x: 1765, y: 1085, w: 180, dur: 3.6, amp: 0, skew: 0, delay: 1.8, cls: 'home-crystal-sprite', isCrystal: true }
+      ]
+    },
+    'alchemy-fusion': {
+      sky: 'v109/sanctuary-sky.jpg',
+      main: 'v109/alchemy-fusion-interior.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-3.png', x: 460,  y: 195, w: 340, speed: 10.5, op: 0.54, bobAmp: 4, phase: 0.4 },
+        { plane: 'far', file: 'cloud-3.png', x: 1080, y: 460, w: 320, speed: 13.0, op: 0.52, bobAmp: 5, phase: 2.2 }
+      ],
+      midFlora: [],
+      animals: [
+        { key: 'owl', x: 425, y: 925, w: 150, h: 140, breatheDur: 4.1, blinkIn: 1.8, turnIn: 3.4, aura: false }
+      ],
+      fg: []
+    },
+    'battle-forest': {
+      main: 'v109/battle-forest-hd.jpg',
+      clouds: [],
+      midFlora: [],
+      animals: [
+        { key: 'bunny', x: 145, y: 1022, w: 168, h: 156, breatheDur: 3.5, blinkIn: 1.4, turnIn: 2.8, aura: false }
+      ],
+      fg: [
+        { file: 'fg-canopy-left.png',    x: -24,  y: 12,   w: 440, dur: 4.8, amp: 4.2, skew: 0, delay: 0.0, topLeft: true, cls: 'home-canopy-sprite' },
+        { file: 'fg-canopy-left.png',    x: 1500, y: 12,   w: 440, dur: 5.2, amp: 4.0, skew: 0, delay: 1.6, topLeft: true, flip: true, cls: 'home-canopy-sprite' },
+        { file: 'fg-grass-twilight.png', x: 310,  y: 1090, w: 225, dur: 3.6, amp: 7.0, skew: 2.4, delay: 0.5, cls: 'home-grass-sprite' },
+        { file: 'fg-flower-1.png',       x: 1620, y: 1088, w: 220, dur: 3.8, amp: 6.8, skew: 2.2, delay: 1.3, cls: 'home-flower-sprite' },
+        { file: 'fg-grass-twilight.png', x: 1815, y: 1090, w: 255, dur: 3.4, amp: 7.5, skew: 2.8, delay: 2.2, cls: 'home-grass-sprite' }
+      ]
+    },
+    'battle-meadow': {
+      sky: 'v109/farm-sky.jpg',
+      main: 'v109/battle-meadow-hd.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-1.png', x: 120,  y: 54,  w: 390, speed: 12.0, op: 0.88, bobAmp: 5, phase: 0.2 },
+        { plane: 'far', file: 'cloud-2.png', x: 740,  y: 112, w: 430, speed: 15.0, op: 0.84, bobAmp: 6, phase: 1.7 },
+        { plane: 'far', file: 'cloud-1.png', x: 1380, y: 66,  w: 370, speed: 11.0, op: 0.80, bobAmp: 4, phase: 3.2 }
+      ],
+      midFlora: [],
+      animals: [],
+      fg: [
+        { file: 'fg-flower-2.png', x: 115,  y: 1090, w: 265, dur: 3.5, amp: 7.4, skew: 2.6, delay: 0.4, cls: 'home-flower-sprite' },
+        { file: 'fg-grass-1.png',  x: 345,  y: 1092, w: 255, dur: 3.3, amp: 8.0, skew: 2.9, delay: 1.3, cls: 'home-grass-sprite' },
+        { file: 'fg-flower-1.png', x: 1560, y: 1090, w: 250, dur: 3.7, amp: 6.8, skew: 2.3, delay: 2.1, cls: 'home-flower-sprite' },
+        { file: 'fg-grass-1.png',  x: 1805, y: 1092, w: 265, dur: 3.2, amp: 8.2, skew: 3.0, delay: 0.8, cls: 'home-grass-sprite' }
+      ]
+    }
+  };
 
+  function getOrMountSceneStage(sceneKey) {
+    homeLayersWrap = document.getElementById('living-home-layers');
+    if (!homeLayersWrap) return null;
+    if (sceneStages.has(sceneKey)) return sceneStages.get(sceneKey);
+
+    const def = SCENE_STAGE_SPECS[sceneKey] || SCENE_STAGE_SPECS.home;
     preloadBirdFrames();
-    homePlanes = [];
-    homeClouds = [];
-    homeAnimals = [];
 
     const stage = document.createElement('div');
-    stage.className = 'home-world-stage';
+    stage.className = 'home-world-stage hidden';
+    stage.dataset.scene = sceneKey;
 
-    function makePlane(cls, depth) {
+    const planes = [];
+    const clouds = [];
+    const animals = [];
+
+    function makePlane(cls) {
       const el = document.createElement('div');
       el.className = `home-plane ${cls}`;
       stage.appendChild(el);
-      homePlanes.push({ el, depth });
+      planes.push({ el });
       return el;
     }
 
-    // Plane 0: Far Luminous Panoramic Sky
-    const planeSky = makePlane('home-plane-sky', 0.14);
-    const skyImg = document.createElement('img');
-    skyImg.className = 'home-layer-full';
-    skyImg.src = './images/grade/v107/home-sky.jpg?v=107';
-    skyImg.alt = '';
-    planeSky.appendChild(skyImg);
+    if (def.sky) {
+      const planeSky = makePlane('home-plane-sky');
+      const skyImg = document.createElement('img');
+      skyImg.className = 'home-layer-full';
+      skyImg.src = assetUrl(def.sky);
+      skyImg.alt = '';
+      planeSky.appendChild(skyImg);
+    }
 
-    // Plane 1: Far Drifting Volumetric Clouds (passing behind far kingdom & crystal castle)
-    const planeCloudsFar = makePlane('home-plane-clouds-far', 0.30);
+    const farClouds = (def.clouds || []).filter((c) => c.plane !== 'mid');
+    const midClouds = (def.clouds || []).filter((c) => c.plane === 'mid');
 
-    // Plane 2: Far Kingdom Horizon (Windmill, Arch Bridge, Waterfalls & Floating Crystal Castle)
-    const planeFarKingdom = makePlane('home-plane-far-kingdom', 0.50);
-    const farImg = document.createElement('img');
-    farImg.className = 'home-layer-full';
-    farImg.src = './images/grade/v107/home-far-kingdom.png?v=107';
-    farImg.alt = '';
-    planeFarKingdom.appendChild(farImg);
+    let planeCloudsFar = null;
+    if (farClouds.length > 0) {
+      planeCloudsFar = makePlane('home-plane-clouds-far');
+    }
 
-    // Plane 3: Mid Drifting Mist Clouds (passing gracefully in front of far castle & hills)
-    const planeCloudsMid = makePlane('home-plane-clouds-mid', 0.68);
+    if (def.far) {
+      const planeFarKingdom = makePlane('home-plane-far-kingdom');
+      const farImg = document.createElement('img');
+      farImg.className = 'home-layer-full';
+      farImg.src = assetUrl(def.far);
+      farImg.alt = '';
+      planeFarKingdom.appendChild(farImg);
+    }
 
-    HOME_CLOUDS_SPEC.forEach((c) => {
+    let planeCloudsMid = null;
+    if (midClouds.length > 0) {
+      planeCloudsMid = makePlane('home-plane-clouds-mid');
+    }
+
+    (def.clouds || []).forEach((c) => {
       const cImg = document.createElement('img');
       cImg.className = 'home-cloud-sprite';
-      cImg.src = `./images/grade/v107/${c.file}?v=107`;
+      cImg.src = assetUrl(c.file);
       cImg.alt = '';
       cImg.style.width = `${c.w}px`;
       cImg.style.height = 'auto';
       cImg.style.opacity = String(c.op);
-      (c.plane === 'far' ? planeCloudsFar : planeCloudsMid).appendChild(cImg);
-      homeClouds.push({
-        el: cImg,
-        x: c.x,
-        baseY: c.y,
-        w: c.w,
-        speed: c.speed,
-        bobAmp: c.bobAmp,
-        phase: c.phase
+      (c.plane === 'mid' ? planeCloudsMid : planeCloudsFar).appendChild(cImg);
+      clouds.push({ el: cImg, x: c.x, baseY: c.y, w: c.w, speed: c.speed, bobAmp: c.bobAmp, phase: c.phase });
+    });
+
+    const planeMain = makePlane('home-plane-mid-meadow');
+    const mainImg = document.createElement('img');
+    mainImg.className = 'home-layer-full';
+    mainImg.src = assetUrl(def.main);
+    mainImg.alt = '';
+    planeMain.appendChild(mainImg);
+    (def.midFlora || []).forEach((f) => {
+      planeMain.appendChild(createLayerSprite(f));
+    });
+
+    if (def.animals && def.animals.length > 0) {
+      const planeAnimals = makePlane('home-plane-animals');
+      def.animals.forEach((aSpec) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'home-animal-actor';
+        wrap.dataset.animal = aSpec.key;
+        wrap.style.left = `${Math.round(aSpec.x - aSpec.w * 0.5)}px`;
+        wrap.style.top = `${Math.round(aSpec.y - aSpec.h)}px`;
+        wrap.style.width = `${aSpec.w}px`;
+        wrap.style.height = `${aSpec.h}px`;
+
+        const shadow = document.createElement('div');
+        shadow.className = 'home-animal-shadow';
+        wrap.appendChild(shadow);
+
+        if (aSpec.aura) {
+          const aura = document.createElement('div');
+          aura.className = 'home-animal-aura';
+          wrap.appendChild(aura);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'home-animal-body';
+        body.style.setProperty('--breathe-dur', `${aSpec.breatheDur}s`);
+
+        const frames = [];
+        for (let f = 0; f < 4; f += 1) {
+          const fImg = document.createElement('img');
+          fImg.className = f === 0 ? 'home-animal-frame active' : 'home-animal-frame';
+          fImg.src = animalAssetUrl(aSpec.key, f);
+          fImg.alt = '';
+          fImg.decoding = 'async';
+          body.appendChild(fImg);
+          frames.push(fImg);
+        }
+
+        wrap.appendChild(body);
+        planeAnimals.appendChild(wrap);
+        animals.push({
+          el: wrap,
+          frames,
+          activeFrame: 0,
+          nextBlinkAt: performance.now() + aSpec.blinkIn * 1000,
+          blinkEndAt: 0,
+          nextDoubleBlink: false,
+          nextTurnAt: performance.now() + aSpec.turnIn * 1000,
+          turnEndAt: 0,
+          turnPose: 0
+        });
       });
-    });
+    }
 
-    // Plane 4: Midground Farm Meadow, Red Barn & Crystal Shrine + Midground Swaying Flora
-    const planeMidMeadow = makePlane('home-plane-mid-meadow', 0.88);
-    const midImg = document.createElement('img');
-    midImg.className = 'home-layer-full';
-    midImg.src = './images/grade/v107/home-mid-meadow.png?v=107';
-    midImg.alt = '';
-    planeMidMeadow.appendChild(midImg);
-    HOME_MID_FLORA.forEach((f) => {
-      planeMidMeadow.appendChild(createLayerSpriteV107(f));
-    });
-
-    // Plane 5: Living Animated Meadow Animals (blinking + head-turning + breathing)
-    const planeAnimals = makePlane('home-plane-animals', 1.08);
-    HOME_ANIMALS_SPEC.forEach((aSpec) => {
-      const wrap = document.createElement('div');
-      wrap.className = 'home-animal-actor';
-      wrap.dataset.animal = aSpec.key;
-      wrap.style.left = `${Math.round(aSpec.x - aSpec.w * 0.5)}px`;
-      wrap.style.top = `${Math.round(aSpec.y - aSpec.h)}px`;
-      wrap.style.width = `${aSpec.w}px`;
-      wrap.style.height = `${aSpec.h}px`;
-
-      const shadow = document.createElement('div');
-      shadow.className = 'home-animal-shadow';
-      wrap.appendChild(shadow);
-
-      if (aSpec.aura) {
-        const aura = document.createElement('div');
-        aura.className = 'home-animal-aura';
-        wrap.appendChild(aura);
-      }
-
-      const body = document.createElement('div');
-      body.className = 'home-animal-body';
-      body.style.setProperty('--breathe-dur', `${aSpec.breatheDur}s`);
-
-      const frames = [];
-      for (let f = 0; f < 4; f += 1) {
-        const fImg = document.createElement('img');
-        fImg.className = f === 0 ? 'home-animal-frame active' : 'home-animal-frame';
-        fImg.src = `./images/grade/v107/animal-${aSpec.key}-${f}.png?v=107`;
-        fImg.alt = '';
-        fImg.decoding = 'async';
-        body.appendChild(fImg);
-        frames.push(fImg);
-      }
-
-      wrap.appendChild(body);
-      planeAnimals.appendChild(wrap);
-      homeAnimals.push({
-        el: wrap,
-        frames,
-        activeFrame: 0,
-        nextBlinkAt: performance.now() + aSpec.blinkIn * 1000,
-        blinkEndAt: 0,
-        nextDoubleBlink: false,
-        nextTurnAt: performance.now() + aSpec.turnIn * 1000,
-        turnEndAt: 0,
-        turnPose: 0
+    if (def.fg && def.fg.length > 0) {
+      const planeFg = makePlane('home-plane-fg');
+      def.fg.forEach((fgItem) => {
+        planeFg.appendChild(createLayerSprite(fgItem));
       });
-    });
-
-    // Plane 6: Foreground Framing Oak Canopy, Swaying Wildflowers & Pulsing Magic Crystals
-    const planeFg = makePlane('home-plane-fg', 1.44);
-    HOME_FG_ELEMENTS.forEach((fgItem) => {
-      planeFg.appendChild(createLayerSpriteV107(fgItem));
-    });
+    }
 
     homeLayersWrap.appendChild(stage);
-    homeStageEl = stage;
-    homeSpriteCount = HOME_MID_FLORA.length + HOME_FG_ELEMENTS.length;
-    layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+    const entry = {
+      el: stage,
+      planes,
+      clouds,
+      animals,
+      spriteCount: (def.midFlora ? def.midFlora.length : 0) + (def.fg ? def.fg.length : 0),
+      lastKey: ''
+    };
+    sceneStages.set(sceneKey, entry);
+    layoutActiveStage(entry, window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+    return entry;
   }
 
-  function updateHome25D(t, dt, now) {
-    if (!homeStageEl) return;
+  function activateSceneStage(sceneKey) {
+    homeLayersWrap = document.getElementById('living-home-layers');
+    if (!homeLayersWrap) return null;
+    if (activeStageKey === sceneKey && sceneStages.has(sceneKey)) {
+      const cur = sceneStages.get(sceneKey);
+      cur.el.classList.remove('hidden');
+      return cur;
+    }
+    sceneStages.forEach((entry, k) => {
+      if (k !== sceneKey) entry.el.classList.add('hidden');
+    });
+    const entry = getOrMountSceneStage(sceneKey);
+    if (entry) {
+      entry.el.classList.remove('hidden');
+      activeStageKey = sceneKey;
+      layoutActiveStage(entry, window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+    }
+    return entry;
+  }
 
-    // 1) Volumetric drifting clouds ONLY (Planes 0/2/4/5/6 remain 100% locked static — zero world drift)
-    for (let i = 0; i < homeClouds.length; i += 1) {
-      const c = homeClouds[i];
+  function updateActiveScene25D(entry, t, dt, now) {
+    if (!entry) return;
+
+    // 1) Volumetric drifting clouds ONLY (all static planes remain 100% locked static)
+    for (let i = 0; i < entry.clouds.length; i += 1) {
+      const c = entry.clouds[i];
       c.x += c.speed * dt;
       if (c.x > HOME_W + 90) {
         c.x = -c.w - 90;
@@ -1551,24 +1760,17 @@ window.LivingScene = (() => {
       c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
     }
 
-    // 3) Living animal blink + head-turn state machines
-    for (let i = 0; i < homeAnimals.length; i += 1) {
-      const a = homeAnimals[i];
-      let targetFrame = 0;
-
-      // Head turn cycle
+    // 2) Living grounded animal blink + head-turn state machines
+    for (let i = 0; i < entry.animals.length; i += 1) {
+      const a = entry.animals[i];
       if (now >= a.nextTurnAt) {
         a.turnPose = Math.random() > 0.5 ? 2 : 3;
         a.turnEndAt = now + 1850 + Math.random() * 1100;
         a.nextTurnAt = a.turnEndAt + 3400 + Math.random() * 3400;
-        a.el.classList.toggle('tilt-left', a.turnPose === 2);
-        a.el.classList.toggle('tilt-right', a.turnPose === 3);
       } else if (now >= a.turnEndAt && a.turnPose !== 0) {
         a.turnPose = 0;
-        a.el.classList.remove('tilt-left', 'tilt-right');
       }
 
-      // Natural blink cycle (overrides pose briefly cleanly)
       if (now >= a.nextBlinkAt) {
         a.blinkEndAt = now + 165;
         if (!a.nextDoubleBlink && Math.random() < 0.28) {
@@ -1580,8 +1782,7 @@ window.LivingScene = (() => {
         }
       }
 
-      targetFrame = now < a.blinkEndAt ? 1 : a.turnPose;
-
+      const targetFrame = now < a.blinkEndAt ? 1 : a.turnPose;
       if (targetFrame !== a.activeFrame) {
         if (a.frames[a.activeFrame]) a.frames[a.activeFrame].classList.remove('active');
         if (a.frames[targetFrame]) a.frames[targetFrame].classList.add('active');
@@ -1590,15 +1791,15 @@ window.LivingScene = (() => {
     }
   }
 
-  function layoutHomeLayers(vw, vh) {
-    if (!homeStageEl) return;
+  function layoutActiveStage(entry, vw, vh) {
+    if (!entry) return;
     const key = `${vw}x${vh}`;
-    if (key === lastLayoutKey) return;
-    lastLayoutKey = key;
-    const scale = Math.max(vw / HOME_W, vh / HOME_H) * HOME_COVER_BLEED;
+    if (key === entry.lastKey) return;
+    entry.lastKey = key;
+    const scale = Math.max(vw / HOME_W, vh / HOME_H);
     const offsetX = (vw - HOME_W * scale) * 0.5;
     const offsetY = (vh - HOME_H * scale) * 0.5;
-    homeStageEl.style.transform = `translate(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px) scale(${scale.toFixed(6)})`;
+    entry.el.style.transform = `translate(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px) scale(${scale.toFixed(6)})`;
   }
 
   function setHomeLayersVisible(active) {
@@ -1634,12 +1835,15 @@ window.LivingScene = (() => {
     if (!started) return;
     const key = detectViewportSceneKey();
     const spec = VIEWPORT_SCENES[key] || VIEWPORT_SCENES.home;
-    if (!currentBgSpec || currentBgSpec.url !== spec.url || currentBgSpec.particles !== spec.particles) {
+    if (!currentBgSpec || currentBgSpec.key !== key) {
       currentBgSpec = { key, ...spec };
       loadImage(spec.url);
       bgParticles = seedParticles(spec.particles, spec.particleCount || 64);
     }
     setHomeLayersVisible(Boolean(spec.layeredHome));
+    if (spec.layeredHome) {
+      activateSceneStage(key);
+    }
     pruneDetached();
   }
 
@@ -1697,9 +1901,12 @@ window.LivingScene = (() => {
       const vh = Math.max(240, window.innerHeight || 720);
       const imgEntry = loadImage(currentBgSpec.url);
 
-      if (currentBgSpec.layeredHome) {
-        layoutHomeLayers(vw, vh);
-        updateHome25D(t, dt, now);
+      if (currentBgSpec.layeredHome && activeStageKey) {
+        const activeEntry = sceneStages.get(activeStageKey);
+        if (activeEntry) {
+          layoutActiveStage(activeEntry, vw, vh);
+          updateActiveScene25D(activeEntry, t, dt, now);
+        }
       }
 
       if (bgCtxFX) {
@@ -1739,12 +1946,13 @@ window.LivingScene = (() => {
   function init() {
     if (started || REDUCED_MOTION || typeof document === 'undefined') return;
     started = true;
-    mountHomeLayers();
     bgCanvasFX = document.getElementById('living-bg-fx');
     if (bgCanvasFX) bgCtxFX = bgCanvasFX.getContext('2d');
 
     window.addEventListener('resize', () => {
-      layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+      if (activeStageKey && sceneStages.has(activeStageKey)) {
+        layoutActiveStage(sceneStages.get(activeStageKey), window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+      }
     }, { passive: true });
 
     const observer = new MutationObserver(() => sync());
@@ -1795,17 +2003,20 @@ window.LivingScene = (() => {
       }
     },
     getDiagnostics() {
+      const activeEntry = activeStageKey ? sceneStages.get(activeStageKey) : null;
       return {
-        homeEngine: 'v108-2.5d-grounded',
+        homeEngine: 'v109-2.5d-all-scenes',
         staticPlanesLocked: true,
         enabled,
         layeredHomeReady: Boolean(homeLayersWrap && !homeLayersWrap.classList.contains('hidden')),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
+        activeSceneKey: activeStageKey,
         particleCount: bgParticles.length,
-        homePlaneCount: homePlanes.length,
-        homeCloudCount: homeClouds.length,
-        homeAnimalCount: homeAnimals.length,
-        homeSpriteCount,
+        homePlaneCount: activeEntry ? activeEntry.planes.length : 0,
+        homeCloudCount: activeEntry ? activeEntry.clouds.length : 0,
+        homeAnimalCount: activeEntry ? activeEntry.animals.length : 0,
+        homeSpriteCount: activeEntry ? activeEntry.spriteCount : 0,
+        mountedSceneCount: sceneStages.size,
         activePanoramas: activePanos.size,
         fps: Math.round(fpsAvg)
       };
