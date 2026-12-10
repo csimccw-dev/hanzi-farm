@@ -232,7 +232,7 @@
                           "answerIndex":  0,
                           "explanation":  "「太」是大字底下加一點，「大、犬、天」都不一樣喔！",
                           "pictureEmoji":  "☀️",
-                          "pictureLabel":  "太陽",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請看圖片聽聲音：早上太陽公公升上來了。下面哪一個才是正確的太陽？",
                           "optionAudio":  false
                       },
@@ -243,13 +243,13 @@
                           "term":  "final",
                           "prompt":  "看圖聽聲音：「吹泡泡」，正確注音是哪一個？",
                           "options":  [
-                                          "ㄔㄨㄟ ㄆㄠˋ ㄆㄠ˙",
-                                          "ㄘㄨㄟ ㄆㄠˋ ㄆㄠ˙",
-                                          "ㄔㄨㄟ ㄅㄠˋ ㄅㄠ˙",
-                                          "ㄔㄨㄥ ㄆㄠˋ ㄆㄠ˙"
+                                          "ㄔㄨㄟ ㄆㄠˋ ㄆㄠˋ",
+                                          "ㄘㄨㄟ ㄆㄠˋ ㄆㄠˋ",
+                                          "ㄔㄨㄟ ㄅㄠˋ ㄅㄠˋ",
+                                          "ㄔㄨㄥ ㄆㄠˋ ㄆㄠˋ"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "「吹」是捲舌音 ㄔㄨㄟ，泡是 ㄆㄠˋ！",
+                          "explanation":  "「吹」是捲舌音 ㄔㄨㄟ，「泡泡」唸 ㄆㄠˋ ㄆㄠˋ（依教育部審訂讀音，後字不讀輕聲）！",
                           "pictureEmoji":  "🫧",
                           "pictureLabel":  "吹泡泡",
                           "spokenPrompt":  "請看圖片聽聲音：妹妹開心地吹泡泡。請問「吹泡泡」的正確注音是？",
@@ -270,7 +270,7 @@
                           "answerIndex":  0,
                           "explanation":  "「水果」是「水（四畫）」加上「果」，別看成冰喔！",
                           "pictureEmoji":  "🍓",
-                          "pictureLabel":  "水果",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請看圖片聽聲音：桌上有好吃的水果。請問哪一個是正確的水果？",
                           "optionAudio":  false
                       },
@@ -327,7 +327,7 @@
                           "answerIndex":  0,
                           "explanation":  "「鳥」裡面有一隻眼睛（一點），「烏」鴉黑漆漆所以沒有點！",
                           "pictureEmoji":  "🐦",
-                          "pictureLabel":  "小鳥",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請看圖片聽聲音：春天來了，一隻可愛的小鳥飛回來。哪一個才是小鳥？",
                           "optionAudio":  false
                       },
@@ -346,7 +346,7 @@
                           "answerIndex":  0,
                           "explanation":  "「大」風沒有那一點，下面多一點就變成「太」了喔！",
                           "pictureEmoji":  "🌬️",
-                          "pictureLabel":  "大風",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請看圖片聽聲音：陣陣大風吹過樹葉。請問哪一個才是「大風」？",
                           "optionAudio":  false
                       },
@@ -365,7 +365,7 @@
                           "answerIndex":  0,
                           "explanation":  "「牛」字上面要出頭，沒出頭就變成中「午」的午囉！",
                           "pictureEmoji":  "🥛",
-                          "pictureLabel":  "牛奶",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請看圖片聽聲音：早餐喝一杯熱牛奶。請問哪一個才是「牛奶」？",
                           "optionAudio":  false
                       },
@@ -403,7 +403,7 @@
                           "answerIndex":  0,
                           "explanation":  "「青蛙（青）、荷葉（艸部）、唱歌（欠部）」全都寫對的那一句才正確！",
                           "pictureEmoji":  "🐸",
-                          "pictureLabel":  "青蛙在荷葉上唱歌",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請點小喇叭聽一聽，哪一句話「小青蛙在荷葉上唱歌」完全沒有寫錯字？",
                           "optionAudio":  true
                       },
@@ -550,10 +550,10 @@
                                           "🍉 西瓜",
                                           "🍌 香蕉",
                                           "🍓 草莓",
-                                          "🍎 蘋果"
+                                          "🍇 葡萄"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "西瓜的「瓜（ㄍㄨㄚ）」聲母是 ㄍ 喔！",
+                          "explanation":  "西瓜的「瓜（ㄍㄨㄚ）」聲母是 ㄍ；香蕉（ㄒㄧㄤ ㄐㄧㄠ）、草莓（ㄘㄠˇ ㄇㄟˊ）、葡萄（ㄆㄨˊ ㄊㄠˊ）都不含 ㄍ 喔！",
                           "pictureEmoji":  "🔤",
                           "pictureLabel":  "找ㄍ的詞語",
                           "spokenPrompt":  "請點小喇叭聽聲音，哪一個水果詞語裡面有「ㄍ」的聲音？",
@@ -1201,7 +1201,7 @@
                           "answerIndex":  0,
                           "explanation":  "「慢慢的」形容「走路」這個動作，跟「輕輕的拍手」一樣！",
                           "pictureEmoji":  "🚶",
-                          "pictureLabel":  "慢慢的走路",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "照樣說一說：輕輕的拍手。哪一個也是「怎麼樣做什麼動作」？",
                           "optionAudio":  true
                       },
@@ -1315,7 +1315,7 @@
                           "answerIndex":  0,
                           "explanation":  "小鳥用「隻」，「一隻隻小鳥」才正確！",
                           "pictureEmoji":  "🐦",
-                          "pictureLabel":  "一隻隻小鳥",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "照樣說一說：一朵朵白雲。下面哪一個說法才對？",
                           "optionAudio":  true
                       },
@@ -1372,7 +1372,7 @@
                           "answerIndex":  0,
                           "explanation":  "前後有轉折對比（「鐘響了，卻還在算」），要用「雖然……但是……」！",
                           "pictureEmoji":  "🔔",
-                          "pictureLabel":  "雖然……但是……",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "下課鐘響了，大家還是認真算完。空格適合填哪一組？",
                           "optionAudio":  true
                       },
@@ -1391,7 +1391,7 @@
                           "answerIndex":  0,
                           "explanation":  "下雨是原因、改在教室玩是結果，用「因為……所以……」！",
                           "pictureEmoji":  "☔",
-                          "pictureLabel":  "因為……所以……",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "外面下著大雨，我們改在教室玩遊戲。要用哪一組詞連接？",
                           "optionAudio":  true
                       },
@@ -1410,7 +1410,7 @@
                           "answerIndex":  0,
                           "explanation":  "表示先做一件事再做另一件事，用「先……再……」！",
                           "pictureEmoji":  "🧼",
-                          "pictureLabel":  "先……再……",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "回到家，我先去洗手，然後吃點心。這句話要用哪一組詞？",
                           "optionAudio":  true
                       },
@@ -1448,7 +1448,7 @@
                           "answerIndex":  0,
                           "explanation":  "都是「做什麼＋來＋做什麼＋去」的動作詞！",
                           "pictureEmoji":  "🏃",
-                          "pictureLabel":  "跑來跑去",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "照樣說一說：飛來飛去。哪一個詞語格式跟它一樣？",
                           "optionAudio":  true
                       },
@@ -1467,7 +1467,7 @@
                           "answerIndex":  0,
                           "explanation":  "「白胖胖的雲朵」和「圓滾滾的西瓜」都是疊字形容樣子！",
                           "pictureEmoji":  "☁️",
-                          "pictureLabel":  "白胖胖的雲朵",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "照樣說一說：圓滾滾的西瓜。哪一個說法跟它最像？",
                           "optionAudio":  true
                       },
@@ -1562,7 +1562,7 @@
                           "answerIndex":  0,
                           "explanation":  "平平順順說完一句話，結尾要用句號「。」！",
                           "pictureEmoji":  "⭕",
-                          "pictureLabel":  "句號",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "今天天氣真好。這句話說完了，最後面要放什麼標點符號？",
                           "optionAudio":  true
                       },
@@ -1581,7 +1581,7 @@
                           "answerIndex":  0,
                           "explanation":  "發問的句子最後面要用問號「？」！",
                           "pictureEmoji":  "❓",
-                          "pictureLabel":  "問號",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "請問你叫什麼名字？問別人的問題後面要用哪一個符號？",
                           "optionAudio":  true
                       },
@@ -1600,7 +1600,7 @@
                           "answerIndex":  0,
                           "explanation":  "很開心或好驚訝大喊的時候，要用驚嘆號「！」！",
                           "pictureEmoji":  "❗",
-                          "pictureLabel":  "驚嘆號",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "太棒了！我們要去動物園玩了！心情好激動要用什麼符號？",
                           "optionAudio":  true
                       },
@@ -1619,7 +1619,7 @@
                           "answerIndex":  0,
                           "explanation":  "一樣一樣唸水果名字中間，要用短短的頓號「、」！",
                           "pictureEmoji":  "🍎",
-                          "pictureLabel":  "頓號",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "媽媽買了蘋果、香蕉和草莓。水果名稱中間要放哪個符號？",
                           "optionAudio":  true
                       },
@@ -1638,7 +1638,7 @@
                           "answerIndex":  0,
                           "explanation":  "一句話還沒說完要換氣停一下，用逗號「，」！",
                           "pictureEmoji":  "🐦",
-                          "pictureLabel":  "逗號",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "小鳥飛上枝頭，唱出好聽的歌。話還沒說完中間停頓要用什麼符號？",
                           "optionAudio":  true
                       },
@@ -1676,7 +1676,7 @@
                           "answerIndex":  0,
                           "explanation":  "把不是人的太陽寫成會微笑的樣子，叫做「擬人法」！",
                           "pictureEmoji":  "🌞",
-                          "pictureLabel":  "擬人法",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "「太陽公公露出了笑臉」，把太陽寫得像人一樣會笑，叫什麼？",
                           "optionAudio":  true
                       },
@@ -1695,7 +1695,7 @@
                           "answerIndex":  0,
                           "explanation":  "用「像、好像」來把月亮比方成小船，叫做「譬喻法」！",
                           "pictureEmoji":  "🌙",
-                          "pictureLabel":  "譬喻法",
+                          "pictureLabel":  "圖片提示",
                           "spokenPrompt":  "「彎彎的月亮像一條小船」，用像來打比方，這叫什麼？",
                           "optionAudio":  true
                       },
@@ -2499,15 +2499,15 @@
                           "category":  "phonetic",
                           "subType":  "多音字辨析",
                           "term":  "midterm",
-                          "prompt":  "破音字挑戰：「和牌」與「攪和」裡的「和」，依序正確讀音是？",
+                          "prompt":  "破音字挑戰：「和平」與「攪和」裡的「和」，依序正確讀音是？",
                           "options":  [
-                                          "ㄏㄨˊ／ㄏㄨㄛˋ",
-                                          "ㄏㄨㄛˋ／ㄏㄨˊ",
-                                          "兩個都唸 ㄏㄨˊ",
+                                          "ㄏㄜˊ／ㄏㄨㄛˋ",
+                                          "ㄏㄨㄛˋ／ㄏㄜˊ",
+                                          "兩個都唸 ㄏㄜˊ",
                                           "兩個都唸 ㄏㄨㄛˋ"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "依教育部《國語一字多音審訂表》：「和牌」的「和」唸 ㄏㄨˊ（「打牌時牌張湊齊成對而獲勝，稱為「和」」）；「攪和」的「和」唸 ㄏㄨㄛˋ（「混合、攪拌」）！"
+                          "explanation":  "依教育部《國語一字多音審訂表》：「和平」的「和」唸 ㄏㄜˊ（平順和諧）；「攪和」的「和」唸 ㄏㄨㄛˋ（混合、攪拌）！"
                       },
                       {
                           "id":  "g1_moe_p3",
@@ -2709,15 +2709,15 @@
                           "category":  "phonetic",
                           "subType":  "同音字填空",
                           "term":  "midterm",
-                          "prompt":  "同音字辨析（音 ㄅㄧˋ）：『肩（ㄅㄧˋ）肩／（ㄅㄧˋ）膀』依序應填入哪兩個國字？",
+                          "prompt":  "同音字辨析（音 ㄅㄧˋ）：『（ㄅㄧˋ）竟／（ㄅㄧˋ）膀』依序應填入哪兩個國字？",
                           "options":  [
-                                          "比／臂",
-                                          "臂／比",
-                                          "比／比",
+                                          "畢／臂",
+                                          "臂／畢",
+                                          "畢／畢",
                                           "臂／臂"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "「肩比肩」用 比部的「比」（並、靠）；「臂膀」用 肉部的「臂」（人體肩部以下、腕部以上的部位）！"
+                          "explanation":  "「畢竟」用 田部的「畢」（終究）；「臂膀」用 肉部的「臂」（手臂）！"
                       },
                       {
                           "id":  "g1_moe_h6",
@@ -2852,7 +2852,7 @@
                                           "一觸即發"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "「赴湯蹈火」（ㄈㄨˋ ㄊㄤ ㄉㄠˋ ㄏㄨㄛˇ）：甘願奔投至烈火沸水當中。比喻奮不顧身，不避艱險。（《漢書．卷四九．爰盎鼂錯傳．鼂錯》：鼂錯（西元前２００∼前１５４）為西漢潁川（地約當今河南省中部及南部等地）人，文帝時，奉命記錄和整理已失傳的《尚書》，後屢屢升遷，調任為太…。）"
+                          "explanation":  "「赴湯蹈火」（ㄈㄨˋ ㄊㄤ ㄉㄠˋ ㄏㄨㄛˇ）：甘願奔投至烈火沸水當中。比喻奮不顧身，不避艱險。語本漢代鼂錯上疏言論，形容為公義或信念勇往直前、毫不退縮。"
                       },
                       {
                           "id":  "g1_moe_v4",
@@ -2889,7 +2889,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "midterm",
-                          "prompt":  "依照教育部《成語典》，「「〇〇〇〇」之「海」，典源作「地」。形容偏僻或相距遙遠的地方」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「『〇〇〇〇』之「海」，典源作「地」。形容偏僻或相距遙遠的地方」是用來形容哪一個成語？",
                           "options":  [
                                           "天涯海角",
                                           "隨波逐流",
@@ -2904,7 +2904,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "midterm",
-                          "prompt":  "依照教育部《成語典》，「風和影子均無可捉摸，「〇〇〇〇」比喻所做的事或所說的話毫無根據，憑空揣測」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「風和影子均無可捉摸，『〇〇〇〇』比喻所做的事或所說的話毫無根據，憑空揣測」是用來形容哪一個成語？",
                           "options":  [
                                           "捕風捉影",
                                           "利令智昏",
@@ -2919,7 +2919,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "midterm",
-                          "prompt":  "依照教育部《成語典》，「「穿鑿」，牽強的解釋，硬要把說不通的事情說通」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「『穿鑿』，牽強的解釋，硬要把說不通的事情說通」是用來形容哪一個成語？",
                           "options":  [
                                           "穿鑿附會",
                                           "一手遮天",
@@ -2934,7 +2934,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "midterm",
-                          "prompt":  "依照教育部《成語典》，「優柔，柔弱。「〇〇〇〇」形容行事猶豫，不能當機立斷」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「優柔，柔弱。『〇〇〇〇』形容行事猶豫，不能當機立斷」是用來形容哪一個成語？",
                           "options":  [
                                           "優柔寡斷",
                                           "出神入化",
@@ -2949,7 +2949,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "midterm",
-                          "prompt":  "依照教育部《成語典》，「「〇〇〇〇」，典源本作「修飾邊幅」，指修整布帛邊緣，使它變得整齊」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「『〇〇〇〇』，典源本作「修飾邊幅」，指修整布帛邊緣，使它變得整齊」是用來形容哪一個成語？",
                           "options":  [
                                           "不修邊幅",
                                           "金蟬脫殼",
@@ -3069,7 +3069,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "final",
-                          "prompt":  "依照教育部《成語典》，「（一）「〇〇〇〇」之「暮」，典源作「莫」」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「比喻反覆無常，沒有固定立場或主見」是用來形容哪一個成語？",
                           "options":  [
                                           "朝秦暮楚",
                                           "絕無僅有",
@@ -3077,7 +3077,7 @@
                                           "洗心革面"
                                       ],
                           "answerIndex":  0,
-                          "explanation":  "「朝秦暮楚」（ㄓㄠ ㄑㄧㄣˊ ㄇㄨˋ ㄔㄨˇ）：（一）「朝秦暮楚」之「暮」，典源作「莫」。（宋．晁補之〈海陵集序〉（據《雞肋集》卷三四引） 宋．晁補之〈北渚亭賦〉（據《雞肋集》卷二引）：〈海陵集序〉是晁補之重要的文論之一，其中「朝秦而莫楚」句，源於戰國時秦、楚為兩個敵對的大國，地處兩者間的韓、趙、魏等弱小國家，為了在夾縫…。）"
+                          "explanation":  "「朝秦暮楚」（ㄓㄠ ㄑㄧㄣˊ ㄇㄨˋ ㄔㄨˇ）：戰國時代弱小國家早晨依附強秦、傍晚改投強楚以求自保，後比喻人反覆無常，沒有固定立場。"
                       },
                       {
                           "id":  "g1_moe_v19",
@@ -3129,7 +3129,7 @@
                           "category":  "vocab",
                           "subType":  "成語釋義",
                           "term":  "final",
-                          "prompt":  "依照教育部《成語典》，「「放蕩」，放縱，行為不加檢束」是用來形容哪一個成語？",
+                          "prompt":  "依照教育部《成語典》，「『放蕩』，放縱，行為不加檢束」是用來形容哪一個成語？",
                           "options":  [
                                           "放蕩不羈",
                                           "不知所云",

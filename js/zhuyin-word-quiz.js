@@ -159,7 +159,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     ]
   },
   'ㄛ': {
-    correct: { word: '蘿蔔', emoji: '🥕', bg: '#FFEDD5', zhuyin: 'ㄌㄨㄛˊ ㄅㄛ˙' },
+    correct: { word: '蘿蔔', emoji: '🥕', bg: '#FFEDD5', zhuyin: 'ㄌㄨㄛˊ ˙ㄅㄛ' },
     distractors: [
       { word: '玉米', emoji: '🌽', bg: '#FEF3C7', zhuyin: 'ㄩˋ ㄇㄧˇ' },
       { word: '番茄', emoji: '🍅', bg: '#FEE2E2', zhuyin: 'ㄈㄢ ㄑㄧㄝˊ' }
@@ -183,7 +183,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     correct: { word: '白菜', emoji: '🥬', bg: '#DCFCE7', zhuyin: 'ㄅㄞˊ ㄘㄞˋ' },
     distractors: [
       { word: '茄子', emoji: '🍆', bg: '#EDE9FE', zhuyin: 'ㄑㄧㄝˊ ˙ㄗ' },
-      { word: '蘑菇', emoji: '🍄', bg: '#FEE2E2', zhuyin: 'ㄇㄛˊ ㄍㄨ' }
+      { word: '蘑菇', emoji: '🍄', bg: '#FEE2E2', zhuyin: 'ㄇㄛˊ ˙ㄍㄨ' }
     ]
   },
   'ㄟ': {
@@ -218,7 +218,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     correct: { word: '門鈴', emoji: '🚪', bg: '#FFEDD5', zhuyin: 'ㄇㄣˊ ㄌㄧㄥˊ' },
     distractors: [
       { word: '窗戶', emoji: '🪟', bg: '#DBEAFE', zhuyin: 'ㄔㄨㄤ ㄏㄨˋ' },
-      { word: '鑰匙', emoji: '🔑', bg: '#FEF3C7', zhuyin: 'ㄧㄠˋ ㄔˊ' }
+      { word: '鑰匙', emoji: '🔑', bg: '#FEF3C7', zhuyin: 'ㄧㄠˋ ˙ㄕ' }
     ]
   },
   'ㄤ': {
@@ -236,7 +236,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     ]
   },
   'ㄦ': {
-    correct: { word: '耳朵', emoji: '👂', bg: '#FFEDD5', zhuyin: 'ㄦˇ ㄉㄨㄛ˙' },
+    correct: { word: '耳朵', emoji: '👂', bg: '#FFEDD5', zhuyin: 'ㄦˇ ˙ㄉㄨㄛ' },
     distractors: [
       { word: '眼睛', emoji: '👀', bg: '#DBEAFE', zhuyin: 'ㄧㄢˇ ㄐㄧㄥ' },
       { word: '嘴巴', emoji: '👄', bg: '#FEE2E2', zhuyin: 'ㄗㄨㄟˇ ㄅㄚ' }
@@ -273,10 +273,10 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     ]
   },
   'ㄇㄚ': {
-    correct: { word: '媽媽', emoji: '👩', bg: '#FCE7F3', zhuyin: 'ㄇㄚ ㄇㄚ˙' },
+    correct: { word: '媽媽', emoji: '👩', bg: '#FCE7F3', zhuyin: 'ㄇㄚ ˙ㄇㄚ' },
     distractors: [
-      { word: '爸爸', emoji: '👨', bg: '#DBEAFE', zhuyin: 'ㄅㄚˋ ㄅㄚ˙' },
-      { word: '妹妹', emoji: '👧', bg: '#FEF3C7', zhuyin: 'ㄇㄟˋ ㄇㄟ˙' }
+      { word: '爸爸', emoji: '👨', bg: '#DBEAFE', zhuyin: 'ㄅㄚˋ ˙ㄅㄚ' },
+      { word: '妹妹', emoji: '👧', bg: '#FEF3C7', zhuyin: 'ㄇㄟˋ ˙ㄇㄟ' }
     ]
   },
   'ㄌㄚˇ': {
