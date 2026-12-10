@@ -825,7 +825,16 @@ window.AlchemyGame = (() => {
   }
 
   function pickNextItem(mode, preferredCircleId = null) {
-    const items = getLessonItems(mode, state.selectedLessons);
+    let items = getLessonItems(mode, state.selectedLessons);
+    if (items.length === 0 && !state.reviewMode[mode]) {
+      items = getLessonItems(mode, getBookLessonNums());
+      if (items.length === 0) {
+        const bookData = getData() || {};
+        if (mode === 'idiom') items = getIdiomData();
+        else if (mode === 'potion') items = bookData.potions || [];
+        else if (mode === 'ore') items = bookData.ores || [];
+      }
+    }
     if (items.length === 0) return null;
     if (state.reviewMode[mode] && !preferredCircleId) {
       while (state.reviewQueue[mode].length > 0) {
@@ -3439,8 +3448,25 @@ window.AlchemyGame = (() => {
     els.btnIdiomNext.classList.add('hidden');
     if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.add('hidden');
 
+    let optionChoices = Array.isArray(item.options)
+      ? Array.from(new Set(item.options.filter(Boolean)))
+      : [];
+    if (item.idiom && !optionChoices.includes(item.idiom)) {
+      optionChoices.unshift(item.idiom);
+    }
+    if (optionChoices.length < 2) {
+      const fillerPool = isMoeMode && dict && typeof dict.getAllMainEntries === 'function'
+        ? dict.getAllMainEntries().map((e) => e && e.w).filter(Boolean)
+        : getIdiomData().map((it) => it && it.idiom).filter(Boolean);
+      for (let i = 0; i < fillerPool.length && optionChoices.length < 4; i += 1) {
+        if (!optionChoices.includes(fillerPool[i])) {
+          optionChoices.push(fillerPool[i]);
+        }
+      }
+    }
+
     els.idiomOptionsGrid.innerHTML = '';
-    shuffle(item.options).forEach((choice) => {
+    shuffle(optionChoices).forEach((choice) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `idiom-choice-btn ${rubyCls}`.trim();
