@@ -5,6 +5,9 @@ window.PetBattle = (() => {
       name: '錯字史萊姆',
       badge: '改錯字偵探',
       color: '#10B981',
+      badgeColor: '#065F46',
+      badgeBg: 'rgba(236, 253, 245, 0.94)',
+      badgeBorder: '#059669',
       desc: '專門把考卷生字偷換成錯別字的調皮史萊姆！',
       hpBase: 120
     },
@@ -13,6 +16,9 @@ window.PetBattle = (() => {
       name: '字音字形魔龍',
       badge: '多音・形近・同音字',
       color: '#3B82F6',
+      badgeColor: '#1E40AF',
+      badgeBg: 'rgba(239, 246, 255, 0.94)',
+      badgeBorder: '#2563EB',
       desc: '擅長用破音字與相似部首混淆視聽的雙翼魔龍！',
       hpBase: 135
     },
@@ -21,6 +27,9 @@ window.PetBattle = (() => {
       name: '詞義石巨人',
       badge: '量詞・近反義・多義詞',
       color: '#F59E0B',
+      badgeColor: '#92400E',
+      badgeBg: 'rgba(255, 251, 235, 0.94)',
+      badgeBorder: '#D97706',
       desc: '身上刻滿量詞、一字多義與近反義詞符文的石巨人！',
       hpBase: 135
     },
@@ -29,6 +38,9 @@ window.PetBattle = (() => {
       name: '句型成語騎士',
       badge: '句型・關聯詞・成語',
       color: '#EF4444',
+      badgeColor: '#991B1B',
+      badgeBg: 'rgba(254, 242, 242, 0.94)',
+      badgeBorder: '#DC2626',
       desc: '守護重組句子、關聯複句與歷史成語的鎧甲騎士！',
       hpBase: 145
     },
@@ -37,6 +49,9 @@ window.PetBattle = (() => {
       name: '修辭標點法師',
       badge: '標點符號・修辭技巧',
       color: '#8B5CF6',
+      badgeColor: '#5B21B6',
+      badgeBg: 'rgba(245, 243, 255, 0.94)',
+      badgeBorder: '#7C3AED',
       desc: '拿著譬喻、擬人、排比與標點法杖的神秘大法師！',
       hpBase: 145
     },
@@ -45,6 +60,9 @@ window.PetBattle = (() => {
       name: '閱讀大魔王',
       badge: '短文理解・主旨推論',
       color: '#EC4899',
+      badgeColor: '#9D174D',
+      badgeBg: 'rgba(253, 242, 248, 0.94)',
+      badgeBorder: '#DB2777',
       desc: '鎮守古今散文與科普短文的閱讀大魔王！',
       hpBase: 170
     }
@@ -439,7 +457,7 @@ window.PetBattle = (() => {
       card.dataset.stageId = st.id;
       card.innerHTML = `
         <div class="stage-card-top">
-          <span class="stage-type-badge" style="background:${monster.color}18;color:${monster.color};border-color:${monster.color}55">${monster.badge}</span>
+          <span class="stage-type-badge" style="background:${monster.badgeBg};color:${monster.badgeColor};border-color:${monster.badgeBorder}">${monster.badge}</span>
           <span class="stage-stars-tag">${starsStr}</span>
         </div>
         <div class="stage-card-mid">
@@ -450,7 +468,7 @@ window.PetBattle = (() => {
             <div class="stage-reward-row">🎲 隨機遭遇怪獸・✨ +${st.expReward} 經驗・💠 +${st.crystalReward}${st.isBoss ? '・🎁 動物驚喜禮' : ''}</div>
           </div>
         </div>
-        <button type="button" class="stage-fight-btn">${bgState.locked ? `🔒 需寫完第 ${bgState.gate.lessonNum} 課（差 ${bgState.gate.remaining} 字）` : (rec ? '⚔️ 再打隨機怪獸！' : '⚔️ 派寵物迎戰隨機怪獸！')}</button>
+        <button type="button" class="stage-fight-btn">${bgState.locked ? `<span class="stage-btn-icon" aria-hidden="true">🔒</span><span class="stage-btn-text">需寫完第 ${bgState.gate.lessonNum} 課（差 ${bgState.gate.remaining} 字）</span>` : (rec ? '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">再打隨機怪獸！</span>' : '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">派寵物迎戰隨機怪獸！</span>')}</button>
       `;
       card.querySelector('.stage-fight-btn').addEventListener('click', () => {
         startStage({
@@ -926,10 +944,10 @@ window.PetBattle = (() => {
         card.innerHTML = `
           <div class="weakspot-thumb">${thumbHtml}</div>
           <div class="weakspot-body">
-            <span class="stage-type-badge" style="background:${m.color}18;color:${m.color};border-color:${m.color}55">${m.badge}</span>
+            <span class="stage-type-badge" style="background:${m.badgeBg};color:${m.badgeColor};border-color:${m.badgeBorder}">${m.badge}</span>
             <h4>${m.name}</h4>
             <p>${m.desc}</p>
-            <button type="button" class="stage-fight-btn">🎯 隨機怪獸挑戰（6 題）→</button>
+            <button type="button" class="stage-fight-btn"><span class="stage-btn-icon" aria-hidden="true">🎯</span><span class="stage-btn-text">隨機怪獸挑戰（6 題）→</span></button>
           </div>
         `;
         card.querySelector('.stage-fight-btn').addEventListener('click', () => {

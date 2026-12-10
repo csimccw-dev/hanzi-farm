@@ -368,8 +368,8 @@
     const safeExample = exList[0] || `在日常生活中，我們可以用「${idiom}」來表達「${cleanDef}」。`;
     const blank = '（　　　　）';
 
-    const baseQuestion = `「${cleanDef}」是指教育部《成語典》中的哪一個成語？`;
-    const baseSpoken = `請聽成語釋義猜一猜：${cleanDef}。請問這是指哪一個成語呢？`;
+    const baseQuestion = `「${cleanDef}」，請問這是指哪一個成語？`;
+    const baseSpoken = `請聽釋義猜成語：${cleanDef}。請問這是指哪一個成語呢？`;
 
     const variants = [];
     const pushVariant = (v) => {
@@ -384,7 +384,7 @@
 
     pushVariant({
       key: 'origin',
-      badge: '🏛️ 成語釋義挑戰',
+      badge: '📖 成語釋義挑戰',
       question: baseQuestion,
       spokenQuestion: baseSpoken,
       exampleFull: safeExample,
@@ -483,8 +483,8 @@
       pushVariant({
         key: 'full_def',
         badge: '📖 本義延伸辨識',
-        question: `依成語典故原義：「${altDef.slice(0, 56)}${altDef.length > 56 ? '…' : ''}」，這是哪一個成語？`,
-        spokenQuestion: `依成語典故原義：${altDef.slice(0, 56)}，請問這是哪一個成語呢？`,
+        question: `依典故原義：「${altDef.slice(0, 56)}${altDef.length > 56 ? '…' : ''}」，這是哪一個成語？`,
+        spokenQuestion: `依典故原義：${altDef.slice(0, 56)}，請問這是哪一個成語呢？`,
         exampleFull: safeExample,
         useOriginalClip: false
       });
@@ -511,7 +511,7 @@
       id: `moe_dict_${entry.id}`,
       moeId: String(entry.id),
       isMoeDict: true,
-      lesson: `教育部成語典・${entry.b || '主條'} 音`,
+      lesson: `成語題庫・${entry.b || '精選'} 音`,
       lessonNum: 0,
       char: idiom[0],
       idiom,
@@ -632,24 +632,23 @@
     overlay.className = 'moe-dict-modal-overlay hidden';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', '教育部成語典電子書');
+    overlay.setAttribute('aria-label', '成語字典');
     overlay.innerHTML = `
       <div class="moe-dict-modal">
         <div class="moe-dict-header">
           <div class="moe-dict-title-group">
-            <h2 class="moe-dict-title">📚 教育部《成語典》電子書</h2>
-            <span class="moe-dict-sub" id="moe-dict-count-label">收錄正文主條 1,664 條・全典 5,489 條</span>
+            <h2 class="moe-dict-title">📚 成語字典</h2>
+            <span class="moe-dict-sub" id="moe-dict-count-label">常用成語題庫 1,664 條・皆含典故與考題</span>
           </div>
           <div class="moe-dict-header-actions">
-            <a class="moe-dict-ext-link" href="https://dict.idioms.moe.edu.tw/bookView.jsp?webMd=1" target="_blank" rel="noopener noreferrer">🔗 官網電子書</a>
-            <button type="button" id="btn-moe-dict-close" class="moe-dict-close-btn" aria-label="關閉成語典">✕</button>
+            <button type="button" id="btn-moe-dict-close" class="moe-dict-close-btn" aria-label="關閉成語字典">✕</button>
           </div>
         </div>
 
         <div class="moe-dict-toolbar">
           <div class="moe-dict-scope-tabs" role="tablist">
-            <button type="button" class="moe-dict-scope-btn active" data-moe-scope="main">🏛️ 正文主條（1,664 條）</button>
-            <button type="button" class="moe-dict-scope-btn" data-moe-scope="all">📖 全典完整（5,489 條）</button>
+            <button type="button" class="moe-dict-scope-btn active" data-moe-scope="main">⭐ 常用成語題庫（1,664 條）</button>
+            <button type="button" class="moe-dict-scope-btn" data-moe-scope="all">📖 延伸查閱詞條（共 5,489 條）</button>
           </div>
           <div class="moe-dict-search-wrap">
             <input type="search" id="moe-dict-search-input" class="moe-dict-search-input" placeholder="搜尋成語、生字、釋義或典源（例如：畫蛇、詩經、守株）…" aria-label="搜尋成語">
@@ -668,7 +667,7 @@
         </div>
 
         <div class="moe-dict-footer">
-          <span>資料來源：中華民國教育部《成語典》（創用CC-姓名標示-禁止改作 3.0 臺灣授權條款）</span>
+          <span>📚 成語字典・內建完整釋義、典故與例句</span>
           <span id="moe-dict-mastered-footer"></span>
         </div>
       </div>
@@ -705,7 +704,7 @@
         });
         if (nextScope === 'all' && !state.extraLoaded) {
           const listEl = overlay.querySelector('#moe-dict-list');
-          if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入教育部《成語典》全典 5,489 條資料…</div>';
+          if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入完整成語字典資料…</div>';
           loadExtra().then(() => renderReaderContent());
         } else {
           renderReaderContent();
@@ -765,7 +764,7 @@
     const detailEl = overlay.querySelector('#moe-dict-detail');
     if (!detailEl) return;
     if (!entry) {
-      detailEl.innerHTML = '<div class="moe-dict-empty">點選左側任一條成語，即可閱讀教育部《成語典》完整釋義、典源、典故與例句！</div>';
+      detailEl.innerHTML = '<div class="moe-dict-empty">點選左側任一條成語，即可閱讀完整釋義、典源、典故與例句！</div>';
       return;
     }
     const isMastered = masteredSet.has(String(entry.id));
@@ -812,7 +811,7 @@
 
     if (Array.isArray(entry.ex) && entry.ex.length > 0) {
       html += '<div class="moe-dict-section">';
-      html += '<div class="moe-dict-sec-title">📝 官方例句</div>';
+      html += '<div class="moe-dict-sec-title">📝 實用例句</div>';
       html += '<ul class="moe-dict-ex-list">';
       entry.ex.forEach((ex) => {
         html += `<li>${rubyFormat(ex)}</li>`;
@@ -924,7 +923,9 @@
     const countEl = overlay.querySelector('#moe-dict-count-label');
     const footerEl = overlay.querySelector('#moe-dict-mastered-footer');
     if (countEl) {
-      countEl.textContent = `目前顯示 ${filtered.length} 條（正文 1,664／全典 5,489 條）`;
+      countEl.textContent = state.reader.scope === 'all'
+        ? `目前顯示 ${filtered.length} 條（常用題庫 1,664 條＋延伸查閱 3,825 條，僅供查字）`
+        : `目前顯示 ${filtered.length} 條（常用題庫 1,664 條・皆含典故與考題）`;
     }
     if (footerEl) {
       footerEl.textContent = `🏆 已挑戰掌握 ${prog.mastered.length} / ${state.mainItems.length || 1664} 條`;
@@ -940,7 +941,7 @@
 
     if (listEl) {
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="moe-dict-empty">找不到符合「${escapeHtml(state.reader.query)}」的成語，試著切換「全典完整」或更換關鍵字！</div>`;
+        listEl.innerHTML = `<div class="moe-dict-empty">找不到符合「${escapeHtml(state.reader.query)}」的成語，試著切換「延伸查閱詞條」或更換關鍵字！</div>`;
       } else {
         const slice = filtered.slice(0, state.reader.limit);
         const cardsHtml = slice.map((it) => {
@@ -1000,7 +1001,7 @@
 
     const listEl = overlay.querySelector('#moe-dict-list');
     if (!state.mainLoaded) {
-      if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入教育部《成語典》…</div>';
+      if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入成語字典…</div>';
       loadMain().then(() => {
         if (opts.word && !getEntry(opts.word) && !state.extraLoaded) {
           return loadExtra();

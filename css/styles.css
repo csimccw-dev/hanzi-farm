@@ -10721,9 +10721,13 @@ body:not(.passcode-locked) {
   .battle-term-sub,
   .stage-type-badge,
   .stage-stars-tag,
-  .stage-reward-row,
-  .stage-fight-btn {
+  .stage-reward-row {
     font-size: 0.92rem !important;
+  }
+
+  .stage-fight-btn {
+    font-size: 0.98rem !important;
+    letter-spacing: 0.08em;
   }
 
   .voice-guide-pill-btn {

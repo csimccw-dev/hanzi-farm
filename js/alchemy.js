@@ -2971,7 +2971,7 @@ window.AlchemyGame = (() => {
         els.btnIdiomMoeReview.classList.toggle('hidden', wrongCnt === 0);
         els.btnIdiomMoeReview.classList.toggle('active', Boolean(state.moeReviewMode));
         els.btnIdiomMoeReview.textContent = state.moeReviewMode
-          ? `🔥 返回全部成語典`
+          ? `🔥 返回全部成語`
           : `🔥 錯題複習（${wrongCnt}）`;
       }
     }
@@ -3059,13 +3059,13 @@ window.AlchemyGame = (() => {
     const prog = window.MoeIdiomDict.getProgress();
     const counts = window.MoeIdiomDict.getCounts();
     if (els.idiomPetPreviewLabel) {
-      els.idiomPetPreviewLabel.textContent = '🏛️ 教育部《成語典》蒐集冊';
+      els.idiomPetPreviewLabel.textContent = '📚 成語挑戰蒐集冊';
     }
     els.idiomPetPreview.innerHTML = `
       <div class="idiom-moe-collector-box">
         <div class="idiom-moe-collector-num">${prog.mastered.length} <small>/ ${counts.main}</small></div>
-        <div class="idiom-moe-collector-sub">正文主條成語已掌握</div>
-        <div class="idiom-moe-collector-note">收錄教育部官網 1,664 正文＋3,825 附錄共 ${counts.total} 條</div>
+        <div class="idiom-moe-collector-sub">精選成語已掌握</div>
+        <div class="idiom-moe-collector-note">每條皆含完整典故與多種考法</div>
       </div>
     `;
   }
@@ -3096,7 +3096,7 @@ window.AlchemyGame = (() => {
       if (state.idiomSubMode === 'moe') {
         state.stageToken += 1;
         const waitToken = state.stageToken;
-        if (els.idiomQuestionText) els.idiomQuestionText.textContent = '⏳ 正在載入教育部《成語典》（1,664 正文主條／5,489 全典條目）…';
+        if (els.idiomQuestionText) els.idiomQuestionText.textContent = '⏳ 正在載入成語題庫（共 1,664 條成語）…';
         if (els.idiomOptionsGrid) els.idiomOptionsGrid.innerHTML = '';
         preload.then(() => {
           if (state.currentView === 'idiom' && state.idiomSubMode === 'moe' && state.stageToken === waitToken) {
@@ -3184,7 +3184,7 @@ window.AlchemyGame = (() => {
       const moeProg = dict.getProgress();
       const counts = dict.getCounts();
       if (els.idiomPill) {
-        els.idiomPill.textContent = `🏛️ 成語典・已收服 ${moeProg.mastered.length} / ${counts.main} 條`;
+        els.idiomPill.textContent = `📚 成語題庫・已掌握 ${moeProg.mastered.length} / ${counts.main} 條`;
       }
       renderMoeCollectorPreview();
     } else {
@@ -3194,12 +3194,12 @@ window.AlchemyGame = (() => {
     const isWord = !isMoeMode && Boolean(item.isWordQuiz || isGrade1Book());
     if (els.idiomDrawerTitle) {
       els.idiomDrawerTitle.textContent = isMoeMode
-        ? '🏛️ 教育部成語典試煉'
+        ? '📚 成語題庫試煉'
         : (isWord ? '📖 生活詞語冒險試煉' : '📜 成語典故試煉');
     }
     if (els.idiomModeBadge) {
       els.idiomModeBadge.textContent = isMoeMode
-        ? '🏛️ 教育部《成語典》官方題庫'
+        ? '📚 成語題庫'
         : (isWord ? '📖 生活詞語與疊詞考驗' : '📜 生字成語典故考驗');
     }
     if (els.idiomStoryOriginLabel) els.idiomStoryOriginLabel.textContent = isWord ? '💡 詞語小秘訣：' : '📖 成語典故：';
@@ -3220,7 +3220,7 @@ window.AlchemyGame = (() => {
     els.idiomQuestionText.classList.add(rubyCls);
     els.idiomQuestionText.innerHTML = rubyHtml(pickedVar.variant.question);
     setBubble(els.idiomBubble, isMoeMode
-      ? `根據教育部《成語典》釋義或例句線索，選出正確的成語！`
+      ? `根據釋義或例句線索，選出最適合的成語！`
       : (isWord
         ? `想一想句子描述的是哪一個好用的生活詞語或疊詞吧！`
         : `找出包含本課生字「${item.char}」、且最符合題意的成語吧！`));
@@ -3267,7 +3267,7 @@ window.AlchemyGame = (() => {
             const moeProg = dict.getProgress();
             const counts = dict.getCounts();
             if (els.idiomPill) {
-              els.idiomPill.textContent = `🏛️ 成語典・已收服 ${moeProg.mastered.length} / ${counts.main} 條`;
+              els.idiomPill.textContent = `📚 成語題庫・已掌握 ${moeProg.mastered.length} / ${counts.main} 條`;
             }
             renderMoeCollectorPreview();
             syncIdiomSubmodeUi();
@@ -3305,7 +3305,7 @@ window.AlchemyGame = (() => {
           setBubble(els.idiomBubble, `答對了！【${item.idiom}】就是「${item.meaning}」`, 'bubble-ok');
           els.idiomFeedback.className = 'alchemy-feedback ok';
           els.idiomFeedback.textContent = isMoeMode
-            ? `🏛️ 正確答案：【${item.idiom}】（教育部成語典 #${item.moeId}・＋1 💎）`
+            ? `📚 正確答案：【${item.idiom}】（成語題庫・＋1 💎）`
             : `📜 正確答案：【${item.idiom}】（本課生字「${item.char}」・＋1 💎）`;
           els.idiomFeedback.classList.remove('hidden');
 

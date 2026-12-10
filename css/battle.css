@@ -536,17 +536,23 @@ body.battle-arena-active .battle-arena-shell {
 .stage-type-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 4px 11px;
   border-radius: 999px;
   border: 1.5px solid;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
 .stage-stars-tag {
   font-size: 0.84rem;
   font-weight: 900;
-  color: #D97706;
+  color: #9A3412;
+  background: rgba(255, 251, 235, 0.88);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 83, 9, 0.28);
 }
 
 .stage-card-mid,
@@ -597,18 +603,38 @@ body.battle-arena-active .battle-arena-shell {
 }
 
 .stage-fight-btn {
-  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
   border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, #2563EB, #4F46E5);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #1E3A8A 0%, #3730A3 100%);
   color: #FFFFFF;
-  font-weight: 900;
-  font-size: 0.9rem;
+  font-weight: 800;
+  font-size: 0.98rem;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.26);
   cursor: pointer;
 }
 
+.stage-btn-icon {
+  flex-shrink: 0;
+  line-height: 1;
+  font-size: 1.05em;
+}
+
+.stage-btn-text {
+  letter-spacing: 0.08em;
+}
+
 .battle-stage-card.is-boss .stage-fight-btn {
-  background: linear-gradient(135deg, #F97316, #E11D48);
+  background: linear-gradient(135deg, #9A3412 0%, #C2410C 100%);
+  border-color: #7C2D12;
+  box-shadow: 0 4px 12px rgba(154, 52, 18, 0.38);
 }
 
 .battle-monsters-intro {
@@ -2532,7 +2558,9 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
 }
 
 .battle-stage-card[data-stage-id="stage-typo"] .stage-fight-btn {
-  background: linear-gradient(135deg, #059669, #10B981);
+  background: linear-gradient(135deg, #065F46 0%, #047857 100%);
+  border-color: #064E3B;
+  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.35);
 }
 
 .battle-stage-card[data-stage-id="stage-phonetic"] {
@@ -2541,7 +2569,9 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
 }
 
 .battle-stage-card[data-stage-id="stage-phonetic"] .stage-fight-btn {
-  background: linear-gradient(135deg, #2563EB, #0284C7);
+  background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
+  border-color: #1E3A8A;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.35);
 }
 
 .battle-stage-card[data-stage-id="stage-rhetoric"] {
@@ -2550,7 +2580,9 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
 }
 
 .battle-stage-card[data-stage-id="stage-rhetoric"] .stage-fight-btn {
-  background: linear-gradient(135deg, #7C3AED, #9333EA);
+  background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 100%);
+  border-color: #4C1D95;
+  box-shadow: 0 4px 12px rgba(76, 29, 149, 0.35);
 }
 
 .battle-stage-card[data-stage-id="stage-review"] {
@@ -2559,7 +2591,9 @@ body.battle-fullscreen.battle-arena-active.battle-uses-farm-scene {
 }
 
 .battle-stage-card[data-stage-id="stage-review"] .stage-fight-btn {
-  background: linear-gradient(135deg, #EA580C, #D97706);
+  background: linear-gradient(135deg, #9A3412 0%, #C2410C 100%);
+  border-color: #7C2D12;
+  box-shadow: 0 4px 12px rgba(154, 52, 18, 0.38);
 }
 
 /* Enlarged Inline Circled-Character Typo-Spotter */
