@@ -920,13 +920,15 @@
     }
 
     if (cleanMeaning) {
-      const charPart = (!isWord && item.char) ? `，且包含生字「${item.char}」` : '';
-      const charSpoken = (!isWord && item.char) ? `，而且包含生字${item.char}` : '';
+      const hasCharInIdiom = Boolean(!isWord && item.char && idiom.includes(item.char));
+      const charPart = hasCharInIdiom ? `，且包含生字「${item.char}」` : '';
+      const charSpoken = hasCharInIdiom ? `，而且包含生字${item.char}` : '';
+      const qLead = /^(形容|比喻|指|描寫)/.test(cleanMeaning) ? '' : '用來形容';
       variants.push({
         key: 'meaning',
         badge: isWord ? '💡 詞語意思配對' : '💡 釋義辨識挑戰',
-        question: `${kindWord}意思配對：用來形容「${cleanMeaning}」${charPart}，是指哪一個${kindWord}？`,
-        spokenQuestion: `${kindWord}意思配對：用來形容${cleanMeaning}${charSpoken}，請問是指哪一個${kindWord}呢？`,
+        question: `${kindWord}意思配對：${qLead}「${cleanMeaning}」${charPart}，是指哪一個${kindWord}？`,
+        spokenQuestion: `${kindWord}意思配對：${qLead}${cleanMeaning}${charSpoken}，請問是指哪一個${kindWord}呢？`,
         exampleFull: (pair && (pair[1] || pair[0])) || safeExample,
         useOriginalClip: false
       });

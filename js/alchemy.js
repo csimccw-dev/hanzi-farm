@@ -2256,20 +2256,39 @@ window.AlchemyGame = (() => {
   function loadOreWordMeanings() {
     if (state.oreWordMeanings) return Promise.resolve(state.oreWordMeanings);
     if (state.oreWordPromise) return state.oreWordPromise;
-    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=116')
-      .then((res) => (res.ok ? res.json() : {}))
+    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=118')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((obj) => {
         state.oreWordMeanings = obj || {};
         return state.oreWordMeanings;
       })
       .catch(() => {
-        state.oreWordMeanings = {};
-        return state.oreWordMeanings;
+        state.oreWordPromise = null;
+        return {};
       });
     return state.oreWordPromise;
   }
 
-  function getOreWordMeaning(word) {
+  function extractOreHintFallback(hint) {
+    const raw = String(hint || '').trim();
+    if (!raw) return '';
+    const m = raw.match(/（[^：:（）]+[:：]([^（）]+)）/);
+    if (m && m[1]) {
+      const seg = m[1].trim();
+      return /[。！？]$/.test(seg) ? seg : `${seg}。`;
+    }
+    const paren = raw.match(/（([^（）]{2,40})）/);
+    if (paren && paren[1]) {
+      const seg = paren[1].trim();
+      return /[。！？]$/.test(seg) ? seg : `${seg}。`;
+    }
+    return '';
+  }
+
+  function getOreWordMeaning(word, fallbackHint = '') {
     const key = String(word || '').trim();
     if (!key) return '';
     if (state.oreWordMeanings && state.oreWordMeanings[key]) {
@@ -2279,7 +2298,7 @@ window.AlchemyGame = (() => {
       const hit = window.lookupOptionMeaning(key, getIdiomData());
       if (hit && hit.meaning) return hit.meaning;
     }
-    return '';
+    return fallbackHint ? extractOreHintFallback(fallbackHint) : '';
   }
 
   function renderOreCompareStage(item, myToken) {
@@ -2288,8 +2307,8 @@ window.AlchemyGame = (() => {
       if (myToken !== state.stageToken) return;
       document.querySelectorAll('#ore-cmp-grid .ore-cmp-card.solved .compare-card-badge[data-word]').forEach((el) => {
         const w = el.dataset.word || '';
-        const def = getOreWordMeaning(w);
-        if (def && !el.querySelector('.ore-solved-meaning')) {
+        const def = getOreWordMeaning(w, el.dataset.hint || '');
+        if (def) {
           el.innerHTML = `<div class="ore-solved-word">✅ ${escapeHtml(w)}</div><div class="ore-solved-meaning ${getRubyClass()}">${rubyHtml(def)}</div>`;
         }
       });
@@ -2297,9 +2316,10 @@ window.AlchemyGame = (() => {
     const gemId = item.gemId || (SVG() ? SVG().pickGemForItem(item.id) : 'sapphire');
     const rubyCls = getRubyClass();
     els.oreLessonTag.textContent = item.lesson;
-    els.oreZhuyinTag.textContent = item.sharedPart
+    const rawZyTag = item.sharedPart
       ? `🧩 相同部件：【${item.sharedPart}】`
       : (item.zhuyinTag || '🔍 同音／形近字同頁對照');
+    els.oreZhuyinTag.textContent = String(rawZyTag).replace(/教育部《國語小字典》\s*/g, '');
     els.oreSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title)}</span><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle)}</div>`;
     setBubble(els.oreBubble, `把畫面上的 ${item.items.length} 個造詞一次看清楚，選出正確的國字吧！`);
     if (els.oreStep1Arena) els.oreStep1Arena.classList.add('hidden');
@@ -2373,10 +2393,20 @@ window.AlchemyGame = (() => {
             }
             if (badgeEl) {
               badgeEl.dataset.word = entry.word;
-              const def = getOreWordMeaning(entry.word);
+              badgeEl.dataset.hint = entry.hint || '';
+              const def = getOreWordMeaning(entry.word, entry.hint);
               badgeEl.innerHTML = def
                 ? `<div class="ore-solved-word">✅ ${escapeHtml(entry.word)}</div><div class="ore-solved-meaning ${rubyCls}">${rubyHtml(def)}</div>`
                 : `<div class="ore-solved-word">✅ ${escapeHtml(entry.word)}</div>`;
+              if (!state.oreWordMeanings) {
+                loadOreWordMeanings().then(() => {
+                  if (myToken !== state.stageToken) return;
+                  const fullDef = getOreWordMeaning(entry.word, entry.hint);
+                  if (fullDef) {
+                    badgeEl.innerHTML = `<div class="ore-solved-word">✅ ${escapeHtml(entry.word)}</div><div class="ore-solved-meaning ${rubyCls}">${rubyHtml(fullDef)}</div>`;
+                  }
+                });
+              }
             }
             solvedCount += 1;
             if (progPill) progPill.textContent = `📊 本頁進度：${solvedCount} / ${totalItems} 題`;
@@ -4312,6 +4342,7 @@ window.AlchemyGame = (() => {
 
   function open(gradeId, opts = {}) {
     cacheEls();
+    loadOreWordMeanings();
     state.gradeId = window.CURRICULUM_CATALOG ? window.CURRICULUM_CATALOG.resolveBookId(gradeId) : (gradeId || 'kangxuan-g4-s1');
     const applyLessonSelection = () => {
       const nums = getBookLessonNums();
