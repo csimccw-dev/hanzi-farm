@@ -1,12 +1,15 @@
-// v83 True 5-Layer Depth-Separated Living Scenery Engine
-// Zero base-image warping: Layer 0 static base & Layer 3 static foreground fence/baskets stay 100% crisp & still.
-// Layers 1-2 animate independent transparent watercolor canopy boughs, grass tufts, and cohesive whole wildflower sprigs.
+// v107 Ultra-HD 7-Plane 2.5D Living Scenery Engine
+// Combines multi-depth high-res painterly layers, alpha-cutout flora & crystals, drifting volumetric clouds,
+// living blink + head-turn meadow animals, HiDPI Canvas fireflies/birds/stars, and continuous 2.5D camera parallax.
 window.LivingScene = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const PANO_W = 3888;
   const PANO_H = 768;
-  const HOME_W = 1376;
-  const HOME_H = 768;
+  const HOME_W = 1920;
+  const HOME_H = 1080;
+  const HOME_COVER_BLEED = 1.055;
+  const HOME_SHIFT_X = 34;
+  const HOME_SHIFT_Y = 18;
 
   const REDUCED_MOTION = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -26,6 +29,14 @@ window.LivingScene = (() => {
   let homeLayersWrap = null;
   let homeStageEl = null;
   let homeSpriteCount = 0;
+  let homePlanes = [];
+  let homeClouds = [];
+  let homeAnimals = [];
+  let birdFrames = [];
+  let ptrTargetX = 0;
+  let ptrTargetY = 0;
+  let camX = 0;
+  let camY = 0;
   let lastLayoutKey = '';
   let bgCanvasFX = null;
   let bgCtxFX = null;
@@ -35,14 +46,16 @@ window.LivingScene = (() => {
   const activePanos = new Map(); // id -> entry
 
   // ==================== COVER-CROP COORDINATE MAPPING ====================
-  function mapCoverPoint(nx, ny, imgW, imgH, vw, vh, alignX = 0.5, alignY = 0.5) {
-    const iw = imgW || 1376;
-    const ih = imgH || 768;
-    const scale = Math.max(vw / iw, vh / ih);
+  function mapCoverPoint(nx, ny, imgW, imgH, vw, vh, alignX = 0.5, alignY = 0.5, depth = 0, layered = false) {
+    const iw = imgW || HOME_W;
+    const ih = imgH || HOME_H;
+    const scale = Math.max(vw / iw, vh / ih) * (layered ? HOME_COVER_BLEED : 1);
     const drawnW = iw * scale;
     const drawnH = ih * scale;
-    const offsetX = (vw - drawnW) * alignX;
-    const offsetY = (vh - drawnH) * alignY;
+    const px = layered ? camX * depth * HOME_SHIFT_X * scale : 0;
+    const py = layered ? camY * depth * HOME_SHIFT_Y * scale : 0;
+    const offsetX = (vw - drawnW) * alignX + px;
+    const offsetY = (vh - drawnH) * alignY + py;
     return {
       x: offsetX + nx * drawnW,
       y: offsetY + ny * drawnH,
@@ -70,44 +83,46 @@ window.LivingScene = (() => {
   // Coordinates calibrated against reference grids (1376x768) so zero static objects wobble or get covered.
   const VIEWPORT_SCENES = {
     home: {
-      url: './images/grade/game-home-bg-base.jpg?v=83',
+      url: './images/grade/v107/home-sky.jpg?v=107',
+      imgW: 1920,
+      imgH: 1080,
       layeredHome: true,
       bgPosX: 0.5, bgPosY: 0.5,
       isSplitHome: true,
-      clouds: 5,
-      birds: 2,
-      particles: 'home-mixed',
-      particleCount: 76,
+      sunbeams: true,
+      shootingStars: true,
+      clouds: 0,
+      birds: 4,
+      particles: 'home-v107',
+      particleCount: 92,
       butterflies: [
-        { x: 0.31, y: 0.68, c1: '#FDE047', c2: '#F59E0B', speed: 1.1 },
-        { x: 0.43, y: 0.74, c1: '#FBCFE8', c2: '#F472B6', speed: 0.9 }
+        { x: 0.165, y: 0.80, c1: '#FDE047', c2: '#F59E0B', speed: 1.05, depth: 0.92 },
+        { x: 0.355, y: 0.77, c1: '#FBCFE8', c2: '#F472B6', speed: 0.92, depth: 0.92 }
       ],
       castleSparkles: [
-        { x: 0.840, y: 0.230, r: 15, phase: 0.0, core: '#FFFFFF', glow: '196, 181, 253' },
-        { x: 0.840, y: 0.300, r: 13, phase: 1.1, core: '#FEF9C3', glow: '125, 211, 252' },
-        { x: 0.790, y: 0.340, r: 12, phase: 2.0, core: '#FFFFFF', glow: '167, 139, 250' },
-        { x: 0.900, y: 0.350, r: 13, phase: 0.7, core: '#FFFFFF', glow: '147, 197, 253' },
-        { x: 0.755, y: 0.430, r: 12, phase: 2.8, core: '#E0F2FE', glow: '192, 132, 252' },
-        { x: 0.865, y: 0.430, r: 12, phase: 1.8, core: '#FEF9C3', glow: '167, 139, 250' },
-        { x: 0.730, y: 0.540, r: 11, phase: 3.4, core: '#FFFFFF', glow: '125, 211, 252' },
-        { x: 0.925, y: 0.510, r: 11, phase: 4.1, core: '#FFFFFF', glow: '196, 181, 253' },
-        { x: 0.653, y: 0.600, r: 11, phase: 0.9, core: '#FDE68A', glow: '244, 114, 182' },
-        { x: 0.702, y: 0.590, r: 10, phase: 2.4, core: '#E0F2FE', glow: '56, 189, 248' },
-        { x: 0.895, y: 0.600, r: 11, phase: 3.1, core: '#FFFFFF', glow: '167, 139, 250' },
-        { x: 0.952, y: 0.560, r: 10, phase: 1.5, core: '#FEF9C3', glow: '52, 211, 153' },
-        { x: 0.595, y: 0.710, r: 12, phase: 2.7, core: '#E0F2FE', glow: '125, 211, 252' }
+        // Calibrated against 1920x1080 far-kingdom crystal castle spires (depth = 0.50)
+        { x: 0.788, y: 0.395, r: 17, phase: 0.0, core: '#FFFFFF', glow: '253, 224, 71', depth: 0.50 },
+        { x: 0.756, y: 0.448, r: 14, phase: 1.1, core: '#E0F2FE', glow: '56, 189, 248', depth: 0.50 },
+        { x: 0.806, y: 0.468, r: 13, phase: 2.0, core: '#FFFFFF', glow: '125, 211, 252', depth: 0.50 },
+        { x: 0.853, y: 0.500, r: 14, phase: 0.7, core: '#FEF9C3', glow: '251, 191, 36', depth: 0.50 },
+        { x: 0.700, y: 0.535, r: 12, phase: 2.8, core: '#E0F2FE', glow: '147, 197, 253', depth: 0.50 },
+        { x: 0.768, y: 0.515, r: 13, phase: 1.8, core: '#FFFFFF', glow: '196, 181, 253', depth: 0.50 }
       ],
       potionGlows: [
-        { x: 0.695, y: 0.455, r: 28, phase: 0.4, glow: '192, 132, 252', rim: '#F5D0FE' },
-        { x: 0.956, y: 0.415, r: 26, phase: 2.1, glow: '52, 211, 153', rim: '#A7F3D0' }
+        // Midground crystal shrine pedestals (depth = 0.88)
+        { x: 0.698, y: 0.655, r: 34, phase: 0.4, glow: '96, 165, 250', rim: '#E0F2FE', depth: 0.88 },
+        { x: 0.822, y: 0.640, r: 38, phase: 1.7, glow: '45, 212, 191', rim: '#CCFBF1', depth: 0.88 },
+        { x: 0.903, y: 0.678, r: 34, phase: 2.9, glow: '251, 191, 36', rim: '#FEF3C7', depth: 0.88 }
       ],
       stars: [
-        { x: 0.780, y: 0.110, r: 9, phase: 0.2 },
-        { x: 0.800, y: 0.170, r: 8, phase: 1.4 },
-        { x: 0.940, y: 0.090, r: 10, phase: 2.5 },
-        { x: 0.890, y: 0.050, r: 9, phase: 3.3 },
-        { x: 0.740, y: 0.240, r: 8, phase: 4.0 },
-        { x: 0.640, y: 0.140, r: 7, phase: 1.9 }
+        // Upper-right twilight starry sky (depth = 0.14)
+        { x: 0.625, y: 0.085, r: 10, phase: 0.2, depth: 0.14 },
+        { x: 0.735, y: 0.095, r: 11, phase: 1.4, depth: 0.14 },
+        { x: 0.868, y: 0.082, r: 11, phase: 2.5, depth: 0.14 },
+        { x: 0.935, y: 0.165, r: 10, phase: 3.3, depth: 0.14 },
+        { x: 0.695, y: 0.195, r: 9,  phase: 4.0, depth: 0.14 },
+        { x: 0.905, y: 0.258, r: 9,  phase: 1.9, depth: 0.14 },
+        { x: 0.580, y: 0.145, r: 8,  phase: 0.8, depth: 0.14 }
       ]
     },
     'farm-page': {
@@ -305,8 +320,8 @@ window.LivingScene = (() => {
           ? (0.018 + Math.random() * 0.028)
           : (kind === 'potion-motes' || kind === 'forge-embers' || kind === 'magic-sparks' || kind === 'alchemy-lamps' || kind === 'sea-bubbles'
             ? -(0.013 + Math.random() * 0.024)
-            : (kind === 'forest-fireflies' || kind === 'home-mixed'
-              ? (Math.random() - 0.5) * 0.016
+            : (kind === 'forest-fireflies' || kind === 'home-mixed' || kind === 'home-v107'
+              ? (Math.random() - 0.5) * 0.015
               : (0.004 + Math.random() * 0.014))),
         phase: Math.random() * Math.PI * 2,
         rot: Math.random() * Math.PI * 2,
@@ -539,6 +554,50 @@ window.LivingScene = (() => {
         ctx.beginPath();
         ctx.arc(px, py, rGlow, 0, Math.PI * 2);
         ctx.fill();
+      } else if (kind === 'home-v107') {
+        // Bioluminescent multi-depth fireflies + drifting sunlit meadow petals
+        const isPetal = p.x < 0.46 && p.hue < 0.28;
+        if (isPetal) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = 0.72 * (0.55 + 0.45 * pulse);
+          ctx.fillStyle = p.hue < 0.12 ? '#FFFBEB' : (p.hue < 0.20 ? '#FDE68A' : '#FBCFE8');
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 1.15, p.size * 0.54, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // Real firefly glow curve with subtle afterglow trail
+          const flashWave = Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + p.phase), 1.85);
+          const alpha = 0.22 + 0.78 * flashWave;
+          const isTwilight = p.x > 0.50;
+          const rgb = isTwilight
+            ? (idx % 3 === 0 ? '125, 211, 252' : (idx % 2 === 0 ? '167, 139, 250' : '253, 224, 71'))
+            : (idx % 3 === 0 ? '253, 224, 71' : (idx % 2 === 0 ? '110, 231, 183' : '254, 240, 138'));
+          // Soft trailing afterglow
+          const tx = px - p.vx * w * 1.1;
+          const ty = py - p.vy * h * 1.1;
+          ctx.globalAlpha = alpha * 0.32;
+          ctx.strokeStyle = `rgba(${rgb}, 0.75)`;
+          ctx.lineWidth = Math.max(1.2, p.size * 0.45);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+
+          ctx.globalAlpha = alpha;
+          const rad = p.size * (2.6 + flashWave * 1.1);
+          const fg = ctx.createRadialGradient(px, py, 0.4, px, py, rad);
+          fg.addColorStop(0, '#FFFFFF');
+          fg.addColorStop(0.28, `rgba(${rgb}, 0.92)`);
+          fg.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (kind === 'home-mixed') {
         const isRight = p.x > 0.50;
         ctx.globalAlpha = 0.36 + 0.62 * pulse;
@@ -580,16 +639,21 @@ window.LivingScene = (() => {
 
   function renderViewportFx(w, h, t, dt, spec, imgEntry) {
     if (!bgCtxFX || !spec) return;
-    if (bgCanvasFX.width !== w || bgCanvasFX.height !== h) {
-      bgCanvasFX.width = w;
-      bgCanvasFX.height = h;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (bgCanvasFX.width !== bw || bgCanvasFX.height !== bh) {
+      bgCanvasFX.width = bw;
+      bgCanvasFX.height = bh;
     }
     const ctx = bgCtxFX;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const iw = imgEntry ? imgEntry.w : 1376;
-    const ih = imgEntry ? imgEntry.h : 768;
-    const pt = (nx, ny) => mapCoverPoint(nx, ny, iw, ih, w, h, spec.bgPosX ?? 0.5, spec.bgPosY ?? 0.5);
+    const iw = spec.imgW || (imgEntry ? imgEntry.w : 1376);
+    const ih = spec.imgH || (imgEntry ? imgEntry.h : 768);
+    const layered = Boolean(spec.layeredHome);
+    const pt = (nx, ny, depth = 0) => mapCoverPoint(nx, ny, iw, ih, w, h, spec.bgPosX ?? 0.5, spec.bgPosY ?? 0.5, depth, layered);
 
     // 1) Soft painterly radial-gradient clouds (home clamped to left sunny half)
     if (spec.clouds > 0) {
@@ -663,26 +727,54 @@ window.LivingScene = (() => {
       });
     }
 
-    // 6) Twinkling sky stars
+    // 6) Twinkling sky stars + occasional shooting star on twilight side
     if (spec.stars && spec.stars.length > 0) {
       spec.stars.forEach((st) => {
-        const p = pt(st.x, st.y);
+        const p = pt(st.x, st.y, st.depth || 0);
         drawSparkleStar(ctx, p.x, p.y, st.r * Math.max(0.85, p.scale * 0.9), st.phase, t, '#FEF9C3', '191, 219, 254');
       });
+    }
+
+    if (spec.shootingStars) {
+      const cycle = t % 9.5;
+      if (cycle < 1.15) {
+        const prog = cycle / 1.15;
+        const alpha = prog < 0.25 ? prog / 0.25 : Math.max(0, 1 - (prog - 0.25) / 0.75);
+        const sx = w * (0.58 + prog * 0.26);
+        const sy = h * (0.06 + prog * 0.14);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.92;
+        const grad = ctx.createLinearGradient(sx - 95, sy - 42, sx, sy);
+        grad.addColorStop(0, 'rgba(224, 242, 254, 0)');
+        grad.addColorStop(0.65, 'rgba(186, 230, 253, 0.72)');
+        grad.addColorStop(1, '#FFFFFF');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx - 95, sy - 42);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     // 7) Crystal castle spires, turret gems & enchanted crystals
     if (spec.castleSparkles && spec.castleSparkles.length > 0) {
       spec.castleSparkles.forEach((cs) => {
-        const p = pt(cs.x, cs.y);
+        const p = pt(cs.x, cs.y, cs.depth || 0);
         drawSparkleStar(ctx, p.x, p.y, cs.r * Math.max(0.9, p.scale * 0.95), cs.phase, t, cs.core, cs.glow);
       });
     }
 
-    // 8) Glowing & sparkling potion bottles
+    // 8) Glowing & sparkling potion bottles / crystal pedestals
     if (spec.potionGlows && spec.potionGlows.length > 0) {
       spec.potionGlows.forEach((pg) => {
-        const p = pt(pg.x, pg.y);
+        const p = pt(pg.x, pg.y, pg.depth || 0);
         drawPotionBottleSparkle(ctx, p.x, p.y, pg.r * Math.max(0.9, p.scale), pg.phase, t, pg.glow, pg.rim);
       });
     }
@@ -690,29 +782,51 @@ window.LivingScene = (() => {
     // 9) Butterflies fluttering over flower patches
     if (spec.butterflies && spec.butterflies.length > 0) {
       spec.butterflies.forEach((bf, i) => {
-        const p = pt(bf.x, bf.y);
+        const p = pt(bf.x, bf.y, bf.depth || 0);
         drawCanvasButterfly(ctx, p.x, p.y, bf.c1, bf.c2, t, bf.speed, i * 2.1);
       });
     }
 
-    // 10) Distant soaring birds in open sunlit sky
+    // 10) Illustrated soaring & flapping storybook doves (fallback to crisp strokes on other screens)
     if (spec.birds > 0) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
-      const maxSpan = spec.isSplitHome ? w * 0.56 : w;
-      for (let b = 0; b < spec.birds; b += 1) {
-        const bx = ((t * (17 + b * 7) + b * 210) % maxSpan);
-        const by = h * (0.12 + b * 0.055) + Math.sin(t * 1.3 + b) * 9;
-        const flap = Math.sin(t * 7.2 + b * 2.1) * 4.2;
-        ctx.beginPath();
-        ctx.moveTo(bx - 8, by - flap);
-        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
-        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 8, by - flap);
-        ctx.stroke();
+      if (layered && birdFrames.length === 4 && birdFrames.every((f) => f.ready)) {
+        const cycleSeq = [0, 1, 2, 1, 0, 1, 3, 3, 3, 3];
+        for (let b = 0; b < spec.birds; b += 1) {
+          const speed = 28 + b * 8;
+          const span = w + 260;
+          const bx = ((t * speed + b * 310) % span) - 130;
+          const by = h * (0.09 + (b % 3) * 0.055) + Math.sin(t * 1.15 + b * 1.9) * 14;
+          const fadeOut = spec.isSplitHome ? Math.max(0.15, 1 - Math.max(0, (bx - w * 0.56) / (w * 0.26))) : 1;
+          const frameIdx = cycleSeq[Math.floor((t * 6.5 + b * 2.4) % cycleSeq.length)];
+          const img = birdFrames[frameIdx].img;
+          const bScale = (0.34 + (b % 2) * 0.14) * Math.max(0.75, Math.min(1.15, w / 1400));
+          const dw = 144 * bScale;
+          const dh = 120 * bScale;
+          ctx.save();
+          ctx.globalAlpha = 0.92 * fadeOut;
+          ctx.translate(bx, by);
+          ctx.rotate(Math.sin(t * 1.15 + b * 1.9) * 0.06);
+          ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+          ctx.restore();
+        }
+      } else {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        const maxSpan = spec.isSplitHome ? w * 0.56 : w;
+        for (let b = 0; b < spec.birds; b += 1) {
+          const bx = ((t * (17 + b * 7) + b * 210) % maxSpan);
+          const by = h * (0.12 + b * 0.055) + Math.sin(t * 1.3 + b) * 9;
+          const flap = Math.sin(t * 7.2 + b * 2.1) * 4.2;
+          ctx.beginPath();
+          ctx.moveTo(bx - 8, by - flap);
+          ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+          ctx.quadraticCurveTo(bx + 3, by - 4, bx + 8, by - flap);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     // 11) 2x Floating air light motes / sparkles
@@ -1205,119 +1319,295 @@ window.LivingScene = (() => {
     return root;
   }
 
-  // ==================== TRUE 5-LAYER DEPTH-SEPARATED HOME STAGE ====================
-  const HOME_CANOPY_BOUGHS = [
-    { file: 'canopy-branch-1.png', x: -12, y: 112, w: 126, h: 116, dur: 5.2, amp: 1.5, delay: 0.0, op: 0.82 },
-    { file: 'canopy-branch-2.png', x: 34, y: 142, w: 118, h: 108, dur: 5.8, amp: 1.8, delay: 1.4, op: 0.85 },
-    { file: 'canopy-branch-3.png', x: -6, y: 204, w: 130, h: 118, dur: 6.2, amp: 1.4, delay: 2.3, op: 0.80 },
-    { file: 'canopy-branch-2.png', x: 52, y: 235, w: 102, h: 94, dur: 5.4, amp: 1.7, delay: 0.8, op: 0.78 }
+  // ==================== V107 ULTRA-HD 7-PLANE 2.5D HOME DIORAMA ====================
+  const HOME_CLOUDS_SPEC = [
+    // Far sky clouds BEHIND distant floating crystal castle (Plane 1)
+    { plane: 'far', file: 'cloud-1.png', x: 90,   y: 58,  w: 410, speed: 12.5, op: 0.90, bobAmp: 5, phase: 0.2 },
+    { plane: 'far', file: 'cloud-2.png', x: 640,  y: 120, w: 450, speed: 15.0, op: 0.84, bobAmp: 6, phase: 1.8 },
+    { plane: 'far', file: 'cloud-1.png', x: 1180, y: 74,  w: 360, speed: 10.5, op: 0.72, bobAmp: 4, phase: 3.1 },
+    { plane: 'far', file: 'cloud-3.png', x: 1480, y: 112, w: 430, speed: 13.5, op: 0.86, bobAmp: 5, phase: 4.5 },
+    { plane: 'far', file: 'cloud-3.png', x: 340,  y: 196, w: 340, speed: 9.5,  op: 0.65, bobAmp: 4, phase: 2.6 },
+    // Mid sky wisps passing IN FRONT OF distant mountains & castle flanks (Plane 3)
+    { plane: 'mid', file: 'cloud-2.png', x: 260,  y: 260, w: 390, speed: 21.0, op: 0.46, bobAmp: 7, phase: 1.1 },
+    { plane: 'mid', file: 'cloud-3.png', x: 1290, y: 285, w: 420, speed: 18.5, op: 0.50, bobAmp: 6, phase: 3.7 }
   ];
 
-  const HOME_GRASS_TUFTS = [
-    // Mid & open sunlit meadow well inside hillside (never on hillside silhouette crest)
-    { file: 'grass-tuft-1.png', x: 295, y: 588, w: 56, h: 42, dur: 4.1, amp: 2.1, skew: 0.9, delay: 0.2 },
-    { file: 'grass-tuft-2.png', x: 405, y: 648, w: 62, h: 46, dur: 4.4, amp: 2.3, skew: 1.0, delay: 1.1 },
-    { file: 'grass-tuft-3.png', x: 512, y: 652, w: 60, h: 44, dur: 3.9, amp: 2.0, skew: 0.9, delay: 1.9 },
-    { file: 'grass-tuft-4.png', x: 618, y: 590, w: 56, h: 42, dur: 4.6, amp: 1.9, skew: 0.8, delay: 0.5 },
-    { file: 'grass-tuft-1.png', x: 685, y: 622, w: 60, h: 45, dur: 4.2, amp: 2.2, skew: 1.0, delay: 2.4 },
-    { file: 'grass-tuft-2.png', x: 752, y: 668, w: 64, h: 48, dur: 4.0, amp: 2.4, skew: 1.1, delay: 1.5 },
-    { file: 'grass-tuft-3.png', x: 820, y: 718, w: 68, h: 50, dur: 4.5, amp: 2.2, skew: 1.0, delay: 0.8 },
-    { file: 'grass-tuft-4.png', x: 655, y: 705, w: 70, h: 50, dur: 3.8, amp: 2.5, skew: 1.1, delay: 2.9 },
-    { file: 'grass-tuft-1.png', x: 735, y: 742, w: 72, h: 52, dur: 4.3, amp: 2.4, skew: 1.1, delay: 1.2 },
-    { file: 'grass-tuft-2.png', x: 285, y: 688, w: 60, h: 45, dur: 4.7, amp: 2.1, skew: 0.9, delay: 2.1 },
-    // Tucked directly BEHIND center-bottom static wooden fence (Layer 4 occludes front rails)
-    { file: 'grass-tuft-3.png', x: 390, y: 725, w: 66, h: 48, dur: 4.1, amp: 2.2, skew: 1.0, delay: 0.4 },
-    { file: 'grass-tuft-1.png', x: 462, y: 692, w: 68, h: 50, dur: 4.4, amp: 2.4, skew: 1.1, delay: 1.7 },
-    { file: 'grass-tuft-2.png', x: 534, y: 672, w: 64, h: 48, dur: 3.9, amp: 2.3, skew: 1.0, delay: 2.6 },
-    { file: 'grass-tuft-4.png', x: 592, y: 708, w: 68, h: 50, dur: 4.5, amp: 2.1, skew: 0.9, delay: 1.0 },
-    // Right-side twilight magical grass tufts surrounding fox (excluding bottom-right dark silhouette leaves)
-    { file: 'grass-twilight-1.png', x: 875, y: 635, w: 60, h: 44, dur: 4.8, amp: 1.8, skew: 0.8, delay: 0.7, cls: 'home-grass-twilight' },
-    { file: 'grass-twilight-2.png', x: 955, y: 675, w: 62, h: 46, dur: 5.0, amp: 2.0, skew: 0.9, delay: 1.9, cls: 'home-grass-twilight' },
-    { file: 'grass-twilight-1.png', x: 1020, y: 712, w: 60, h: 44, dur: 4.6, amp: 1.9, skew: 0.8, delay: 2.8, cls: 'home-grass-twilight' }
+  // Midground flora tufts nestled smoothly onto Plane 4 (mid-meadow hills & shrine stones)
+  const HOME_MID_FLORA = [
+    { file: 'fg-grass-1.png',      x: 245,  y: 890,  w: 165, dur: 4.1, amp: 5.5, skew: 2.2, delay: 0.2, cls: 'home-grass-sprite' },
+    { file: 'fg-flower-1.png',     x: 420,  y: 865,  w: 155, dur: 4.3, amp: 5.8, skew: 1.8, delay: 1.1, cls: 'home-flower-sprite' },
+    { file: 'fg-grass-1.png',      x: 590,  y: 880,  w: 155, dur: 3.9, amp: 6.2, skew: 2.4, delay: 1.9, cls: 'home-grass-sprite' },
+    { file: 'fg-flower-2.png',     x: 825,  y: 895,  w: 165, dur: 4.5, amp: 5.6, skew: 1.9, delay: 0.6, cls: 'home-flower-sprite' },
+    { file: 'fg-grass-twilight.png', x: 1120, y: 895, w: 175, dur: 4.4, amp: 5.4, skew: 2.0, delay: 2.1, cls: 'home-grass-sprite home-grass-twilight' },
+    { file: 'fg-moonflower.png',   x: 1320, y: 855,  w: 130, dur: 4.7, amp: 5.8, skew: 1.8, delay: 1.4, cls: 'home-flower-sprite home-moonflower-sprite' },
+    { file: 'fg-grass-twilight.png', x: 1475, y: 900, w: 180, dur: 4.2, amp: 5.8, skew: 2.2, delay: 2.8, cls: 'home-grass-sprite home-grass-twilight' }
   ];
 
-  const HOME_FLOWER_SPRIGS = [
-    { file: 'flower-sprig-1.png', x: 312, y: 696, w: 50, h: 60, dur: 4.1, amp: 2.1, delay: 0.2 },
-    { file: 'flower-sprig-2.png', x: 368, y: 668, w: 46, h: 56, dur: 4.5, amp: 2.3, delay: 1.1 },
-    { file: 'flower-sprig-4.png', x: 432, y: 676, w: 48, h: 58, dur: 4.0, amp: 2.0, delay: 2.0 },
-    { file: 'flower-sprig-3.png', x: 505, y: 658, w: 48, h: 58, dur: 4.7, amp: 2.4, delay: 0.6 },
-    { file: 'flower-sprig-1.png', x: 575, y: 682, w: 52, h: 62, dur: 4.3, amp: 2.2, delay: 1.8 },
-    { file: 'flower-sprig-2.png', x: 642, y: 642, w: 48, h: 56, dur: 4.8, amp: 2.0, delay: 2.7 },
-    { file: 'flower-sprig-3.png', x: 695, y: 698, w: 54, h: 64, dur: 4.2, amp: 2.3, delay: 0.9 },
-    { file: 'flower-sprig-4.png', x: 768, y: 734, w: 52, h: 62, dur: 4.6, amp: 2.5, delay: 1.5 },
-    { file: 'flower-sprig-1.png', x: 855, y: 742, w: 50, h: 60, dur: 4.4, amp: 2.1, delay: 2.3 },
-    { file: 'flower-sprig-2.png', x: 582, y: 604, w: 44, h: 52, dur: 5.0, amp: 1.9, delay: 3.1 }
+  // Foreground framing flora, oak canopy & luminous crystals on Plane 6 (fastest parallax!)
+  const HOME_FG_ELEMENTS = [
+    // Upper-left sun-dappled oak canopy bough
+    { file: 'fg-canopy-left.png',    x: -24,  y: 48,   w: 440, dur: 4.9, amp: 4.2, skew: 0,   delay: 0.0, topLeft: true, cls: 'home-canopy-sprite' },
+    // Lower-left & bottom meadow lush swaying wildflowers & tall grass
+    { file: 'fg-flower-2.png',       x: 92,   y: 1098, w: 280, dur: 3.4, amp: 7.4, skew: 2.6, delay: 0.4, cls: 'home-flower-sprite' },
+    { file: 'fg-grass-1.png',        x: 270,  y: 1102, w: 255, dur: 3.2, amp: 8.2, skew: 3.0, delay: 1.3, cls: 'home-grass-sprite' },
+    { file: 'fg-flower-1.png',       x: 410,  y: 1096, w: 245, dur: 3.7, amp: 6.8, skew: 2.3, delay: 2.1, cls: 'home-flower-sprite' },
+    { file: 'fg-grass-1.png',        x: 685,  y: 1104, w: 240, dur: 3.5, amp: 7.8, skew: 2.8, delay: 0.9, cls: 'home-grass-sprite' },
+    { file: 'fg-flower-1.png',       x: 945,  y: 1100, w: 220, dur: 3.9, amp: 6.5, skew: 2.2, delay: 1.7, cls: 'home-flower-sprite' },
+    // Lower-right & right-flank glowing crystals, moonflowers & twilight fern tufts
+    { file: 'fg-grass-twilight.png', x: 1245, y: 1102, w: 235, dur: 3.6, amp: 7.2, skew: 2.6, delay: 2.5, cls: 'home-grass-sprite home-grass-twilight' },
+    { file: 'fg-moonflower.png',     x: 1495, y: 1094, w: 190, dur: 3.8, amp: 6.8, skew: 2.2, delay: 1.2, cls: 'home-flower-sprite home-moonflower-sprite' },
+    { file: 'fg-crystal-2.png',      x: 1645, y: 1095, w: 195, dur: 3.5, amp: 0,   skew: 0,   delay: 0.8, cls: 'home-crystal-sprite', isCrystal: true },
+    { file: 'fg-grass-twilight.png', x: 1795, y: 1102, w: 270, dur: 3.3, amp: 7.8, skew: 2.9, delay: 0.3, cls: 'home-grass-sprite home-grass-twilight' },
+    { file: 'fg-crystal-1.png',      x: 1835, y: 1088, w: 225, dur: 3.1, amp: 0,   skew: 0,   delay: 1.9, cls: 'home-crystal-sprite', isCrystal: true }
   ];
 
-  function createLayerSprite(item, className, topLeftOrigin = false) {
+  // Living animated storybook animals placed in unobstructed scenic pockets (Plane 5)
+  const HOME_ANIMALS_SPEC = [
+    { key: 'bunny', x: 235,  y: 1014, w: 192, h: 178, breatheDur: 3.4, blinkIn: 1.4, turnIn: 2.8, aura: false },
+    { key: 'lamb',  x: 1125, y: 1038, w: 184, h: 170, breatheDur: 4.1, blinkIn: 2.5, turnIn: 4.2, aura: false },
+    { key: 'fox',   x: 1365, y: 1042, w: 194, h: 180, breatheDur: 3.7, blinkIn: 1.9, turnIn: 3.1, aura: true }
+  ];
+
+  function createLayerSpriteV107(item) {
     const img = document.createElement('img');
-    img.className = item.cls ? `home-sprite ${className} ${item.cls}` : `home-sprite ${className}`;
-    img.src = `./images/grade/layers/${item.file}?v=83`;
+    img.className = `home-sprite ${item.cls || ''}`;
+    img.src = `./images/grade/v107/${item.file}?v=107`;
     img.alt = '';
     img.decoding = 'async';
-    const left = topLeftOrigin ? item.x : Math.round(item.x - item.w * 0.5);
-    const top = topLeftOrigin ? item.y : Math.round(item.y - item.h);
+    const estH = item.w * 0.82;
+    const left = item.topLeft ? item.x : Math.round(item.x - item.w * 0.5);
+    const top = item.topLeft ? item.y : Math.round(item.y - estH);
     img.style.left = `${left}px`;
     img.style.top = `${top}px`;
     img.style.width = `${item.w}px`;
-    img.style.height = `${item.h}px`;
-    if (typeof item.op === 'number') img.style.opacity = String(item.op);
-    img.style.setProperty('--sway-dur', `${item.dur}s`);
-    img.style.setProperty('--amp', `${item.amp}deg`);
-    if (typeof item.skew === 'number') img.style.setProperty('--skew', `${item.skew}deg`);
+    img.style.height = 'auto';
+    img.onload = () => {
+      if (!item.topLeft && img.naturalWidth > 0) {
+        const renderedH = Math.round(item.w * (img.naturalHeight / img.naturalWidth));
+        img.style.top = `${Math.round(item.y - renderedH)}px`;
+      }
+    };
+    if (item.isCrystal) {
+      img.style.setProperty('--pulse-dur', `${item.dur}s`);
+    } else {
+      img.style.setProperty('--sway-dur', `${item.dur}s`);
+      img.style.setProperty('--amp', `${item.amp}deg`);
+      if (typeof item.skew === 'number') img.style.setProperty('--skew', `${item.skew}deg`);
+    }
     img.style.animationDelay = `-${item.delay}s`;
     return img;
+  }
+
+  function preloadBirdFrames() {
+    if (birdFrames.length > 0) return;
+    for (let i = 0; i < 4; i += 1) {
+      birdFrames.push(loadImage(`./images/grade/v107/bird-${i}.png?v=107`));
+    }
   }
 
   function mountHomeLayers() {
     homeLayersWrap = document.getElementById('living-home-layers');
     if (!homeLayersWrap || homeStageEl) return;
 
+    preloadBirdFrames();
+    homePlanes = [];
+    homeClouds = [];
+    homeAnimals = [];
+
     const stage = document.createElement('div');
     stage.className = 'home-world-stage';
 
-    // Layer 0: Pure crisp static background (zero flower dots on open grass, zero hill distortion)
-    const baseImg = document.createElement('img');
-    baseImg.className = 'home-layer-base';
-    baseImg.src = './images/grade/game-home-bg-base.jpg?v=83';
-    baseImg.alt = '';
-    stage.appendChild(baseImg);
+    function makePlane(cls, depth) {
+      const el = document.createElement('div');
+      el.className = `home-plane ${cls}`;
+      stage.appendChild(el);
+      homePlanes.push({ el, depth });
+      return el;
+    }
 
-    // Layer 1A: Left tree crown foliage boughs
-    const canopyLayer = document.createElement('div');
-    canopyLayer.className = 'home-layer-canopy';
-    HOME_CANOPY_BOUGHS.forEach((b) => {
-      canopyLayer.appendChild(createLayerSprite(b, 'home-canopy-sprite', true));
+    // Plane 0: Far Luminous Panoramic Sky
+    const planeSky = makePlane('home-plane-sky', 0.14);
+    const skyImg = document.createElement('img');
+    skyImg.className = 'home-layer-full';
+    skyImg.src = './images/grade/v107/home-sky.jpg?v=107';
+    skyImg.alt = '';
+    planeSky.appendChild(skyImg);
+
+    // Plane 1: Far Drifting Volumetric Clouds (passing behind far kingdom & crystal castle)
+    const planeCloudsFar = makePlane('home-plane-clouds-far', 0.30);
+
+    // Plane 2: Far Kingdom Horizon (Windmill, Arch Bridge, Waterfalls & Floating Crystal Castle)
+    const planeFarKingdom = makePlane('home-plane-far-kingdom', 0.50);
+    const farImg = document.createElement('img');
+    farImg.className = 'home-layer-full';
+    farImg.src = './images/grade/v107/home-far-kingdom.png?v=107';
+    farImg.alt = '';
+    planeFarKingdom.appendChild(farImg);
+
+    // Plane 3: Mid Drifting Mist Clouds (passing gracefully in front of far castle & hills)
+    const planeCloudsMid = makePlane('home-plane-clouds-mid', 0.68);
+
+    HOME_CLOUDS_SPEC.forEach((c) => {
+      const cImg = document.createElement('img');
+      cImg.className = 'home-cloud-sprite';
+      cImg.src = `./images/grade/v107/${c.file}?v=107`;
+      cImg.alt = '';
+      cImg.style.width = `${c.w}px`;
+      cImg.style.height = 'auto';
+      cImg.style.opacity = String(c.op);
+      (c.plane === 'far' ? planeCloudsFar : planeCloudsMid).appendChild(cImg);
+      homeClouds.push({
+        el: cImg,
+        x: c.x,
+        baseY: c.y,
+        w: c.w,
+        speed: c.speed,
+        bobAmp: c.bobAmp,
+        phase: c.phase
+      });
     });
-    stage.appendChild(canopyLayer);
 
-    // Layer 1B: Independent swaying sunlit & twilight meadow grass tufts
-    const grassLayer = document.createElement('div');
-    grassLayer.className = 'home-layer-grass-back';
-    HOME_GRASS_TUFTS.forEach((t) => {
-      grassLayer.appendChild(createLayerSprite(t, 'home-grass-sprite', false));
+    // Plane 4: Midground Farm Meadow, Red Barn & Crystal Shrine + Midground Swaying Flora
+    const planeMidMeadow = makePlane('home-plane-mid-meadow', 0.88);
+    const midImg = document.createElement('img');
+    midImg.className = 'home-layer-full';
+    midImg.src = './images/grade/v107/home-mid-meadow.png?v=107';
+    midImg.alt = '';
+    planeMidMeadow.appendChild(midImg);
+    HOME_MID_FLORA.forEach((f) => {
+      planeMidMeadow.appendChild(createLayerSpriteV107(f));
     });
-    stage.appendChild(grassLayer);
 
-    // Layer 2: Independent cohesive whole wildflower sprigs (stem + leaves + petals + center together)
-    const flowerLayer = document.createElement('div');
-    flowerLayer.className = 'home-layer-flowers';
-    HOME_FLOWER_SPRIGS.forEach((f) => {
-      flowerLayer.appendChild(createLayerSprite(f, 'home-flower-sprite', false));
+    // Plane 5: Living Animated Meadow Animals (blinking + head-turning + breathing)
+    const planeAnimals = makePlane('home-plane-animals', 1.08);
+    HOME_ANIMALS_SPEC.forEach((aSpec) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'home-animal-actor';
+      wrap.dataset.animal = aSpec.key;
+      wrap.style.left = `${Math.round(aSpec.x - aSpec.w * 0.5)}px`;
+      wrap.style.top = `${Math.round(aSpec.y - aSpec.h)}px`;
+      wrap.style.width = `${aSpec.w}px`;
+      wrap.style.height = `${aSpec.h}px`;
+
+      const shadow = document.createElement('div');
+      shadow.className = 'home-animal-shadow';
+      wrap.appendChild(shadow);
+
+      if (aSpec.aura) {
+        const aura = document.createElement('div');
+        aura.className = 'home-animal-aura';
+        wrap.appendChild(aura);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'home-animal-body';
+      body.style.setProperty('--breathe-dur', `${aSpec.breatheDur}s`);
+
+      const frames = [];
+      for (let f = 0; f < 4; f += 1) {
+        const fImg = document.createElement('img');
+        fImg.className = f === 0 ? 'home-animal-frame active' : 'home-animal-frame';
+        fImg.src = `./images/grade/v107/animal-${aSpec.key}-${f}.png?v=107`;
+        fImg.alt = '';
+        fImg.decoding = 'async';
+        body.appendChild(fImg);
+        frames.push(fImg);
+      }
+
+      wrap.appendChild(body);
+      planeAnimals.appendChild(wrap);
+      homeAnimals.push({
+        el: wrap,
+        frames,
+        activeFrame: 0,
+        nextBlinkAt: performance.now() + aSpec.blinkIn * 1000,
+        blinkEndAt: 0,
+        nextDoubleBlink: false,
+        nextTurnAt: performance.now() + aSpec.turnIn * 1000,
+        turnEndAt: 0,
+        turnPose: 0
+      });
     });
-    stage.appendChild(flowerLayer);
 
-    // Layer 3: Static foreground occluder (center wooden fence + bottom-left carrot baskets)
-    const fgImg = document.createElement('img');
-    fgImg.className = 'home-layer-fg-static';
-    fgImg.src = './images/grade/layers/home-fg-fence.png?v=83';
-    fgImg.alt = '';
-    stage.appendChild(fgImg);
+    // Plane 6: Foreground Framing Oak Canopy, Swaying Wildflowers & Pulsing Magic Crystals
+    const planeFg = makePlane('home-plane-fg', 1.44);
+    HOME_FG_ELEMENTS.forEach((fgItem) => {
+      planeFg.appendChild(createLayerSpriteV107(fgItem));
+    });
 
     homeLayersWrap.appendChild(stage);
     homeStageEl = stage;
-    homeSpriteCount = HOME_CANOPY_BOUGHS.length + HOME_GRASS_TUFTS.length + HOME_FLOWER_SPRIGS.length;
+    homeSpriteCount = HOME_MID_FLORA.length + HOME_FG_ELEMENTS.length;
     layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+  }
+
+  function updateHome25D(t, dt, now) {
+    if (!homeStageEl) return;
+
+    // 1) Continuous gentle Lissajous 2.5D camera glide + damped pointer parallax
+    const driftX = Math.sin(t * 0.42) * 0.52;
+    const driftY = Math.cos(t * 0.31) * 0.34;
+    const targetX = driftX + ptrTargetX * 0.48;
+    const targetY = driftY + ptrTargetY * 0.40;
+    const smooth = 1 - Math.exp(-dt * 4.5);
+    camX += (targetX - camX) * smooth;
+    camY += (targetY - camY) * smooth;
+
+    for (let i = 0; i < homePlanes.length; i += 1) {
+      const p = homePlanes[i];
+      const dx = (camX * p.depth * HOME_SHIFT_X).toFixed(2);
+      const dy = (camY * p.depth * HOME_SHIFT_Y).toFixed(2);
+      p.el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    }
+
+    // 2) Drifting volumetric painterly clouds
+    for (let i = 0; i < homeClouds.length; i += 1) {
+      const c = homeClouds[i];
+      c.x += c.speed * dt;
+      if (c.x > HOME_W + 90) {
+        c.x = -c.w - 90;
+      }
+      const cy = c.baseY + Math.sin(t * 0.55 + c.phase) * c.bobAmp;
+      c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+    }
+
+    // 3) Living animal blink + head-turn state machines
+    for (let i = 0; i < homeAnimals.length; i += 1) {
+      const a = homeAnimals[i];
+      let targetFrame = 0;
+
+      // Head turn cycle
+      if (now >= a.nextTurnAt) {
+        a.turnPose = Math.random() > 0.5 ? 2 : 3;
+        a.turnEndAt = now + 1850 + Math.random() * 1100;
+        a.nextTurnAt = a.turnEndAt + 3400 + Math.random() * 3400;
+        a.el.classList.toggle('tilt-left', a.turnPose === 2);
+        a.el.classList.toggle('tilt-right', a.turnPose === 3);
+      } else if (now >= a.turnEndAt && a.turnPose !== 0) {
+        a.turnPose = 0;
+        a.el.classList.remove('tilt-left', 'tilt-right');
+      }
+
+      // Natural blink cycle (overrides pose briefly cleanly)
+      if (now >= a.nextBlinkAt) {
+        a.blinkEndAt = now + 165;
+        if (!a.nextDoubleBlink && Math.random() < 0.28) {
+          a.nextDoubleBlink = true;
+          a.nextBlinkAt = a.blinkEndAt + 120;
+        } else {
+          a.nextDoubleBlink = false;
+          a.nextBlinkAt = a.blinkEndAt + 2200 + Math.random() * 2400;
+        }
+      }
+
+      targetFrame = now < a.blinkEndAt ? 1 : a.turnPose;
+
+      if (targetFrame !== a.activeFrame) {
+        if (a.frames[a.activeFrame]) a.frames[a.activeFrame].classList.remove('active');
+        if (a.frames[targetFrame]) a.frames[targetFrame].classList.add('active');
+        a.activeFrame = targetFrame;
+      }
+    }
   }
 
   function layoutHomeLayers(vw, vh) {
@@ -1325,7 +1615,7 @@ window.LivingScene = (() => {
     const key = `${vw}x${vh}`;
     if (key === lastLayoutKey) return;
     lastLayoutKey = key;
-    const scale = Math.max(vw / HOME_W, vh / HOME_H);
+    const scale = Math.max(vw / HOME_W, vh / HOME_H) * HOME_COVER_BLEED;
     const offsetX = (vw - HOME_W * scale) * 0.5;
     const offsetY = (vh - HOME_H * scale) * 0.5;
     homeStageEl.style.transform = `translate(${offsetX.toFixed(2)}px, ${offsetY.toFixed(2)}px) scale(${scale.toFixed(6)})`;
@@ -1429,6 +1719,7 @@ window.LivingScene = (() => {
 
       if (currentBgSpec.layeredHome) {
         layoutHomeLayers(vw, vh);
+        updateHome25D(t, dt, now);
       }
 
       if (bgCtxFX) {
@@ -1474,6 +1765,18 @@ window.LivingScene = (() => {
 
     window.addEventListener('resize', () => {
       layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
+    }, { passive: true });
+
+    window.addEventListener('pointermove', (e) => {
+      const vw = Math.max(1, window.innerWidth || 1280);
+      const vh = Math.max(1, window.innerHeight || 720);
+      ptrTargetX = Math.max(-1, Math.min(1, ((e.clientX / vw) - 0.5) * 2));
+      ptrTargetY = Math.max(-1, Math.min(1, ((e.clientY / vh) - 0.5) * 2));
+    }, { passive: true });
+
+    window.addEventListener('pointerleave', () => {
+      ptrTargetX = 0;
+      ptrTargetY = 0;
     }, { passive: true });
 
     const observer = new MutationObserver(() => sync());
@@ -1525,10 +1828,14 @@ window.LivingScene = (() => {
     },
     getDiagnostics() {
       return {
+        homeEngine: 'v107-2.5d',
         enabled,
         layeredHomeReady: Boolean(homeLayersWrap && !homeLayersWrap.classList.contains('hidden')),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
         particleCount: bgParticles.length,
+        homePlaneCount: homePlanes.length,
+        homeCloudCount: homeClouds.length,
+        homeAnimalCount: homeAnimals.length,
         homeSpriteCount,
         activePanoramas: activePanos.size,
         fps: Math.round(fpsAvg)

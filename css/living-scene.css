@@ -1,12 +1,11 @@
-/* ==================== V83 5-LAYER DEPTH-SEPARATED LIVING SCENERY CSS ==================== */
-/* Base scene & foreground fence remain 100% static and crisp (zero base-image distortion). */
-/* Independent transparent flora sprites (canopy, meadow grass, cohesive wildflowers) pivot gently from roots. */
+/* ==================== V107 ULTRA-HD 7-PLANE 2.5D LIVING SCENERY CSS ==================== */
 #living-bg-stage {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  perspective: 1200px;
 }
 
 .living-home-layers {
@@ -25,8 +24,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 1376px;
-  height: 768px;
+  width: 1920px;
+  height: 1080px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -35,43 +34,47 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: 20;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 0%, rgba(15, 23, 42, 0.05) 50%, rgba(15, 23, 42, 0.20) 100%);
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(10, 18, 34, 0.22) 100%);
 }
 
-.home-layer-base,
-.home-layer-fg-static {
+.home-plane {
   position: absolute;
   inset: 0;
-  width: 1376px;
-  height: 768px;
+  width: 1920px;
+  height: 1080px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.home-plane-sky         { z-index: 1; }
+.home-plane-clouds-far  { z-index: 2; }
+.home-plane-far-kingdom { z-index: 3; }
+.home-plane-clouds-mid  { z-index: 4; opacity: 0.72; }
+.home-plane-mid-meadow  { z-index: 5; }
+.home-plane-animals     { z-index: 6; }
+.home-plane-fg          { z-index: 7; }
+
+.home-layer-full {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
   display: block;
   pointer-events: none;
   user-select: none;
 }
 
-.home-layer-base {
-  z-index: 1;
-}
-
-.home-layer-canopy,
-.home-layer-grass-back {
+.home-cloud-sprite {
   position: absolute;
-  inset: 0;
-  z-index: 2;
+  left: 0;
+  top: 0;
+  display: block;
   pointer-events: none;
-}
-
-.home-layer-flowers {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.home-layer-fg-static {
-  z-index: 4;
+  user-select: none;
+  will-change: transform;
+  filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.14));
 }
 
 .home-sprite {
@@ -83,29 +86,104 @@
 }
 
 .home-grass-sprite {
-  opacity: 0.88;
-  transform-origin: 50% 96%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
-  animation: homeGrassSway var(--sway-dur, 4.2s) ease-in-out infinite;
-}
-
-.home-grass-twilight {
-  opacity: 0.78;
-  filter: brightness(0.76) saturate(0.95);
-}
-
-.home-flower-sprite {
-  opacity: 0.92;
+  opacity: 0.94;
   transform-origin: 50% 96%;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
-  animation: homeFlowerSway var(--sway-dur, 4.5s) ease-in-out infinite;
+  animation: homeGrassSway var(--sway-dur, 3.6s) ease-in-out infinite;
+}
+
+.home-grass-twilight {
+  opacity: 0.92;
+  filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.25));
+}
+
+.home-flower-sprite {
+  opacity: 0.96;
+  transform-origin: 50% 94%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  animation: homeFlowerSway var(--sway-dur, 3.9s) ease-in-out infinite;
+}
+
+.home-moonflower-sprite {
+  filter: drop-shadow(0 0 14px rgba(125, 211, 252, 0.42));
 }
 
 .home-canopy-sprite {
-  transform-origin: 15% 65%;
-  animation: homeCanopySway var(--sway-dur, 5.6s) ease-in-out infinite;
+  transform-origin: 6% 42%;
+  animation: homeCanopySway var(--sway-dur, 4.9s) ease-in-out infinite;
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.24));
+}
+
+.home-crystal-sprite {
+  transform-origin: 50% 92%;
+  animation: homeCrystalPulse var(--pulse-dur, 3.4s) ease-in-out infinite;
+}
+
+/* Living Animated Meadow Animals */
+.home-animal-actor {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 50% 95%;
+  will-change: transform;
+}
+
+.home-animal-shadow {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2%;
+  height: 16%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(10, 20, 35, 0.44) 0%, rgba(10, 20, 35, 0) 72%);
+  pointer-events: none;
+}
+
+.home-animal-aura {
+  position: absolute;
+  right: 4%;
+  bottom: 18%;
+  width: 48%;
+  height: 48%;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(103, 232, 249, 0.55) 0%, rgba(56, 189, 248, 0.16) 48%, transparent 74%);
+  animation: homeCrystalPulse 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.home-animal-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 94%;
+  animation: homeAnimalBreathe var(--breathe-dur, 3.8s) ease-in-out infinite;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-animal-actor.tilt-left .home-animal-body {
+  transform: rotate(-2.4deg) translateY(-2px);
+}
+
+.home-animal-actor.tilt-right .home-animal-body {
+  transform: rotate(2.6deg) translateY(-2px);
+}
+
+.home-animal-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.09s ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-animal-frame.active {
+  opacity: 1;
 }
 
 #living-bg-fx {
@@ -321,25 +399,41 @@
 }
 
 @keyframes homeGrassSway {
-  0%, 100% { transform: rotate(calc(var(--amp, 2.2deg) * -1)) skewX(calc(var(--skew, 1.0deg) * -1)); }
-  50%      { transform: rotate(var(--amp, 2.2deg)) skewX(var(--skew, 1.0deg)); }
+  0%, 100% { transform: rotate(calc(var(--amp, 6.8deg) * -1)) skewX(calc(var(--skew, 2.8deg) * -1)); }
+  45%      { transform: rotate(var(--amp, 6.8deg)) skewX(var(--skew, 2.8deg)) scaleY(0.985); }
+  75%      { transform: rotate(calc(var(--amp, 6.8deg) * -0.4)) skewX(calc(var(--skew, 2.8deg) * -0.5)); }
 }
 
 @keyframes homeFlowerSway {
-  0%, 100% { transform: rotate(calc(var(--amp, 2.2deg) * -1)); }
-  50%      { transform: rotate(var(--amp, 2.2deg)); }
+  0%, 100% { transform: rotate(calc(var(--amp, 6.2deg) * -1)) skewX(calc(var(--skew, 2.0deg) * -1)); }
+  50%      { transform: rotate(var(--amp, 6.2deg)) skewX(var(--skew, 2.0deg)) translateY(2px); }
 }
 
 @keyframes homeCanopySway {
-  0%, 100% { transform: rotate(calc(var(--amp, 1.6deg) * -1)) translateY(0px); }
-  50%      { transform: rotate(var(--amp, 1.6deg)) translateY(1.5px); }
+  0%, 100% { transform: rotate(calc(var(--amp, 4.2deg) * -1)) translate(0px, 0px); }
+  50%      { transform: rotate(var(--amp, 4.2deg)) translate(6px, 4px); }
+}
+
+@keyframes homeCrystalPulse {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.36)) brightness(0.98); transform: scale(1); }
+  50%      { filter: drop-shadow(0 0 24px rgba(125, 211, 252, 0.85)) brightness(1.14); transform: scale(1.022); }
+}
+
+@keyframes homeAnimalBreathe {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50%      { transform: scaleX(0.992) scaleY(1.028); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #living-bg-stage,
-  .living-home-layers,
+  #living-bg-fx,
   .pano-fx-canvas,
   .pano-live-props {
     display: none !important;
+  }
+  .home-sprite,
+  .home-animal-body,
+  .home-crystal-sprite,
+  .home-animal-aura {
+    animation: none !important;
   }
 }
