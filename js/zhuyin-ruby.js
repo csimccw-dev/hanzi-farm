@@ -177,6 +177,22 @@ window.ZhuyinRuby = (() => {
     return renderHtml(text, { ...opts, hardOnly });
   }
 
+  function renderExplicit(text, zhuyinStr) {
+    const chars = Array.from(String(text || ''));
+    if (chars.length === 0) return '';
+    const syllables = String(zhuyinStr || '').trim().split(/\s+/).filter(Boolean);
+    let si = 0;
+    return chars.map((ch) => {
+      if (isHanzi(ch)) {
+        const syl = syllables[si] || CHAR_ZY[ch] || '';
+        si += 1;
+        if (!syl) return `<span class="zy-base">${escapeHtml(ch)}</span>`;
+        return `<ruby class="zy-ruby"><span class="zy-base">${escapeHtml(ch)}</span>${renderZhuyinRt(syl)}</ruby>`;
+      }
+      return `<span class="zy-punct">${escapeHtml(ch)}</span>`;
+    }).join('');
+  }
+
   function getZhuyin(ch) {
     return CHAR_ZY[ch] || '';
   }
@@ -187,6 +203,7 @@ window.ZhuyinRuby = (() => {
     resolveGradeNum,
     renderHtml,
     renderForBook,
+    renderExplicit,
     getZhuyin
   };
 })();

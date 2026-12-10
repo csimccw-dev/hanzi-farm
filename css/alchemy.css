@@ -2101,9 +2101,31 @@ body.alchemy-fullscreen .stat-pill {
 }
 
 .idiom-story-row {
+  display: grid;
+  grid-template-columns: 7.4em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 8px;
   font-size: 0.98rem;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.65;
+  text-align: left;
+}
+
+.idiom-story-row > strong {
+  white-space: nowrap;
+  color: #7C2D12;
+}
+
+.idiom-story-row > span {
+  text-align: left;
+  word-break: break-word;
+}
+
+@media (max-width: 520px) {
+  .idiom-story-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
 }
 
 .idiom-pet-preview {
@@ -3627,12 +3649,13 @@ body.alchemy-fullscreen .stat-pill {
 
 .cmp-hero-sub {
   font-size: 1.12rem;
-  line-height: 1.55;
+  line-height: 1.68;
   margin-top: 4px;
+  text-align: left;
 }
 
 .cmp-hero-sub.has-zy-ruby {
-  line-height: 1.68 !important;
+  line-height: 1.82 !important;
 }
 
 .compare-prog-pill {
@@ -3710,7 +3733,10 @@ body.alchemy-fullscreen .stat-pill {
 
 /* Fix Fusion upper clue layout so 詞義： never breaks across lines as a skinny flex column */
 .fusion-clue-desc {
-  display: block;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 6px;
+  align-items: baseline;
   width: 100%;
   min-height: auto;
   text-align: left;
@@ -3721,13 +3747,13 @@ body.alchemy-fullscreen .stat-pill {
   font-size: 1.06rem;
   font-weight: 800;
   color: #334155;
-  line-height: 1.55;
+  line-height: 1.68;
 }
 
 .fusion-clue-desc.has-zy-ruby,
 .fusion-clue-desc.has-zy-hard {
-  line-height: 1.68 !important;
-  padding-top: 4px;
+  line-height: 1.82 !important;
+  padding-top: 6px;
 }
 
 .fusion-clue-label {
@@ -4038,12 +4064,13 @@ body.alchemy-fullscreen .stat-pill {
 
 .idiom-story-row {
   font-size: 1.06rem;
-  line-height: 1.6;
+  line-height: 1.65;
+  text-align: left;
 }
 
 .idiom-story-row span.has-zy-ruby,
 .idiom-story-row span.has-zy-hard {
-  line-height: 1.72 !important;
+  line-height: 1.86 !important;
 }
 
 .idiom-pet-preview-name {
@@ -4747,14 +4774,16 @@ body.alchemy-fullscreen .stat-pill {
 .moe-dict-text {
   margin: 4px 0;
   font-size: 1.04rem;
-  line-height: 1.8;
+  line-height: 1.88;
   color: #1E293B;
+  text-align: left;
 }
 
 .moe-dict-text span.has-zy-ruby,
 .moe-dict-text span.has-zy-hard,
 .moe-dict-ex-list li {
-  line-height: 1.78;
+  line-height: 1.88;
+  text-align: left;
 }
 
 .moe-dict-ex-list {

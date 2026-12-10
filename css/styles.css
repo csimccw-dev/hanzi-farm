@@ -4338,20 +4338,20 @@ body.battle-fullscreen .farm-only-top {
   }
 }
 
-/* ================= V112 RIGHT-SIDE VERTICAL TAIWANESE ZHUYIN (國字右側直排注音) ================= */
+/* ================= V113 UNIFORM-GRID RIGHT-SIDE VERTICAL TAIWANESE ZHUYIN ================= */
 ruby.zy-ruby {
   display: inline-flex !important;
   flex-direction: row !important;
-  align-items: center !important;
+  align-items: baseline !important;
   vertical-align: baseline !important;
-  line-height: 1.05 !important;
-  margin: 0 0.08em 0 0.02em;
+  line-height: 1.15 !important;
+  margin: 0 0.05em 0 0;
   ruby-position: over;
 }
 
 ruby.zy-ruby .zy-base {
   display: inline-block;
-  line-height: 1.08;
+  line-height: 1.15;
 }
 
 ruby.zy-ruby rt,
@@ -4359,29 +4359,35 @@ ruby.zy-ruby rt.zy-rt {
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
+  align-self: center !important;
   justify-content: flex-start !important;
-  margin-left: 0.08em;
-  padding-right: 0.04em;
-  font-size: max(10px, 0.38em);
+  height: 1.24em;
+  margin-left: 0.04em;
+  padding-right: 0;
+  font-size: max(10px, 0.36em);
   font-weight: 800;
-  line-height: 0.96;
+  line-height: 0.92;
   color: #334155;
   letter-spacing: 0;
   font-family: "Bopomofo", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
   user-select: none;
   white-space: nowrap;
+  overflow: visible;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="1"] {
-  font-size: max(10.5px, 0.44em);
+  font-size: max(10.5px, 0.42em);
+  min-width: 1.42em;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="2"] {
-  font-size: max(10px, 0.39em);
+  font-size: max(10px, 0.37em);
+  min-width: 1.62em;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="3"] {
-  font-size: max(9.5px, 0.33em);
+  font-size: max(9.5px, 0.31em);
+  min-width: 1.88em;
 }
 
 ruby.zy-ruby .zy-col {
@@ -4389,34 +4395,41 @@ ruby.zy-ruby .zy-col {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 0.94;
+  width: 1.02em;
+  line-height: 0.92;
 }
 
 ruby.zy-ruby .zy-g {
   display: block;
-  line-height: 0.96;
+  line-height: 0.94;
 }
 
 ruby.zy-ruby .zy-dot {
   display: block;
-  line-height: 0.62;
-  font-size: 0.96em;
+  line-height: 0.54;
+  font-size: 0.92em;
   margin-bottom: -0.06em;
 }
 
 ruby.zy-ruby .zy-tone {
   display: inline-block;
+  width: 0.48em;
   line-height: 1;
   font-size: 1.04em;
   margin-left: -0.06em;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="2"] .zy-tone {
-  transform: translateY(0.10em);
+  transform: translateY(0.08em);
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="3"] .zy-tone {
-  transform: translateY(0.16em);
+  transform: translateY(0.14em);
+}
+
+.moe-dict-detail-word ruby.zy-ruby,
+.idiom-story-word ruby.zy-ruby {
+  margin: 0 0.14em 0 0;
 }
 
 ruby.zy-ruby.zy-masked-ruby {
@@ -4428,11 +4441,11 @@ ruby.zy-ruby.zy-masked-ruby rt {
 }
 
 .has-zy-ruby {
-  line-height: 1.66 !important;
+  line-height: 1.82 !important;
 }
 
 .has-zy-hard {
-  line-height: 1.62 !important;
+  line-height: 1.78 !important;
 }
 
 .has-zy-hard ruby.zy-ruby rt {
@@ -4463,7 +4476,7 @@ ruby.zy-ruby.zy-masked-ruby rt {
 .idiom-choice-btn.has-zy-ruby,
 .battle-opt-btn .opt-body.has-zy-hard,
 .idiom-choice-btn.has-zy-hard {
-  line-height: 1.56 !important;
+  line-height: 1.62 !important;
 }
 
 .battle-q-prompt.has-zy-ruby,
@@ -4472,7 +4485,14 @@ ruby.zy-ruby.zy-masked-ruby rt {
 .battle-q-prompt.has-zy-hard,
 .passage-body.has-zy-hard,
 .tutor-exp-text.has-zy-hard {
-  line-height: 1.68 !important;
+  line-height: 1.85 !important;
+}
+
+.vocab-detail-meaning,
+.vocab-detail-example,
+.vocab-idiom-desc {
+  text-align: left;
+  line-height: 1.82;
 }
 
 button.correct ruby.zy-ruby rt,

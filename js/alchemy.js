@@ -34,6 +34,8 @@ window.AlchemyGame = (() => {
     moeReviewMode: false,
     moeSessionSeen: new Set(),
     moeForcedWord: null,
+    lessonForcedItem: null,
+    cycleNextVariant: false,
     activeDrag: null
   };
 
@@ -137,6 +139,7 @@ window.AlchemyGame = (() => {
       idiomStoryDiffRow: document.getElementById('idiom-story-diff-row'),
       idiomStoryDiff: document.getElementById('idiom-story-diff'),
       btnIdiomStoryOpenMoe: document.getElementById('btn-idiom-story-open-moe'),
+      btnIdiomAltVariant: document.getElementById('btn-idiom-alt-variant'),
       idiomFeedback: document.getElementById('idiom-feedback-box'),
       idiomTitleBanner: document.getElementById('idiom-title-banner'),
       idiomPetAward: document.getElementById('idiom-pet-award'),
@@ -3123,7 +3126,14 @@ window.AlchemyGame = (() => {
         if (state.moeSessionSeen.size > 40) state.moeSessionSeen.clear();
       }
     } else {
-      item = pickNextItem('idiom');
+      if (state.lessonForcedItem) {
+        item = state.lessonForcedItem;
+        state.lessonForcedItem = null;
+        state.currentItem.idiom = item;
+        state.lastItemId.idiom = item.id;
+      } else {
+        item = pickNextItem('idiom');
+      }
       if (!item) {
         if (state.reviewMode.idiom) {
           showChallengeCompleteModal('idiom', { fromReview: true });
@@ -3145,19 +3155,27 @@ window.AlchemyGame = (() => {
     const prevVarIdx = save.lastVariantIdx && typeof save.lastVariantIdx[item.id] === 'number'
       ? save.lastVariantIdx[item.id]
       : -1;
-    const pickedVar = typeof window.pickIdiomVariant === 'function'
-      ? window.pickIdiomVariant(item, prevVarIdx)
-      : {
-          index: 0,
-          variant: {
-            key: 'origin',
-            badge: '📖 典故猜成語',
-            question: item.question,
-            spokenQuestion: item.spokenQuestion,
-            exampleFull: '',
-            useOriginalClip: true
-          }
-        };
+    const forceCycle = Boolean(state.cycleNextVariant);
+    state.cycleNextVariant = false;
+    const itemVariants = Array.isArray(item.variants) ? item.variants : [];
+    const pickedVar = (forceCycle && itemVariants.length > 1)
+      ? {
+          index: (prevVarIdx + 1) % itemVariants.length,
+          variant: itemVariants[(prevVarIdx + 1) % itemVariants.length]
+        }
+      : (typeof window.pickIdiomVariant === 'function'
+        ? window.pickIdiomVariant(item, prevVarIdx)
+        : {
+            index: 0,
+            variant: {
+              key: 'origin',
+              badge: '📖 典故猜成語',
+              question: item.question,
+              spokenQuestion: item.spokenQuestion,
+              exampleFull: '',
+              useOriginalClip: true
+            }
+          });
     state.currentIdiomVariant = pickedVar.variant;
     window.FarmStorage.setAlchemyLastVariant(state.gradeId, item.id, pickedVar.index);
 
@@ -3188,7 +3206,12 @@ window.AlchemyGame = (() => {
     if (els.btnIdiomStorySpeak) els.btnIdiomStorySpeak.textContent = isWord ? '🔊 朗讀詞語與例句' : '🔊 朗讀成語典故';
     if (els.btnIdiomNext) els.btnIdiomNext.textContent = isWord ? '下一題詞語 →' : '下一題成語 →';
     els.idiomLessonTag.textContent = item.lesson;
-    if (els.idiomVariantBadge) els.idiomVariantBadge.textContent = pickedVar.variant.badge;
+    const totalVars = Math.max(1, itemVariants.length);
+    if (els.idiomVariantBadge) {
+      els.idiomVariantBadge.textContent = totalVars > 1
+        ? `${pickedVar.variant.badge}（題型 ${pickedVar.index + 1}/${totalVars}）`
+        : pickedVar.variant.badge;
+    }
     if (els.idiomCharBadge) {
       els.idiomCharBadge.textContent = isMoeMode ? `字首：【${item.char}】` : `本課生字：【${item.char}】`;
     }
@@ -3197,7 +3220,7 @@ window.AlchemyGame = (() => {
     els.idiomQuestionText.classList.add(rubyCls);
     els.idiomQuestionText.innerHTML = rubyHtml(pickedVar.variant.question);
     setBubble(els.idiomBubble, isMoeMode
-      ? `根據教育部《成語典》釋義或例句線索，選出正確的四字成語！`
+      ? `根據教育部《成語典》釋義或例句線索，選出正確的成語！`
       : (isWord
         ? `想一想句子描述的是哪一個好用的生活詞語或疊詞吧！`
         : `找出包含本課生字「${item.char}」、且最符合題意的成語吧！`));
@@ -3205,6 +3228,7 @@ window.AlchemyGame = (() => {
     els.idiomFeedback.classList.add('hidden');
     if (els.idiomTitleBanner) els.idiomTitleBanner.classList.add('hidden');
     els.idiomPetAward.classList.add('hidden');
+    if (els.btnIdiomAltVariant) els.btnIdiomAltVariant.classList.add('hidden');
     els.btnIdiomNext.classList.add('hidden');
     if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.add('hidden');
 
@@ -3252,10 +3276,21 @@ window.AlchemyGame = (() => {
           }
 
           const displayItem = populateIdiomExtraRows(item);
-          els.idiomStoryWord.textContent = displayItem.idiom;
-          els.idiomStoryZhuyin.textContent = displayItem.zhuyinVariant
-            ? `${displayItem.zhuyin}（又音：${displayItem.zhuyinVariant}）`
-            : displayItem.zhuyin;
+          if (els.idiomStoryWord) {
+            els.idiomStoryWord.classList.add('has-zy-ruby');
+            els.idiomStoryWord.innerHTML = (window.ZhuyinRuby && typeof window.ZhuyinRuby.renderExplicit === 'function')
+              ? window.ZhuyinRuby.renderExplicit(displayItem.idiom, displayItem.zhuyin)
+              : escapeHtml(displayItem.idiom);
+          }
+          if (els.idiomStoryZhuyin) {
+            if (displayItem.zhuyinVariant) {
+              els.idiomStoryZhuyin.textContent = `又音：${displayItem.zhuyinVariant}`;
+              els.idiomStoryZhuyin.classList.remove('hidden');
+            } else {
+              els.idiomStoryZhuyin.textContent = '';
+              els.idiomStoryZhuyin.classList.add('hidden');
+            }
+          }
           applyRubyClass(els.idiomStoryMeaning, true);
           els.idiomStoryMeaning.innerHTML = rubyHtml(displayItem.meaning);
           if (els.idiomStoryExample) {
@@ -3292,6 +3327,9 @@ window.AlchemyGame = (() => {
           }
           const idStatus = !isMoeMode ? getModeScopeStatus('idiom') : { allDone: false };
           const idiomAllFinished = !isMoeMode && (wasReview ? state.reviewQueue.idiom.length === 0 : idStatus.allDone);
+          if (els.btnIdiomAltVariant) {
+            els.btnIdiomAltVariant.classList.toggle('hidden', itemVariants.length <= 1);
+          }
           els.btnIdiomNext.textContent = idiomAllFinished
             ? '🎉 查看本課達成總結 →'
             : (isWord ? '下一題詞語 →' : '下一題成語 →');
@@ -3918,6 +3956,21 @@ window.AlchemyGame = (() => {
         const tipHeading = Boolean(item.isWordQuiz || isGrade1Book()) ? '詞語小秘訣' : '成語典故';
         const text = `${item.idiom}。代表含義：${item.meaning}。例句：${ex}。${tipHeading}：${item.origin}`;
         window.FarmSound.speak(text, null, { userInitiated: true });
+      });
+    }
+    if (els.btnIdiomAltVariant) {
+      els.btnIdiomAltVariant.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const cur = currentIdiom();
+        if (!cur) return;
+        state.cycleNextVariant = true;
+        if (state.idiomSubMode === 'moe' || cur.isMoeDict) {
+          state.moeForcedWord = cur.idiom;
+        } else {
+          state.lessonForcedItem = cur;
+        }
+        renderIdiomStage();
       });
     }
     if (els.btnIdiomNext) {

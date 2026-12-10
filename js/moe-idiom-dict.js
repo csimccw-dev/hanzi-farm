@@ -26,6 +26,8 @@
     allByBopomofo: Object.create(null),
     charIndex: Object.create(null),
     quizPool: [],
+    quizPool4: [],
+    quizPoolOther: [],
     reader: {
       scope: 'main',
       bopomofo: 'all',
@@ -96,8 +98,13 @@
         if (!state.allByBopomofo[b]) state.allByBopomofo[b] = [];
         state.allByBopomofo[b].push(entry);
       }
-      if (entry.safe && word.length === 4 && (cleanQuizDef(entry.u || entry.d, word).length >= 4)) {
+      if (cleanQuizDef(entry.u || entry.d, word).length >= 2 || (entry.d && entry.d.length >= 2)) {
         state.quizPool.push(entry);
+        if (word.length === 4) {
+          state.quizPool4.push(entry);
+        } else {
+          state.quizPoolOther.push(entry);
+        }
         for (let i = 0; i < word.length; i += 1) {
           const ch = word[i];
           if (!state.charIndex[ch]) state.charIndex[ch] = [];
@@ -117,7 +124,7 @@
   function loadMain() {
     if (state.mainLoaded) return Promise.resolve(state.mainItems);
     if (state.mainPromise) return state.mainPromise;
-    state.mainPromise = fetch('./data/moe-idioms-main.json?v=111')
+    state.mainPromise = fetch('./data/moe-idioms-main.json?v=113')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -132,6 +139,8 @@
         state.allByBopomofo = Object.create(null);
         state.charIndex = Object.create(null);
         state.quizPool = [];
+        state.quizPool4 = [];
+        state.quizPoolOther = [];
         state.mainItems.forEach((it) => indexEntry(it, false));
         state.allItems = state.mainItems.slice();
         state.mainLoaded = true;
@@ -149,7 +158,7 @@
     if (state.extraPromise) return state.extraPromise;
     state.extraPromise = Promise.all([
       loadMain(),
-      fetch('./data/moe-idioms-extra.json?v=111').then((res) => {
+      fetch('./data/moe-idioms-extra.json?v=113').then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
@@ -286,15 +295,17 @@
     if (Array.isArray(entry.syn)) entry.syn.forEach((s) => forbidden.add(s));
     if (Array.isArray(entry.ref)) entry.ref.forEach((r) => forbidden.add(r));
 
+    const is4 = entry.w.length === 4;
+    const primaryPool = is4 ? state.quizPool4 : (state.quizPoolOther.length >= count + 2 ? state.quizPoolOther : state.quizPool);
     const picked = [];
     const seen = new Set(forbidden);
 
-    // 1. Prefer distractors sharing a character with entry.w
+    // 1. Prefer distractors of matching length sharing a character with entry.w
     const charCandidates = [];
     for (let i = 0; i < entry.w.length; i += 1) {
       const list = state.charIndex[entry.w[i]] || [];
       list.forEach((cand) => {
-        if (!seen.has(cand.w)) charCandidates.push(cand);
+        if (!seen.has(cand.w) && (!is4 || cand.w.length === 4)) charCandidates.push(cand);
       });
     }
     shuffleArr(charCandidates).forEach((cand) => {
@@ -304,9 +315,9 @@
       }
     });
 
-    // 2. Prefer same initial bopomofo if available
+    // 2. Prefer same initial bopomofo with matching length
     if (picked.length < count && entry.b && Array.isArray(state.byBopomofo[entry.b])) {
-      const bopCands = shuffleArr(state.byBopomofo[entry.b].filter((c) => c.safe && c.w.length === 4));
+      const bopCands = shuffleArr(state.byBopomofo[entry.b].filter((c) => !seen.has(c.w) && (is4 ? c.w.length === 4 : c.w.length !== 4)));
       for (let i = 0; i < bopCands.length && picked.length < count; i += 1) {
         if (!seen.has(bopCands[i].w)) {
           seen.add(bopCands[i].w);
@@ -315,12 +326,20 @@
       }
     }
 
-    // 3. Fill remaining from quizPool
-    const pool = state.quizPool;
+    // 3. Fill remaining from primaryPool (then fallback full quizPool)
     let safety = 0;
-    while (picked.length < count && pool.length > count && safety < 80) {
+    while (picked.length < count && primaryPool.length > count && safety < 100) {
       safety += 1;
-      const cand = pool[Math.floor(Math.random() * pool.length)];
+      const cand = primaryPool[Math.floor(Math.random() * primaryPool.length)];
+      if (cand && cand.w && !seen.has(cand.w)) {
+        seen.add(cand.w);
+        picked.push(cand.w);
+      }
+    }
+    safety = 0;
+    while (picked.length < count && state.quizPool.length > count && safety < 80) {
+      safety += 1;
+      const cand = state.quizPool[Math.floor(Math.random() * state.quizPool.length)];
       if (cand && cand.w && !seen.has(cand.w)) {
         seen.add(cand.w);
         picked.push(cand.w);
@@ -329,11 +348,20 @@
     return picked;
   }
 
+  function cleanCategoryText(rawCat, idiom) {
+    return cleanQuizDef(rawCat, idiom)
+      .replace(/^用(?:在|於)/, '用於')
+      .replace(/的(?:表述|表達)上$/, '')
+      .replace(/[「」]/g, (m) => m)
+      .trim();
+  }
+
   function buildQuizItem(entry) {
     if (!entry || !entry.w) return null;
     const idiom = entry.w;
     const rawMeaning = entry.u || entry.d || '';
     const cleanDef = cleanQuizDef(rawMeaning, idiom) || cleanQuizDef(entry.d, idiom) || '符合題意描述的成語';
+    const altDef = cleanQuizDef(entry.d, idiom);
     const distractors = pickDistractors(entry, 3);
     const options = shuffleArr([idiom, ...distractors]);
     const exList = Array.isArray(entry.ex) ? entry.ex.filter((e) => e && e.includes(idiom)) : [];
@@ -343,51 +371,136 @@
     const baseQuestion = `「${cleanDef}」是指教育部《成語典》中的哪一個成語？`;
     const baseSpoken = `請聽成語釋義猜一猜：${cleanDef}。請問這是指哪一個成語呢？`;
 
-    const variants = [
-      {
-        key: 'origin',
-        badge: '🏛️ 成語典釋義挑戰',
-        question: baseQuestion,
-        spokenQuestion: baseSpoken,
-        exampleFull: safeExample,
-        useOriginalClip: false
+    const variants = [];
+    const pushVariant = (v) => {
+      if (!v || !v.question || v.question.includes(idiom)) return;
+      if (v.spokenQuestion && v.spokenQuestion.includes(idiom)) {
+        v.spokenQuestion = v.spokenQuestion.replace(new RegExp(idiom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '什麼');
       }
-    ];
+      if (!variants.some((prev) => prev.question === v.question)) {
+        variants.push(v);
+      }
+    };
+
+    pushVariant({
+      key: 'origin',
+      badge: '🏛️ 成語釋義挑戰',
+      question: baseQuestion,
+      spokenQuestion: baseSpoken,
+      exampleFull: safeExample,
+      useOriginalClip: false
+    });
 
     if (exList[0]) {
-      variants.push({
+      pushVariant({
         key: 'cloze1',
-        badge: '📝 官方例句填空',
+        badge: '📝 情境例句填空 A',
         question: `例句填空：「${exList[0].replace(idiom, blank)}」請問括號中最適合填入哪一個成語？`,
-        spokenQuestion: `請聽官方例句填空：${exList[0].replace(idiom, '什麼')}。請問括號裡最適合填入哪一個成語呢？`,
+        spokenQuestion: `請聽情境例句填空：${exList[0].replace(idiom, '什麼')}。請問括號裡最適合填入哪一個成語呢？`,
         exampleFull: exList[0],
         useOriginalClip: false
       });
     }
 
     if (exList[1]) {
-      variants.push({
+      pushVariant({
         key: 'cloze2',
-        badge: '📝 官方例句填空 B',
-        question: `例句填空：「${exList[1].replace(idiom, blank)}」請問這句話的括號裡應該填入哪一個成語？`,
-        spokenQuestion: `請聽例句填空：${exList[1].replace(idiom, '什麼')}。請問括號裡應該填入哪一個成語呢？`,
+        badge: '📝 情境例句填空 B',
+        question: `情境應用：「${exList[1].replace(idiom, blank)}」請問空格裡應該填入哪一個成語？`,
+        spokenQuestion: `請聽情境應用填空：${exList[1].replace(idiom, '什麼')}。請問空格裡應該填入哪一個成語呢？`,
         exampleFull: exList[1],
         useOriginalClip: false
       });
     }
 
+    if (exList[2]) {
+      pushVariant({
+        key: 'cloze3',
+        badge: '📝 情境例句填空 C',
+        question: `語句挑戰：「${exList[2].replace(idiom, blank)}」哪一個成語最適合放進括號中？`,
+        spokenQuestion: `請聽語句挑戰：${exList[2].replace(idiom, '什麼')}。哪一個成語最適合放進括號中呢？`,
+        exampleFull: exList[2],
+        useOriginalClip: false
+      });
+    }
+
+    if (Array.isArray(entry.syn) && entry.syn.length > 0) {
+      const validSyns = entry.syn.filter((s) => s && s !== idiom && !options.includes(s)).slice(0, 3);
+      if (validSyns.length > 0) {
+        const synDisplay = validSyns.map((s) => `「${s}」`).join('、');
+        const synSpoken = validSyns.join('、');
+        pushVariant({
+          key: 'synonym',
+          badge: '🔁 近義成語聯想',
+          question: `與${synDisplay}意思相近，用來形容「${cleanDef}」，是指哪一個成語？`,
+          spokenQuestion: `與${synSpoken}意思相近，用來形容${cleanDef}，請問是指哪一個成語呢？`,
+          exampleFull: exList[0] || safeExample,
+          useOriginalClip: false
+        });
+      }
+    }
+
     if (Array.isArray(entry.ant) && entry.ant.length > 0) {
-      const ant4 = entry.ant.find((a) => a && a.length === 4 && !options.includes(a));
-      if (ant4) {
-        variants.push({
+      const antPick = entry.ant.find((a) => a && a !== idiom && !options.includes(a));
+      if (antPick) {
+        pushVariant({
           key: 'antonym',
           badge: '⚡ 反義對照挑戰',
-          question: `與「${ant4}」意思相反，用來形容「${cleanDef}」，是指哪一個成語？`,
-          spokenQuestion: `與${ant4}意思相反，用來形容${cleanDef}，請問是指哪一個成語呢？`,
+          question: `與「${antPick}」意思相反，用來形容「${cleanDef}」，是指哪一個成語？`,
+          spokenQuestion: `與${antPick}意思相反，用來形容${cleanDef}，請問是指哪一個成語呢？`,
           exampleFull: exList[1] || safeExample,
           useOriginalClip: false
         });
       }
+    }
+
+    if (entry.cat) {
+      const catClean = cleanCategoryText(entry.cat, idiom);
+      if (catClean && catClean.length >= 4 && !catClean.includes(idiom)) {
+        pushVariant({
+          key: 'usage_cat',
+          badge: '🏷️ 寫作情境配對',
+          question: `寫作運用：如果想表現「${catClean}」，形容「${cleanDef}」，最適合選用哪一個成語？`,
+          spokenQuestion: `寫作運用：如果想表現${catClean}，形容${cleanDef}，最適合選用哪一個成語呢？`,
+          exampleFull: exList[0] || safeExample,
+          useOriginalClip: false
+        });
+      }
+    }
+
+    if (variants.length < 4 && entry.src && !entry.src.includes(idiom)) {
+      pushVariant({
+        key: 'origin_clue',
+        badge: '📜 典源出處線索',
+        question: `典故源自${entry.src}，用來比喻「${cleanDef}」，是指哪一個成語？`,
+        spokenQuestion: `典故源自${entry.src}，用來比喻${cleanDef}，請問是指哪一個成語呢？`,
+        exampleFull: safeExample,
+        useOriginalClip: false
+      });
+    }
+
+    if (variants.length < 3 && altDef && altDef !== cleanDef && altDef.length >= 6) {
+      pushVariant({
+        key: 'full_def',
+        badge: '📖 本義延伸辨識',
+        question: `依成語典故原義：「${altDef.slice(0, 56)}${altDef.length > 56 ? '…' : ''}」，這是哪一個成語？`,
+        spokenQuestion: `依成語典故原義：${altDef.slice(0, 56)}，請問這是哪一個成語呢？`,
+        exampleFull: safeExample,
+        useOriginalClip: false
+      });
+    }
+
+    if (variants.length < 3) {
+      const firstCh = Array.from(idiom)[0] || '';
+      const lastCh = Array.from(idiom)[Array.from(idiom).length - 1] || '';
+      pushVariant({
+        key: 'char_hint',
+        badge: '🔤 字首字尾提示',
+        question: `字形線索：以「${firstCh}」開頭、以「${lastCh}」結尾，用來表達「${cleanDef}」的成語是哪一個？`,
+        spokenQuestion: `字形線索：以${firstCh}開頭、以${lastCh}結尾，用來表達${cleanDef}的成語是哪一個呢？`,
+        exampleFull: safeExample,
+        useOriginalClip: false
+      });
     }
 
     const originText = entry.st
@@ -405,8 +518,8 @@
       zhuyin: entry.z || '',
       zhuyinVariant: entry.zv || '',
       pinyin: entry.p || '',
-      question: baseQuestion,
-      spokenQuestion: baseSpoken,
+      question: (variants[0] && variants[0].question) || baseQuestion,
+      spokenQuestion: (variants[0] && variants[0].spokenQuestion) || baseSpoken,
       options,
       origin: originText,
       fullOrigin: originText,
@@ -421,6 +534,47 @@
       typoTip: entry.typo || '',
       spokenAnswer: `答對了！是${idiom}，意思是${cleanDef}。`,
       variants
+    };
+  }
+
+  function auditAllQuizItems() {
+    if (!state.mainLoaded) return { error: 'main not loaded' };
+    let minVariants = 999;
+    let totalVariants = 0;
+    let under3Count = 0;
+    let leakageCount = 0;
+    const under3Samples = [];
+    for (let i = 0; i < state.quizPool.length; i += 1) {
+      const e = state.quizPool[i];
+      const q = buildQuizItem(e);
+      const vLen = q && Array.isArray(q.variants) ? q.variants.length : 0;
+      totalVariants += vLen;
+      if (vLen < minVariants) minVariants = vLen;
+      if (vLen < 3) {
+        under3Count += 1;
+        if (under3Samples.length < 5) under3Samples.push({ w: e.w, vLen });
+      }
+      if (q && Array.isArray(q.variants)) {
+        q.variants.forEach((v) => {
+          if (v.question && v.question.includes(e.w)) leakageCount += 1;
+        });
+      }
+    }
+    const bgsyEntry = state.byWord['杯弓蛇影'];
+    const bgsyQuiz = bgsyEntry ? buildQuizItem(bgsyEntry) : null;
+    return {
+      totalMain: state.mainItems.length,
+      quizPoolCount: state.quizPool.length,
+      minVariants,
+      avgVariants: Number((totalVariants / Math.max(1, state.quizPool.length)).toFixed(2)),
+      under3Count,
+      under3Samples,
+      leakageCount,
+      sampleBgSy: bgsyQuiz ? {
+        w: bgsyQuiz.idiom,
+        variantCount: bgsyQuiz.variants.length,
+        keys: bgsyQuiz.variants.map((v) => v.key)
+      } : null
     };
   }
 
@@ -617,17 +771,23 @@
     const isMastered = masteredSet.has(String(entry.id));
     const isQuizReady = Boolean(entry.u || entry.d);
 
+    const headerWordHtml = (window.ZhuyinRuby && typeof window.ZhuyinRuby.renderExplicit === 'function')
+      ? window.ZhuyinRuby.renderExplicit(entry.w, entry.z)
+      : escapeHtml(entry.w);
+    const extraPhoneticsHtml = (entry.zv || entry.p)
+      ? `<div class="moe-dict-detail-phonetic">
+          ${entry.zv ? `<span class="moe-dict-zy-var">又音：${escapeHtml(entry.zv)}</span>` : ''}
+          ${entry.p ? `<span class="moe-dict-py-badge">${escapeHtml(entry.p)}</span>` : ''}
+        </div>`
+      : '';
+
     let html = `
       <div class="moe-dict-detail-head">
         <div class="moe-dict-detail-title-row">
-          <h3 class="moe-dict-detail-word">${escapeHtml(entry.w)}</h3>
+          <h3 class="moe-dict-detail-word has-zy-ruby">${headerWordHtml}</h3>
           ${isMastered ? '<span class="moe-dict-mastered-tag">✅ 已收服</span>' : ''}
         </div>
-        <div class="moe-dict-detail-phonetic">
-          ${entry.z ? `<span class="moe-dict-zy-badge">${escapeHtml(entry.z)}</span>` : ''}
-          ${entry.zv ? `<span class="moe-dict-zy-var">（又音：${escapeHtml(entry.zv)}）</span>` : ''}
-          ${entry.p ? `<span class="moe-dict-py-badge">${escapeHtml(entry.p)}</span>` : ''}
-        </div>
+        ${extraPhoneticsHtml}
         <div class="moe-dict-detail-actions">
           <button type="button" id="btn-moe-detail-speak" class="moe-dict-action-btn speak">🔊 朗讀釋義與典故</button>
           ${isQuizReady ? '<button type="button" id="btn-moe-detail-challenge" class="moe-dict-action-btn challenge">⚔️ 立即挑戰這條成語</button>' : ''}
@@ -771,7 +931,7 @@
     }
 
     let selectedEntry = state.reader.selectedWord
-      ? (filtered.find((x) => x.w === state.reader.selectedWord) || getEntry(state.reader.selectedWord))
+      ? (filtered.find((x) => x.w === state.reader.selectedWord) || (state.reader.query ? null : getEntry(state.reader.selectedWord)))
       : null;
     if (!selectedEntry && filtered.length > 0) {
       selectedEntry = filtered[0];
@@ -876,6 +1036,7 @@
     getBopomofo,
     enrichItem,
     buildQuizItem,
+    auditAllQuizItems,
     pickNextMoeQuizItem,
     openReader,
     closeReader
