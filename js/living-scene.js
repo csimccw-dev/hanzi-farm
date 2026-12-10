@@ -1,15 +1,15 @@
-// v107 Ultra-HD 7-Plane 2.5D Living Scenery Engine
-// Combines multi-depth high-res painterly layers, alpha-cutout flora & crystals, drifting volumetric clouds,
-// living blink + head-turn meadow animals, HiDPI Canvas fireflies/birds/stars, and continuous 2.5D camera parallax.
+// v108 Physics-Accurate Multi-Layer 2.5D Living Scenery Engine
+// Physically anchored static objects (sky, far kingdom hills, windmill tower, crystal castle, stone bridge/pedestals,
+// barn, wooden fences, ground rocks, stationary crystals) stay 100% locked with ZERO drift or scale jitter.
+// Physically dynamic elements (multi-layer clouds passing in front & behind castle, soaring doves, wind-swaying
+// rooted flora, blinking & head-turning animals, twinkling stars/crystal glints, and drifting fireflies) animate naturally.
 window.LivingScene = (() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const PANO_W = 3888;
   const PANO_H = 768;
   const HOME_W = 1920;
   const HOME_H = 1080;
-  const HOME_COVER_BLEED = 1.055;
-  const HOME_SHIFT_X = 34;
-  const HOME_SHIFT_Y = 18;
+  const HOME_COVER_BLEED = 1.0;
 
   const REDUCED_MOTION = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -33,10 +33,6 @@ window.LivingScene = (() => {
   let homeClouds = [];
   let homeAnimals = [];
   let birdFrames = [];
-  let ptrTargetX = 0;
-  let ptrTargetY = 0;
-  let camX = 0;
-  let camY = 0;
   let lastLayoutKey = '';
   let bgCanvasFX = null;
   let bgCtxFX = null;
@@ -46,16 +42,14 @@ window.LivingScene = (() => {
   const activePanos = new Map(); // id -> entry
 
   // ==================== COVER-CROP COORDINATE MAPPING ====================
-  function mapCoverPoint(nx, ny, imgW, imgH, vw, vh, alignX = 0.5, alignY = 0.5, depth = 0, layered = false) {
+  function mapCoverPoint(nx, ny, imgW, imgH, vw, vh, alignX = 0.5, alignY = 0.5) {
     const iw = imgW || HOME_W;
     const ih = imgH || HOME_H;
-    const scale = Math.max(vw / iw, vh / ih) * (layered ? HOME_COVER_BLEED : 1);
+    const scale = Math.max(vw / iw, vh / ih);
     const drawnW = iw * scale;
     const drawnH = ih * scale;
-    const px = layered ? camX * depth * HOME_SHIFT_X * scale : 0;
-    const py = layered ? camY * depth * HOME_SHIFT_Y * scale : 0;
-    const offsetX = (vw - drawnW) * alignX + px;
-    const offsetY = (vh - drawnH) * alignY + py;
+    const offsetX = (vw - drawnW) * alignX;
+    const offsetY = (vh - drawnH) * alignY;
     return {
       x: offsetX + nx * drawnW,
       y: offsetY + ny * drawnH,
@@ -83,7 +77,7 @@ window.LivingScene = (() => {
   // Coordinates calibrated against reference grids (1376x768) so zero static objects wobble or get covered.
   const VIEWPORT_SCENES = {
     home: {
-      url: './images/grade/v107/home-sky.jpg?v=107',
+      url: './images/grade/v107/home-sky.jpg?v=108',
       imgW: 1920,
       imgH: 1080,
       layeredHome: true,
@@ -96,33 +90,35 @@ window.LivingScene = (() => {
       particles: 'home-v107',
       particleCount: 92,
       butterflies: [
-        { x: 0.165, y: 0.80, c1: '#FDE047', c2: '#F59E0B', speed: 1.05, depth: 0.92 },
-        { x: 0.355, y: 0.77, c1: '#FBCFE8', c2: '#F472B6', speed: 0.92, depth: 0.92 }
+        { x: 0.165, y: 0.80, c1: '#FDE047', c2: '#F59E0B', speed: 1.05 },
+        { x: 0.355, y: 0.77, c1: '#FBCFE8', c2: '#F472B6', speed: 0.92 }
       ],
       castleSparkles: [
-        // Calibrated against 1920x1080 far-kingdom crystal castle spires (depth = 0.50)
-        { x: 0.788, y: 0.395, r: 17, phase: 0.0, core: '#FFFFFF', glow: '253, 224, 71', depth: 0.50 },
-        { x: 0.756, y: 0.448, r: 14, phase: 1.1, core: '#E0F2FE', glow: '56, 189, 248', depth: 0.50 },
-        { x: 0.806, y: 0.468, r: 13, phase: 2.0, core: '#FFFFFF', glow: '125, 211, 252', depth: 0.50 },
-        { x: 0.853, y: 0.500, r: 14, phase: 0.7, core: '#FEF9C3', glow: '251, 191, 36', depth: 0.50 },
-        { x: 0.700, y: 0.535, r: 12, phase: 2.8, core: '#E0F2FE', glow: '147, 197, 253', depth: 0.50 },
-        { x: 0.768, y: 0.515, r: 13, phase: 1.8, core: '#FFFFFF', glow: '196, 181, 253', depth: 0.50 }
+        // Pure optical specular flares locked onto stationary crystal spires & foreground crystal clusters
+        { x: 0.788, y: 0.395, r: 17, phase: 0.0, core: '#FFFFFF', glow: '253, 224, 71' },
+        { x: 0.756, y: 0.448, r: 14, phase: 1.1, core: '#E0F2FE', glow: '56, 189, 248' },
+        { x: 0.806, y: 0.468, r: 13, phase: 2.0, core: '#FFFFFF', glow: '125, 211, 252' },
+        { x: 0.853, y: 0.500, r: 14, phase: 0.7, core: '#FEF9C3', glow: '251, 191, 36' },
+        { x: 0.700, y: 0.535, r: 12, phase: 2.8, core: '#E0F2FE', glow: '147, 197, 253' },
+        { x: 0.768, y: 0.515, r: 13, phase: 1.8, core: '#FFFFFF', glow: '196, 181, 253' },
+        { x: 0.857, y: 0.902, r: 14, phase: 0.5, core: '#FEF9C3', glow: '125, 211, 252' },
+        { x: 0.955, y: 0.888, r: 15, phase: 2.2, core: '#FFFFFF', glow: '96, 165, 250' }
       ],
       potionGlows: [
-        // Midground crystal shrine pedestals (depth = 0.88)
-        { x: 0.698, y: 0.655, r: 34, phase: 0.4, glow: '96, 165, 250', rim: '#E0F2FE', depth: 0.88 },
-        { x: 0.822, y: 0.640, r: 38, phase: 1.7, glow: '45, 212, 191', rim: '#CCFBF1', depth: 0.88 },
-        { x: 0.903, y: 0.678, r: 34, phase: 2.9, glow: '251, 191, 36', rim: '#FEF3C7', depth: 0.88 }
+        // Pure optical luminescence on stationary crystal shrine pedestals
+        { x: 0.698, y: 0.655, r: 34, phase: 0.4, glow: '96, 165, 250', rim: '#E0F2FE' },
+        { x: 0.822, y: 0.640, r: 38, phase: 1.7, glow: '45, 212, 191', rim: '#CCFBF1' },
+        { x: 0.903, y: 0.678, r: 34, phase: 2.9, glow: '251, 191, 36', rim: '#FEF3C7' }
       ],
       stars: [
-        // Upper-right twilight starry sky (depth = 0.14)
-        { x: 0.625, y: 0.085, r: 10, phase: 0.2, depth: 0.14 },
-        { x: 0.735, y: 0.095, r: 11, phase: 1.4, depth: 0.14 },
-        { x: 0.868, y: 0.082, r: 11, phase: 2.5, depth: 0.14 },
-        { x: 0.935, y: 0.165, r: 10, phase: 3.3, depth: 0.14 },
-        { x: 0.695, y: 0.195, r: 9,  phase: 4.0, depth: 0.14 },
-        { x: 0.905, y: 0.258, r: 9,  phase: 1.9, depth: 0.14 },
-        { x: 0.580, y: 0.145, r: 8,  phase: 0.8, depth: 0.14 }
+        // Upper-right twilight starry sky
+        { x: 0.625, y: 0.085, r: 10, phase: 0.2 },
+        { x: 0.735, y: 0.095, r: 11, phase: 1.4 },
+        { x: 0.868, y: 0.082, r: 11, phase: 2.5 },
+        { x: 0.935, y: 0.165, r: 10, phase: 3.3 },
+        { x: 0.695, y: 0.195, r: 9,  phase: 4.0 },
+        { x: 0.905, y: 0.258, r: 9,  phase: 1.9 },
+        { x: 0.580, y: 0.145, r: 8,  phase: 0.8 }
       ]
     },
     'farm-page': {
@@ -653,7 +649,7 @@ window.LivingScene = (() => {
     const iw = spec.imgW || (imgEntry ? imgEntry.w : 1376);
     const ih = spec.imgH || (imgEntry ? imgEntry.h : 768);
     const layered = Boolean(spec.layeredHome);
-    const pt = (nx, ny, depth = 0) => mapCoverPoint(nx, ny, iw, ih, w, h, spec.bgPosX ?? 0.5, spec.bgPosY ?? 0.5, depth, layered);
+    const pt = (nx, ny) => mapCoverPoint(nx, ny, iw, ih, w, h, spec.bgPosX ?? 0.5, spec.bgPosY ?? 0.5);
 
     // 1) Soft painterly radial-gradient clouds (home clamped to left sunny half)
     if (spec.clouds > 0) {
@@ -1354,18 +1350,18 @@ window.LivingScene = (() => {
     { file: 'fg-grass-1.png',        x: 685,  y: 1104, w: 240, dur: 3.5, amp: 7.8, skew: 2.8, delay: 0.9, cls: 'home-grass-sprite' },
     { file: 'fg-flower-1.png',       x: 945,  y: 1100, w: 220, dur: 3.9, amp: 6.5, skew: 2.2, delay: 1.7, cls: 'home-flower-sprite' },
     // Lower-right & right-flank glowing crystals, moonflowers & twilight fern tufts
-    { file: 'fg-grass-twilight.png', x: 1245, y: 1102, w: 235, dur: 3.6, amp: 7.2, skew: 2.6, delay: 2.5, cls: 'home-grass-sprite home-grass-twilight' },
-    { file: 'fg-moonflower.png',     x: 1495, y: 1094, w: 190, dur: 3.8, amp: 6.8, skew: 2.2, delay: 1.2, cls: 'home-flower-sprite home-moonflower-sprite' },
-    { file: 'fg-crystal-2.png',      x: 1645, y: 1095, w: 195, dur: 3.5, amp: 0,   skew: 0,   delay: 0.8, cls: 'home-crystal-sprite', isCrystal: true },
-    { file: 'fg-grass-twilight.png', x: 1795, y: 1102, w: 270, dur: 3.3, amp: 7.8, skew: 2.9, delay: 0.3, cls: 'home-grass-sprite home-grass-twilight' },
-    { file: 'fg-crystal-1.png',      x: 1835, y: 1088, w: 225, dur: 3.1, amp: 0,   skew: 0,   delay: 1.9, cls: 'home-crystal-sprite', isCrystal: true }
+    { file: 'fg-grass-twilight.png', x: 1245, y: 1090, w: 235, dur: 3.6, amp: 7.2, skew: 2.6, delay: 2.5, cls: 'home-grass-sprite home-grass-twilight' },
+    { file: 'fg-moonflower.png',     x: 1495, y: 1084, w: 190, dur: 3.8, amp: 6.8, skew: 2.2, delay: 1.2, cls: 'home-flower-sprite home-moonflower-sprite' },
+    { file: 'fg-crystal-2.png',      x: 1645, y: 1086, w: 195, dur: 3.5, amp: 0,   skew: 0,   delay: 0.8, cls: 'home-crystal-sprite', isCrystal: true },
+    { file: 'fg-grass-twilight.png', x: 1795, y: 1090, w: 270, dur: 3.3, amp: 7.8, skew: 2.9, delay: 0.3, cls: 'home-grass-sprite home-grass-twilight' },
+    { file: 'fg-crystal-1.png',      x: 1835, y: 1082, w: 225, dur: 3.1, amp: 0,   skew: 0,   delay: 1.9, cls: 'home-crystal-sprite', isCrystal: true }
   ];
 
-  // Living animated storybook animals placed in unobstructed scenic pockets (Plane 5)
+  // Living animated storybook animals placed in unobstructed scenic pockets (Plane 5 anchored statically)
   const HOME_ANIMALS_SPEC = [
-    { key: 'bunny', x: 235,  y: 1014, w: 192, h: 178, breatheDur: 3.4, blinkIn: 1.4, turnIn: 2.8, aura: false },
-    { key: 'lamb',  x: 1125, y: 1038, w: 184, h: 170, breatheDur: 4.1, blinkIn: 2.5, turnIn: 4.2, aura: false },
-    { key: 'fox',   x: 1365, y: 1042, w: 194, h: 180, breatheDur: 3.7, blinkIn: 1.9, turnIn: 3.1, aura: true }
+    { key: 'bunny', x: 225,  y: 1034, w: 192, h: 178, breatheDur: 3.4, blinkIn: 1.4, turnIn: 2.8, aura: false },
+    { key: 'lamb',  x: 1125, y: 1054, w: 184, h: 170, breatheDur: 4.1, blinkIn: 2.5, turnIn: 4.2, aura: false },
+    { key: 'fox',   x: 1365, y: 1058, w: 194, h: 180, breatheDur: 3.7, blinkIn: 1.9, turnIn: 3.1, aura: true }
   ];
 
   function createLayerSpriteV107(item) {
@@ -1544,23 +1540,7 @@ window.LivingScene = (() => {
   function updateHome25D(t, dt, now) {
     if (!homeStageEl) return;
 
-    // 1) Continuous gentle Lissajous 2.5D camera glide + damped pointer parallax
-    const driftX = Math.sin(t * 0.42) * 0.52;
-    const driftY = Math.cos(t * 0.31) * 0.34;
-    const targetX = driftX + ptrTargetX * 0.48;
-    const targetY = driftY + ptrTargetY * 0.40;
-    const smooth = 1 - Math.exp(-dt * 4.5);
-    camX += (targetX - camX) * smooth;
-    camY += (targetY - camY) * smooth;
-
-    for (let i = 0; i < homePlanes.length; i += 1) {
-      const p = homePlanes[i];
-      const dx = (camX * p.depth * HOME_SHIFT_X).toFixed(2);
-      const dy = (camY * p.depth * HOME_SHIFT_Y).toFixed(2);
-      p.el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-    }
-
-    // 2) Drifting volumetric painterly clouds
+    // 1) Volumetric drifting clouds ONLY (Planes 0/2/4/5/6 remain 100% locked static — zero world drift)
     for (let i = 0; i < homeClouds.length; i += 1) {
       const c = homeClouds[i];
       c.x += c.speed * dt;
@@ -1767,18 +1747,6 @@ window.LivingScene = (() => {
       layoutHomeLayers(window.innerWidth || HOME_W, window.innerHeight || HOME_H);
     }, { passive: true });
 
-    window.addEventListener('pointermove', (e) => {
-      const vw = Math.max(1, window.innerWidth || 1280);
-      const vh = Math.max(1, window.innerHeight || 720);
-      ptrTargetX = Math.max(-1, Math.min(1, ((e.clientX / vw) - 0.5) * 2));
-      ptrTargetY = Math.max(-1, Math.min(1, ((e.clientY / vh) - 0.5) * 2));
-    }, { passive: true });
-
-    window.addEventListener('pointerleave', () => {
-      ptrTargetX = 0;
-      ptrTargetY = 0;
-    }, { passive: true });
-
     const observer = new MutationObserver(() => sync());
     observer.observe(document.body, {
       attributes: true,
@@ -1828,7 +1796,8 @@ window.LivingScene = (() => {
     },
     getDiagnostics() {
       return {
-        homeEngine: 'v107-2.5d',
+        homeEngine: 'v108-2.5d-grounded',
+        staticPlanesLocked: true,
         enabled,
         layeredHomeReady: Boolean(homeLayersWrap && !homeLayersWrap.classList.contains('hidden')),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
