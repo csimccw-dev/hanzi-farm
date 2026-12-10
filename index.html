@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/styles.css?v=110">
-  <link rel="stylesheet" href="./css/alchemy.css?v=110">
+  <link rel="stylesheet" href="./css/alchemy.css?v=111">
   <link rel="stylesheet" href="./css/battle.css?v=110">
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
-  <link rel="stylesheet" href="./css/glass-ui.css?v=110">
+  <link rel="stylesheet" href="./css/glass-ui.css?v=111">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
 <body class="passcode-locked">
@@ -706,6 +706,7 @@
                 <span class="wiz-sum-pill wiz-crystal" title="已收集的魔力水晶">💠 <span id="alchemy-crystal-count">0</span></span>
               </div>
               <div class="hub-cta-tools">
+                <button type="button" id="btn-hub-moe-dict" class="hub-pet-dex-cta moe-dict-hub-btn">📚 教育部成語典</button>
                 <button type="button" id="btn-alchemy-open-pet-dex" class="hub-pet-dex-cta">📖 寵物圖鑑</button>
                 <button type="button" id="btn-open-pet-sanctuary" class="hub-pet-house-cta">🏠 寵物小屋 →</button>
                 <button type="button" id="btn-alchemy-reset" class="alchemy-reset-btn" title="清空目前年級的魔法寵物與道具紀錄">🗑️</button>
@@ -985,13 +986,23 @@
         <div class="alchemy-rpg-stage">
           <aside class="rpg-left-drawer">
             <button type="button" class="drawer-back-hub-btn" data-alchemy-back="hub">← 返回大廳</button>
+            <div class="idiom-submode-bar" role="tablist" aria-label="成語挑戰範圍切換">
+              <button type="button" id="btn-idiom-mode-lesson" class="idiom-submode-btn active" role="tab">📚 本課生字</button>
+              <button type="button" id="btn-idiom-mode-moe" class="idiom-submode-btn" role="tab">🏛️ 成語典</button>
+            </div>
             <div class="drawer-head">
               <div id="idiom-drawer-title" class="drawer-title">📜 成語典故試煉</div>
               <div class="drawer-crystal">💎 <strong id="idiom-crystal-num">0</strong></div>
             </div>
             <div class="drawer-stage-pill" id="idiom-progress-pill">📜 第7課・已破 0 / 4 題</div>
+            <div id="idiom-moe-filter-wrap" class="idiom-moe-filter-wrap hidden">
+              <label for="idiom-moe-bopomofo-select" class="idiom-moe-filter-label">🔤 注音字首檢索篩選</label>
+              <select id="idiom-moe-bopomofo-select" class="idiom-moe-select"></select>
+              <button type="button" id="btn-idiom-moe-review" class="idiom-moe-review-btn hidden">🔥 錯題複習（0）</button>
+            </div>
             <button type="button" id="btn-idiom-speak" class="drawer-speak-btn">🔊 再唸一次題目</button>
-            <div class="drawer-gems-label">本課通關寵物獎勵</div>
+            <button type="button" id="btn-idiom-open-moe-dict" class="drawer-moe-dict-btn">📖 翻閱教育部成語典</button>
+            <div id="idiom-pet-preview-label" class="drawer-gems-label">本課通關寵物獎勵</div>
             <div id="idiom-pet-preview" class="idiom-pet-preview"></div>
           </aside>
 
@@ -1020,6 +1031,14 @@
                 <div class="idiom-story-row"><strong>💡 代表含義：</strong><span id="idiom-story-meaning"></span></div>
                 <div class="idiom-story-row"><strong>📝 生活例句：</strong><span id="idiom-story-example"></span></div>
                 <div class="idiom-story-row"><strong id="idiom-story-origin-label">📖 成語典故：</strong><span id="idiom-story-origin"></span></div>
+                <div id="idiom-story-cat-row" class="idiom-story-row idiom-story-extra-row hidden"><strong>🏷️ 使用類別：</strong><span id="idiom-story-cat"></span></div>
+                <div id="idiom-story-source-row" class="idiom-story-row idiom-story-extra-row hidden"><strong>📜 典源出處：</strong><span id="idiom-story-source"></span></div>
+                <div id="idiom-story-syn-row" class="idiom-story-row idiom-story-extra-row hidden"><strong>🔁 近義／反義：</strong><span id="idiom-story-syn-list" class="idiom-story-rel-list"></span></div>
+                <div id="idiom-story-diff-row" class="idiom-story-row idiom-story-extra-row hidden"><strong>🔍 用法辨識：</strong><span id="idiom-story-diff"></span></div>
+                <div id="idiom-story-footer" class="idiom-story-footer">
+                  <button type="button" id="btn-idiom-story-open-moe" class="idiom-story-moe-btn">📖 在教育部成語典查看完整條目</button>
+                  <span class="idiom-moe-credit">資料來源：中華民國教育部《成語典》</span>
+                </div>
               </div>
 
               <div class="quest-bottom-stack">
@@ -1550,7 +1569,8 @@
   <script src="./js/blind-games.js?v=70"></script>
   <script src="./js/zhuyin-ruby.js?v=79"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/alchemy.js?v=105"></script>
+  <script src="./js/moe-idiom-dict.js?v=111"></script>
+  <script src="./js/alchemy.js?v=111"></script>
   <script src="./js/battle.js?v=105"></script>
   <script src="./js/zhuyin-word-quiz.js?v=106"></script>
   <script src="./js/vocab-study.js?v=72"></script>

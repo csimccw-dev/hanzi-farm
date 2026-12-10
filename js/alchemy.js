@@ -29,6 +29,11 @@ window.AlchemyGame = (() => {
     fusionResolved: false,
     currentAttemptWrong: false,
     currentIdiomVariant: null,
+    idiomSubMode: 'lesson',
+    moeBopomofo: 'all',
+    moeReviewMode: false,
+    moeSessionSeen: new Set(),
+    moeForcedWord: null,
     activeDrag: null
   };
 
@@ -46,6 +51,7 @@ window.AlchemyGame = (() => {
       btnGoFarm: document.getElementById('btn-alchemy-go-farm'),
       gateBanner: document.getElementById('alchemy-gate-banner'),
       btnOpenPetSanctuary: document.getElementById('btn-open-pet-sanctuary'),
+      btnHubMoeDict: document.getElementById('btn-hub-moe-dict'),
       hub: document.getElementById('alchemy-hub'),
       viewPets: document.getElementById('alchemy-view-pets'),
       btnPetPageBack: document.getElementById('btn-pet-page-back'),
@@ -100,6 +106,13 @@ window.AlchemyGame = (() => {
       idiomPill: document.getElementById('idiom-progress-pill'),
       idiomCrystalNum: document.getElementById('idiom-crystal-num'),
       idiomPetPreview: document.getElementById('idiom-pet-preview'),
+      idiomPetPreviewLabel: document.getElementById('idiom-pet-preview-label'),
+      btnIdiomModeLesson: document.getElementById('btn-idiom-mode-lesson'),
+      btnIdiomModeMoe: document.getElementById('btn-idiom-mode-moe'),
+      idiomMoeFilterWrap: document.getElementById('idiom-moe-filter-wrap'),
+      idiomMoeBopomofoSelect: document.getElementById('idiom-moe-bopomofo-select'),
+      btnIdiomMoeReview: document.getElementById('btn-idiom-moe-review'),
+      btnIdiomOpenMoeDict: document.getElementById('btn-idiom-open-moe-dict'),
       btnIdiomSpeak: document.getElementById('btn-idiom-speak'),
       btnIdiomSpeakHero: document.getElementById('btn-idiom-speak-hero'),
       idiomLessonTag: document.getElementById('idiom-lesson-tag'),
@@ -115,6 +128,15 @@ window.AlchemyGame = (() => {
       idiomStoryMeaning: document.getElementById('idiom-story-meaning'),
       idiomStoryExample: document.getElementById('idiom-story-example'),
       idiomStoryOrigin: document.getElementById('idiom-story-origin'),
+      idiomStoryCatRow: document.getElementById('idiom-story-cat-row'),
+      idiomStoryCat: document.getElementById('idiom-story-cat'),
+      idiomStorySourceRow: document.getElementById('idiom-story-source-row'),
+      idiomStorySource: document.getElementById('idiom-story-source'),
+      idiomStorySynRow: document.getElementById('idiom-story-syn-row'),
+      idiomStorySynList: document.getElementById('idiom-story-syn-list'),
+      idiomStoryDiffRow: document.getElementById('idiom-story-diff-row'),
+      idiomStoryDiff: document.getElementById('idiom-story-diff'),
+      btnIdiomStoryOpenMoe: document.getElementById('btn-idiom-story-open-moe'),
       idiomFeedback: document.getElementById('idiom-feedback-box'),
       idiomTitleBanner: document.getElementById('idiom-title-banner'),
       idiomPetAward: document.getElementById('idiom-pet-award'),
@@ -2914,14 +2936,141 @@ window.AlchemyGame = (() => {
     if (!item) return;
     window.FarmSound.unlockVoice();
     const variant = state.currentIdiomVariant;
-    if (variant && !variant.useOriginalClip) {
-      window.FarmSound.speak(variant.spokenQuestion || item.spokenQuestion, null, { userInitiated: true });
+    if (item.isMoeDict || (variant && !variant.useOriginalClip)) {
+      window.FarmSound.speak((variant && variant.spokenQuestion) || item.spokenQuestion, null, { userInitiated: true });
     } else {
       playItemVoice(item, `alchemy/i_q_${item.id}.mp3`, (variant && variant.spokenQuestion) || item.spokenQuestion, null, { userInitiated: true });
     }
   }
 
+  function syncIdiomSubmodeUi() {
+    cacheEls();
+    const isMoe = state.idiomSubMode === 'moe';
+    if (els.btnIdiomModeLesson) els.btnIdiomModeLesson.classList.toggle('active', !isMoe);
+    if (els.btnIdiomModeMoe) els.btnIdiomModeMoe.classList.toggle('active', isMoe);
+    if (els.idiomMoeFilterWrap) els.idiomMoeFilterWrap.classList.toggle('hidden', !isMoe);
+
+    const dict = window.MoeIdiomDict;
+    if (isMoe && dict && dict.isMainLoaded()) {
+      const sel = els.idiomMoeBopomofoSelect;
+      if (sel && sel.options.length <= 1) {
+        const counts = dict.getCounts();
+        const optsHtml = [`<option value="all">全部注音（${counts.main} 條）</option>`];
+        dict.getBopomofoList('main').forEach(({ b, count }) => {
+          optsHtml.push(`<option value="${escapeHtml(b)}">${escapeHtml(b)} 音開頭（${count} 條）</option>`);
+        });
+        sel.innerHTML = optsHtml.join('');
+      }
+      if (sel) sel.value = state.moeBopomofo || 'all';
+      const prog = dict.getProgress();
+      if (els.btnIdiomMoeReview) {
+        const wrongCnt = (prog.wrong || []).length;
+        els.btnIdiomMoeReview.classList.toggle('hidden', wrongCnt === 0);
+        els.btnIdiomMoeReview.classList.toggle('active', Boolean(state.moeReviewMode));
+        els.btnIdiomMoeReview.textContent = state.moeReviewMode
+          ? `🔥 返回全部成語典`
+          : `🔥 錯題複習（${wrongCnt}）`;
+      }
+    }
+  }
+
+  function populateIdiomExtraRows(item) {
+    const dict = window.MoeIdiomDict;
+    const enriched = (dict && typeof dict.enrichItem === 'function') ? dict.enrichItem(item) : item;
+    if (els.idiomStoryCatRow && els.idiomStoryCat) {
+      if (enriched.usageCat) {
+        els.idiomStoryCat.textContent = enriched.usageCat;
+        els.idiomStoryCatRow.classList.remove('hidden');
+      } else {
+        els.idiomStoryCatRow.classList.add('hidden');
+      }
+    }
+    if (els.idiomStorySourceRow && els.idiomStorySource) {
+      if (enriched.sourceTitle) {
+        els.idiomStorySource.textContent = enriched.sourceTitle;
+        els.idiomStorySourceRow.classList.remove('hidden');
+      } else {
+        els.idiomStorySourceRow.classList.add('hidden');
+      }
+    }
+    if (els.idiomStorySynRow && els.idiomStorySynList) {
+      const syns = Array.isArray(enriched.synonyms) ? enriched.synonyms : [];
+      const ants = Array.isArray(enriched.antonyms) ? enriched.antonyms : [];
+      if (syns.length || ants.length) {
+        const chips = [];
+        syns.forEach((w) => {
+          chips.push(`<button type="button" class="idiom-rel-chip syn" data-moe-jump="${escapeHtml(w)}">近義・${escapeHtml(w)}</button>`);
+        });
+        ants.forEach((w) => {
+          chips.push(`<button type="button" class="idiom-rel-chip ant" data-moe-jump="${escapeHtml(w)}">反義・${escapeHtml(w)}</button>`);
+        });
+        els.idiomStorySynList.innerHTML = chips.join('');
+        els.idiomStorySynList.querySelectorAll('[data-moe-jump]').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            if (window.MoeIdiomDict) {
+              window.MoeIdiomDict.openReader({
+                word: chip.dataset.moeJump,
+                bookId: state.gradeId,
+                onChallenge: launchMoeIdiomChallenge
+              });
+            }
+          });
+        });
+        els.idiomStorySynRow.classList.remove('hidden');
+      } else {
+        els.idiomStorySynRow.classList.add('hidden');
+      }
+    }
+    if (els.idiomStoryDiffRow && els.idiomStoryDiff) {
+      const parts = [];
+      if (enriched.diffSame) parts.push(`【同】${enriched.diffSame}`);
+      if (enriched.diffDiff) parts.push(`【異】${enriched.diffDiff}`);
+      if (enriched.typoTip) parts.push(`【形音辨誤】${enriched.typoTip}`);
+      if (parts.length > 0) {
+        els.idiomStoryDiff.textContent = parts.join(' ');
+        els.idiomStoryDiffRow.classList.remove('hidden');
+      } else {
+        els.idiomStoryDiffRow.classList.add('hidden');
+      }
+    }
+    if (els.btnIdiomStoryOpenMoe) {
+      const hasMoe = Boolean(dict && (!dict.isMainLoaded() || dict.getEntry(item.idiom)));
+      els.btnIdiomStoryOpenMoe.classList.toggle('hidden', !hasMoe && Boolean(item.isWordQuiz));
+    }
+    return enriched;
+  }
+
+  function launchMoeIdiomChallenge(entry) {
+    state.idiomSubMode = 'moe';
+    state.moeReviewMode = false;
+    state.moeForcedWord = entry && entry.w ? entry.w : null;
+    if (entry && entry.b) {
+      state.moeBopomofo = entry.b;
+    }
+    showView('idiom');
+    renderIdiomStage();
+  }
+
+  function renderMoeCollectorPreview() {
+    if (!els.idiomPetPreview || !window.MoeIdiomDict) return;
+    const prog = window.MoeIdiomDict.getProgress();
+    const counts = window.MoeIdiomDict.getCounts();
+    if (els.idiomPetPreviewLabel) {
+      els.idiomPetPreviewLabel.textContent = '🏛️ 教育部《成語典》蒐集冊';
+    }
+    els.idiomPetPreview.innerHTML = `
+      <div class="idiom-moe-collector-box">
+        <div class="idiom-moe-collector-num">${prog.mastered.length} <small>/ ${counts.main}</small></div>
+        <div class="idiom-moe-collector-sub">正文主條成語已掌握</div>
+        <div class="idiom-moe-collector-note">收錄教育部官網 1,664 正文＋3,825 附錄共 ${counts.total} 條</div>
+      </div>
+    `;
+  }
+
   function renderIdiomPetPreview(save) {
+    if (els.idiomPetPreviewLabel) {
+      els.idiomPetPreviewLabel.textContent = '本課通關寵物獎勵';
+    }
     if (!els.idiomPetPreview || !SVG()) return;
     const pet = SVG().getLessonPet(state.lessonNum, state.gradeId);
     const owned = Boolean(save.pets && save.pets[pet.id]);
@@ -2938,13 +3087,52 @@ window.AlchemyGame = (() => {
   }
 
   function renderIdiomStage() {
-    const item = pickNextItem('idiom');
-    if (!item) {
-      if (state.reviewMode.idiom) {
-        showChallengeCompleteModal('idiom', { fromReview: true });
+    const dict = window.MoeIdiomDict;
+    if (dict && !dict.isMainLoaded()) {
+      const preload = dict.loadMain();
+      if (state.idiomSubMode === 'moe') {
+        state.stageToken += 1;
+        const waitToken = state.stageToken;
+        if (els.idiomQuestionText) els.idiomQuestionText.textContent = '⏳ 正在載入教育部《成語典》（1,664 正文主條／5,489 全典條目）…';
+        if (els.idiomOptionsGrid) els.idiomOptionsGrid.innerHTML = '';
+        preload.then(() => {
+          if (state.currentView === 'idiom' && state.idiomSubMode === 'moe' && state.stageToken === waitToken) {
+            renderIdiomStage();
+          }
+        });
+        return;
       }
-      return;
     }
+
+    const isMoeMode = state.idiomSubMode === 'moe' && dict && dict.isMainLoaded();
+    syncIdiomSubmodeUi();
+
+    let item = null;
+    if (isMoeMode) {
+      item = dict.pickNextMoeQuizItem({
+        bopomofo: state.moeBopomofo,
+        reviewWrongOnly: state.moeReviewMode,
+        excludeIds: state.moeSessionSeen,
+        forcedWord: state.moeForcedWord
+      });
+      state.moeForcedWord = null;
+      if (item) {
+        state.currentItem.idiom = item;
+        state.lastItemId.idiom = item.id;
+        state.moeSessionSeen.add(item.id);
+        if (state.moeSessionSeen.size > 40) state.moeSessionSeen.clear();
+      }
+    } else {
+      item = pickNextItem('idiom');
+      if (!item) {
+        if (state.reviewMode.idiom) {
+          showChallengeCompleteModal('idiom', { fromReview: true });
+        }
+        return;
+      }
+    }
+    if (!item) return;
+
     state.stageToken += 1;
     const myToken = state.stageToken;
     state.idiomResolved = false;
@@ -2974,24 +3162,45 @@ window.AlchemyGame = (() => {
     window.FarmStorage.setAlchemyLastVariant(state.gradeId, item.id, pickedVar.index);
 
     updateCrystalBadges();
-    renderIdiomPetPreview(save);
+    if (isMoeMode) {
+      const moeProg = dict.getProgress();
+      const counts = dict.getCounts();
+      if (els.idiomPill) {
+        els.idiomPill.textContent = `🏛️ 成語典・已收服 ${moeProg.mastered.length} / ${counts.main} 條`;
+      }
+      renderMoeCollectorPreview();
+    } else {
+      renderIdiomPetPreview(save);
+    }
     renderMistakeBadge(els.idiomMistakeBadge, item.id, save);
-    const isWord = Boolean(item.isWordQuiz || isGrade1Book());
-    if (els.idiomDrawerTitle) els.idiomDrawerTitle.textContent = isWord ? '📖 生活詞語冒險試煉' : '📜 成語典故試煉';
-    if (els.idiomModeBadge) els.idiomModeBadge.textContent = isWord ? '📖 生活詞語與疊詞考驗' : '📜 生字成語典故考驗';
+    const isWord = !isMoeMode && Boolean(item.isWordQuiz || isGrade1Book());
+    if (els.idiomDrawerTitle) {
+      els.idiomDrawerTitle.textContent = isMoeMode
+        ? '🏛️ 教育部成語典試煉'
+        : (isWord ? '📖 生活詞語冒險試煉' : '📜 成語典故試煉');
+    }
+    if (els.idiomModeBadge) {
+      els.idiomModeBadge.textContent = isMoeMode
+        ? '🏛️ 教育部《成語典》官方題庫'
+        : (isWord ? '📖 生活詞語與疊詞考驗' : '📜 生字成語典故考驗');
+    }
     if (els.idiomStoryOriginLabel) els.idiomStoryOriginLabel.textContent = isWord ? '💡 詞語小秘訣：' : '📖 成語典故：';
     if (els.btnIdiomStorySpeak) els.btnIdiomStorySpeak.textContent = isWord ? '🔊 朗讀詞語與例句' : '🔊 朗讀成語典故';
     if (els.btnIdiomNext) els.btnIdiomNext.textContent = isWord ? '下一題詞語 →' : '下一題成語 →';
     els.idiomLessonTag.textContent = item.lesson;
     if (els.idiomVariantBadge) els.idiomVariantBadge.textContent = pickedVar.variant.badge;
-    if (els.idiomCharBadge) els.idiomCharBadge.textContent = `本課生字：【${item.char}】`;
+    if (els.idiomCharBadge) {
+      els.idiomCharBadge.textContent = isMoeMode ? `字首：【${item.char}】` : `本課生字：【${item.char}】`;
+    }
     const rubyCls = getRubyClass();
     els.idiomQuestionText.classList.remove('has-zy-ruby', 'has-zy-hard');
     els.idiomQuestionText.classList.add(rubyCls);
     els.idiomQuestionText.innerHTML = rubyHtml(pickedVar.variant.question);
-    setBubble(els.idiomBubble, isWord
-      ? `想一想句子描述的是哪一個好用的生活詞語或疊詞吧！`
-      : `找出包含本課生字「${item.char}」、且最符合題意的成語吧！`);
+    setBubble(els.idiomBubble, isMoeMode
+      ? `根據教育部《成語典》釋義或例句線索，選出正確的四字成語！`
+      : (isWord
+        ? `想一想句子描述的是哪一個好用的生活詞語或疊詞吧！`
+        : `找出包含本課生字「${item.char}」、且最符合題意的成語吧！`));
     els.idiomStoryCard.classList.add('hidden');
     els.idiomFeedback.classList.add('hidden');
     if (els.idiomTitleBanner) els.idiomTitleBanner.classList.add('hidden');
@@ -3004,6 +3213,7 @@ window.AlchemyGame = (() => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `idiom-choice-btn ${rubyCls}`.trim();
+      btn.dataset.choice = choice;
       btn.innerHTML = rubyHtml(choice);
       btn.addEventListener('click', () => {
         if (state.idiomResolved || btn.disabled) return;
@@ -3012,40 +3222,62 @@ window.AlchemyGame = (() => {
           state.idiomResolved = true;
           btn.classList.add('correct');
           els.idiomOptionsGrid.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-          window.FarmStorage.recordAlchemyWin(state.gradeId, 'idioms', item.id, 1, null, null, null, state.currentAttemptWrong);
+          if (isMoeMode && dict) {
+            dict.recordWin(item.moeId, state.currentAttemptWrong);
+            window.FarmStorage.recordAlchemyWin(state.gradeId, 'moeIdioms', item.id, 1, null, null, null, state.currentAttemptWrong);
+          } else {
+            window.FarmStorage.recordAlchemyWin(state.gradeId, 'idioms', item.id, 1, null, null, null, state.currentAttemptWrong);
+          }
           if (!state.currentAttemptWrong && state.sessionWrongIds.idiom) {
             state.sessionWrongIds.idiom.delete(item.id);
           }
-          const wasReview = state.reviewMode.idiom;
+          const wasReview = !isMoeMode && state.reviewMode.idiom;
           if (wasReview) {
             state.reviewQueue.idiom = state.reviewQueue.idiom.filter((id) => id !== item.id);
           }
 
-          const unlockedTitles = evaluateAndAwardTitles('idiom');
+          const unlockedTitles = isMoeMode ? [] : evaluateAndAwardTitles('idiom');
           const afterSave = window.FarmStorage.getAlchemyState(state.gradeId);
           updateCrystalBadges();
-          renderIdiomPetPreview(afterSave);
+          if (isMoeMode && dict) {
+            const moeProg = dict.getProgress();
+            const counts = dict.getCounts();
+            if (els.idiomPill) {
+              els.idiomPill.textContent = `🏛️ 成語典・已收服 ${moeProg.mastered.length} / ${counts.main} 條`;
+            }
+            renderMoeCollectorPreview();
+            syncIdiomSubmodeUi();
+          } else {
+            renderIdiomPetPreview(afterSave);
+          }
 
-          els.idiomStoryWord.textContent = item.idiom;
-          els.idiomStoryZhuyin.textContent = item.zhuyin;
+          const displayItem = populateIdiomExtraRows(item);
+          els.idiomStoryWord.textContent = displayItem.idiom;
+          els.idiomStoryZhuyin.textContent = displayItem.zhuyinVariant
+            ? `${displayItem.zhuyin}（又音：${displayItem.zhuyinVariant}）`
+            : displayItem.zhuyin;
           applyRubyClass(els.idiomStoryMeaning, true);
-          els.idiomStoryMeaning.innerHTML = rubyHtml(item.meaning);
+          els.idiomStoryMeaning.innerHTML = rubyHtml(displayItem.meaning);
           if (els.idiomStoryExample) {
             applyRubyClass(els.idiomStoryExample, true);
-            els.idiomStoryExample.innerHTML = rubyHtml(pickedVar.variant.exampleFull || (item.examples && item.examples[0]) || '');
+            els.idiomStoryExample.innerHTML = rubyHtml(pickedVar.variant.exampleFull || (displayItem.examples && displayItem.examples[0]) || '');
           }
           applyRubyClass(els.idiomStoryOrigin, true);
-          els.idiomStoryOrigin.innerHTML = rubyHtml(item.origin);
+          els.idiomStoryOrigin.innerHTML = rubyHtml(displayItem.fullOrigin || displayItem.origin);
           els.idiomStoryCard.classList.remove('hidden');
 
           window.FarmSound.success();
           setBubble(els.idiomBubble, `答對了！【${item.idiom}】就是「${item.meaning}」`, 'bubble-ok');
           els.idiomFeedback.className = 'alchemy-feedback ok';
-          els.idiomFeedback.textContent = `📜 正確答案：【${item.idiom}】（本課生字「${item.char}」・＋1 💎）`;
+          els.idiomFeedback.textContent = isMoeMode
+            ? `🏛️ 正確答案：【${item.idiom}】（教育部成語典 #${item.moeId}・＋1 💎）`
+            : `📜 正確答案：【${item.idiom}】（本課生字「${item.char}」・＋1 💎）`;
           els.idiomFeedback.classList.remove('hidden');
 
-          showTitleBanner(els.idiomTitleBanner, unlockedTitles);
-          const newlyHatchedPet = unlockedTitles.find((t) => t.isPet);
+          if (!isMoeMode) {
+            showTitleBanner(els.idiomTitleBanner, unlockedTitles);
+          }
+          const newlyHatchedPet = !isMoeMode ? unlockedTitles.find((t) => t.isPet) : null;
           if (newlyHatchedPet && SVG()) {
             const pm = newlyHatchedPet.pet;
             const pmEvo = SVG().getPetEvolutionByGrade(pm.id, state.gradeId);
@@ -3058,13 +3290,17 @@ window.AlchemyGame = (() => {
             );
             if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.remove('hidden');
           }
-          const idStatus = getModeScopeStatus('idiom');
-          const idiomAllFinished = wasReview ? state.reviewQueue.idiom.length === 0 : idStatus.allDone;
+          const idStatus = !isMoeMode ? getModeScopeStatus('idiom') : { allDone: false };
+          const idiomAllFinished = !isMoeMode && (wasReview ? state.reviewQueue.idiom.length === 0 : idStatus.allDone);
           els.btnIdiomNext.textContent = idiomAllFinished
             ? '🎉 查看本課達成總結 →'
             : (isWord ? '下一題詞語 →' : '下一題成語 →');
           els.btnIdiomNext.classList.remove('hidden');
-          playItemVoice(item, `alchemy/i_ok_${item.id}.mp3`, item.spokenAnswer);
+          if (isMoeMode) {
+            window.FarmSound.speak(item.spokenAnswer);
+          } else {
+            playItemVoice(item, `alchemy/i_ok_${item.id}.mp3`, item.spokenAnswer);
+          }
           if (idiomAllFinished) {
             setTimeout(() => {
               if (myToken === state.stageToken) {
@@ -3076,16 +3312,20 @@ window.AlchemyGame = (() => {
             }, 600);
           }
         } else {
-          recordAndShowMistake(els.idiomMistakeBadge, item.id);
+          if (isMoeMode && dict) {
+            dict.recordMistake(item.moeId);
+            syncIdiomSubmodeUi();
+          } else {
+            recordAndShowMistake(els.idiomMistakeBadge, item.id);
+          }
           btn.classList.add('wrong');
           btn.disabled = true;
           window.FarmSound.wrong();
-          const isWord = Boolean(item.isWordQuiz || isGrade1Book());
-          setBubble(els.idiomBubble, `「${choice}」不是喔！${isWord ? '再聽一次提示找對的生活詞語！' : `找找看有本課生字「${item.char}」的那個成語！`}`, 'bubble-smoke');
+          setBubble(els.idiomBubble, `「${choice}」不是喔！${isWord ? '再聽一次提示找對的生活詞語！' : (isMoeMode ? '再讀一次釋義或例句提示試試看！' : `找找看有本課生字「${item.char}」的那個成語！`)}`, 'bubble-smoke');
           els.idiomFeedback.className = 'alchemy-feedback err';
           els.idiomFeedback.textContent = isWord
             ? `「${choice}」不太適合這個情境喔！再念念看題目線索吧！`
-            : `「${choice}」不對喔！再仔細看看典故線索與生字「${item.char}」！`;
+            : `「${choice}」不對喔！再仔細看看釋義與線索試試看！`;
           els.idiomFeedback.classList.remove('hidden');
           window.FarmSound.playVoiceClip('alchemy/idiom-wrong.mp3', '差一點點！再仔細想一想題目提示的意思，選另一個成語試試看喔！');
         }
@@ -3093,7 +3333,7 @@ window.AlchemyGame = (() => {
       els.idiomOptionsGrid.appendChild(btn);
     });
 
-    if (pickedVar.variant.useOriginalClip) {
+    if (!isMoeMode && pickedVar.variant.useOriginalClip) {
       playItemVoice(item, `alchemy/i_q_${item.id}.mp3`, pickedVar.variant.spokenQuestion);
     } else {
       window.FarmSound.speak(pickedVar.variant.spokenQuestion);
@@ -3684,12 +3924,91 @@ window.AlchemyGame = (() => {
       els.btnIdiomNext.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
         window.FarmSound.strokeOk();
+        if (state.idiomSubMode === 'moe') {
+          renderIdiomStage();
+          return;
+        }
         const reviewDone = state.reviewMode.idiom && state.reviewQueue.idiom.length === 0;
         const normalDone = !state.reviewMode.idiom && getModeScopeStatus('idiom').allDone;
         if (reviewDone || normalDone) {
           showChallengeCompleteModal('idiom', { fromReview: reviewDone });
           return;
         }
+        renderIdiomStage();
+      });
+    }
+    if (els.btnHubMoeDict) {
+      els.btnHubMoeDict.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        if (window.MoeIdiomDict) {
+          window.MoeIdiomDict.openReader({
+            bookId: state.gradeId,
+            onChallenge: launchMoeIdiomChallenge
+          });
+        }
+      });
+    }
+    if (els.btnIdiomOpenMoeDict) {
+      els.btnIdiomOpenMoeDict.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const cur = currentIdiom();
+        if (window.MoeIdiomDict) {
+          window.MoeIdiomDict.openReader({
+            word: (cur && cur.idiom) || '',
+            bookId: state.gradeId,
+            onChallenge: launchMoeIdiomChallenge
+          });
+        }
+      });
+    }
+    if (els.btnIdiomStoryOpenMoe) {
+      els.btnIdiomStoryOpenMoe.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        const cur = currentIdiom();
+        if (window.MoeIdiomDict) {
+          window.MoeIdiomDict.openReader({
+            word: (cur && cur.idiom) || '',
+            bookId: state.gradeId,
+            onChallenge: launchMoeIdiomChallenge
+          });
+        }
+      });
+    }
+    if (els.btnIdiomModeLesson) {
+      els.btnIdiomModeLesson.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        state.idiomSubMode = 'lesson';
+        state.moeReviewMode = false;
+        renderIdiomStage();
+      });
+    }
+    if (els.btnIdiomModeMoe) {
+      els.btnIdiomModeMoe.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        state.idiomSubMode = 'moe';
+        state.moeReviewMode = false;
+        renderIdiomStage();
+      });
+    }
+    if (els.idiomMoeBopomofoSelect) {
+      els.idiomMoeBopomofoSelect.addEventListener('change', () => {
+        state.moeBopomofo = els.idiomMoeBopomofoSelect.value || 'all';
+        state.moeSessionSeen.clear();
+        if (window.MoeIdiomDict) window.MoeIdiomDict.setBopomofo(state.moeBopomofo);
+        renderIdiomStage();
+      });
+    }
+    if (els.btnIdiomMoeReview) {
+      els.btnIdiomMoeReview.addEventListener('click', () => {
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        state.moeReviewMode = !state.moeReviewMode;
+        state.moeSessionSeen.clear();
         renderIdiomStage();
       });
     }

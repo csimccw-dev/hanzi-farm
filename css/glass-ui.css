@@ -595,3 +595,28 @@ body.farm-themed .farm-town-hub-btn {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
+
+
+/* 6. V111 MOE Idiom Dictionary & Reader Glass Harmonization */
+.moe-dict-modal {
+  background: linear-gradient(160deg, rgba(24, 16, 48, 0.72) 0%, rgba(15, 23, 42, 0.78) 100%) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.moe-dict-detail {
+  background: rgba(255, 253, 248, 0.74) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.moe-dict-item:not(.active) {
+  background: rgba(30, 41, 59, 0.44) !important;
+  backdrop-filter: blur(4px);
+}
+
+.idiom-submode-btn:not(.active),
+.drawer-moe-dict-btn {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}

@@ -1,0 +1,883 @@
+(() => {
+  'use strict';
+
+  const PROGRESS_KEY = 'hanzi_farm_moe_idiom_progress_v1';
+  const ZHUYIN_ORDER = [
+    'ㄅ', 'ㄆ', 'ㄇ', 'ㄈ', 'ㄉ', 'ㄊ', 'ㄋ', 'ㄌ',
+    'ㄍ', 'ㄎ', 'ㄏ', 'ㄐ', 'ㄑ', 'ㄒ',
+    'ㄓ', 'ㄔ', 'ㄕ', 'ㄖ', 'ㄗ', 'ㄘ', 'ㄙ',
+    'ㄚ', 'ㄛ', 'ㄜ', 'ㄝ', 'ㄞ', 'ㄟ', 'ㄠ', 'ㄡ',
+    'ㄢ', 'ㄣ', 'ㄤ', 'ㄥ', 'ㄦ', 'ㄧ', 'ㄨ', 'ㄩ'
+  ];
+
+  const state = {
+    mainLoaded: false,
+    extraLoaded: false,
+    mainPromise: null,
+    extraPromise: null,
+    mainMeta: null,
+    mainItems: [],
+    extraItems: [],
+    allItems: [],
+    byWord: Object.create(null),
+    allByWord: Object.create(null),
+    byId: Object.create(null),
+    byBopomofo: Object.create(null),
+    allByBopomofo: Object.create(null),
+    charIndex: Object.create(null),
+    quizPool: [],
+    reader: {
+      scope: 'main',
+      bopomofo: 'all',
+      query: '',
+      selectedWord: '',
+      limit: 80,
+      bookId: 'kangxuan-g4-s1',
+      onChallenge: null
+    }
+  };
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function shuffleArr(arr) {
+    const out = arr.slice();
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
+  }
+
+  function cleanQuizDef(rawText, idiom) {
+    let t = String(rawText || '')
+      .replace(/「[^」]*」之「[^」]*」，典源作「[^」]*」。?/g, '')
+      .replace(/「[^」]*」(?:通|義同)「[^」]*」。?/g, '')
+      .replace(/語(?:或)?[本出][^。！？]*。?/g, '')
+      .replace(/典[出源][^。！？]*。?/g, '')
+      .replace(/[※＃△]|△「[^」]*」.*$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (idiom) {
+      const esc = idiom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      t = t
+        .replace(new RegExp(`後(?:亦)?用「${esc}」(?:比喻|形容|指|比擬)?`, 'g'), '')
+        .replace(new RegExp(`「${esc}」(?:是)?(?:指|用來|用以|比喻|形容|比擬)?`, 'g'), '')
+        .replace(new RegExp(esc, 'g'), '')
+        .replace(/「」/g, '')
+        .replace(/^[：:、，；。\s]+/, '')
+        .trim();
+    }
+    t = t.replace(/([，；。]){2,}/g, '$1').replace(/^[，；。、\s]+/, '').trim();
+    // Strip trailing dictionary sense tags like 貶義。/ 褒義。/ 義同...
+    t = t.replace(/(?:^|[。；])\s*(?:褒義|貶義|中性|義同[^。]*)[。]?$/g, '').trim();
+    return t.replace(/[。；，]+$/, '').trim();
+  }
+
+  function indexEntry(entry, isExtra) {
+    const word = entry.w;
+    if (!word) return;
+    const b = entry.b || '';
+    if (!isExtra) {
+      state.byWord[word] = entry;
+      state.allByWord[word] = entry;
+      if (entry.id) state.byId[String(entry.id)] = entry;
+      if (b) {
+        if (!state.byBopomofo[b]) state.byBopomofo[b] = [];
+        state.byBopomofo[b].push(entry);
+        if (!state.allByBopomofo[b]) state.allByBopomofo[b] = [];
+        state.allByBopomofo[b].push(entry);
+      }
+      if (entry.safe && word.length === 4 && (cleanQuizDef(entry.u || entry.d, word).length >= 4)) {
+        state.quizPool.push(entry);
+        for (let i = 0; i < word.length; i += 1) {
+          const ch = word[i];
+          if (!state.charIndex[ch]) state.charIndex[ch] = [];
+          state.charIndex[ch].push(entry);
+        }
+      }
+    } else {
+      if (!state.allByWord[word]) state.allByWord[word] = entry;
+      if (entry.id && !state.byId[String(entry.id)]) state.byId[String(entry.id)] = entry;
+      if (b) {
+        if (!state.allByBopomofo[b]) state.allByBopomofo[b] = [];
+        state.allByBopomofo[b].push(entry);
+      }
+    }
+  }
+
+  function loadMain() {
+    if (state.mainLoaded) return Promise.resolve(state.mainItems);
+    if (state.mainPromise) return state.mainPromise;
+    state.mainPromise = fetch('./data/moe-idioms-main.json?v=111')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        state.mainMeta = data.meta || null;
+        state.mainItems = Array.isArray(data.items) ? data.items : [];
+        state.byWord = Object.create(null);
+        state.allByWord = Object.create(null);
+        state.byId = Object.create(null);
+        state.byBopomofo = Object.create(null);
+        state.allByBopomofo = Object.create(null);
+        state.charIndex = Object.create(null);
+        state.quizPool = [];
+        state.mainItems.forEach((it) => indexEntry(it, false));
+        state.allItems = state.mainItems.slice();
+        state.mainLoaded = true;
+        return state.mainItems;
+      })
+      .catch((err) => {
+        state.mainPromise = null;
+        throw err;
+      });
+    return state.mainPromise;
+  }
+
+  function loadExtra() {
+    if (state.extraLoaded) return Promise.resolve(state.allItems);
+    if (state.extraPromise) return state.extraPromise;
+    state.extraPromise = Promise.all([
+      loadMain(),
+      fetch('./data/moe-idioms-extra.json?v=111').then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+    ])
+      .then(([, data]) => {
+        state.extraItems = Array.isArray(data.items) ? data.items : [];
+        state.extraItems.forEach((it) => indexEntry(it, true));
+        state.allItems = state.mainItems.concat(state.extraItems);
+        state.extraLoaded = true;
+        return state.allItems;
+      })
+      .catch((err) => {
+        state.extraPromise = null;
+        throw err;
+      });
+    return state.extraPromise;
+  }
+
+  function getProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          mastered: Array.isArray(parsed.mastered) ? parsed.mastered.map(String) : [],
+          wrong: Array.isArray(parsed.wrong) ? parsed.wrong.map(String) : [],
+          bopomofo: typeof parsed.bopomofo === 'string' && parsed.bopomofo ? parsed.bopomofo : 'all'
+        };
+      }
+    } catch (_) {
+      // Ignore storage error
+    }
+    return { mastered: [], wrong: [], bopomofo: 'all' };
+  }
+
+  function saveProgress(prog) {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+        mastered: Array.isArray(prog.mastered) ? prog.mastered : [],
+        wrong: Array.isArray(prog.wrong) ? prog.wrong : [],
+        bopomofo: prog.bopomofo || 'all'
+      }));
+    } catch (_) {
+      // Ignore quota error
+    }
+  }
+
+  function recordWin(moeId, hadMistake) {
+    const id = String(moeId || '');
+    if (!id) return getProgress();
+    const prog = getProgress();
+    if (!prog.mastered.includes(id)) prog.mastered.push(id);
+    if (!hadMistake) {
+      prog.wrong = prog.wrong.filter((x) => x !== id);
+    } else if (!prog.wrong.includes(id)) {
+      prog.wrong.push(id);
+    }
+    saveProgress(prog);
+    return prog;
+  }
+
+  function recordMistake(moeId) {
+    const id = String(moeId || '');
+    if (!id) return getProgress();
+    const prog = getProgress();
+    if (!prog.wrong.includes(id)) prog.wrong.push(id);
+    saveProgress(prog);
+    return prog;
+  }
+
+  function setBopomofo(b) {
+    const prog = getProgress();
+    prog.bopomofo = b || 'all';
+    saveProgress(prog);
+  }
+
+  function getBopomofo() {
+    return getProgress().bopomofo || 'all';
+  }
+
+  function getBopomofoList(scope = 'main') {
+    const map = scope === 'all' ? state.allByBopomofo : state.byBopomofo;
+    return ZHUYIN_ORDER
+      .filter((b) => Array.isArray(map[b]) && map[b].length > 0)
+      .map((b) => ({ b, count: map[b].length }));
+  }
+
+  function getEntry(word) {
+    if (!word) return null;
+    const w = String(word).trim();
+    return state.allByWord[w] || state.byWord[w] || null;
+  }
+
+  function getCounts() {
+    return {
+      main: state.mainItems.length || 1664,
+      extra: state.extraItems.length || 3825,
+      total: (state.mainItems.length && state.extraItems.length)
+        ? (state.mainItems.length + state.extraItems.length)
+        : 5489,
+      quizPool: state.quizPool.length
+    };
+  }
+
+  function enrichItem(item) {
+    if (!item || !item.idiom || !state.mainLoaded) return item;
+    const entry = getEntry(item.idiom);
+    if (!entry) return item;
+    const fullOrigin = entry.st
+      ? (entry.src ? `典源出處：${entry.src}。${entry.st}` : entry.st)
+      : (item.origin || entry.d || '');
+    return {
+      ...item,
+      moeId: item.moeId || entry.id,
+      sourceTitle: item.sourceTitle || entry.src || '',
+      usageCat: item.usageCat || entry.cat || '',
+      fullOrigin,
+      origin: (item.origin && item.origin.length >= (fullOrigin ? fullOrigin.length * 0.8 : 0))
+        ? item.origin
+        : (fullOrigin || item.origin),
+      synonyms: (Array.isArray(item.synonyms) && item.synonyms.length) ? item.synonyms : (entry.syn || []),
+      antonyms: (Array.isArray(item.antonyms) && item.antonyms.length) ? item.antonyms : (entry.ant || []),
+      diffSame: item.diffSame || entry.diffS || '',
+      diffDiff: item.diffDiff || entry.diffD || '',
+      typoTip: item.typoTip || entry.typo || '',
+      moeExamples: Array.isArray(entry.ex) ? entry.ex : [],
+      zhuyinVariant: entry.zv || item.zhuyinVariant || '',
+      pinyin: entry.p || item.pinyin || ''
+    };
+  }
+
+  function pickDistractors(entry, count = 3) {
+    const forbidden = new Set([entry.w]);
+    if (Array.isArray(entry.syn)) entry.syn.forEach((s) => forbidden.add(s));
+    if (Array.isArray(entry.ref)) entry.ref.forEach((r) => forbidden.add(r));
+
+    const picked = [];
+    const seen = new Set(forbidden);
+
+    // 1. Prefer distractors sharing a character with entry.w
+    const charCandidates = [];
+    for (let i = 0; i < entry.w.length; i += 1) {
+      const list = state.charIndex[entry.w[i]] || [];
+      list.forEach((cand) => {
+        if (!seen.has(cand.w)) charCandidates.push(cand);
+      });
+    }
+    shuffleArr(charCandidates).forEach((cand) => {
+      if (picked.length < 2 && !seen.has(cand.w)) {
+        seen.add(cand.w);
+        picked.push(cand.w);
+      }
+    });
+
+    // 2. Prefer same initial bopomofo if available
+    if (picked.length < count && entry.b && Array.isArray(state.byBopomofo[entry.b])) {
+      const bopCands = shuffleArr(state.byBopomofo[entry.b].filter((c) => c.safe && c.w.length === 4));
+      for (let i = 0; i < bopCands.length && picked.length < count; i += 1) {
+        if (!seen.has(bopCands[i].w)) {
+          seen.add(bopCands[i].w);
+          picked.push(bopCands[i].w);
+        }
+      }
+    }
+
+    // 3. Fill remaining from quizPool
+    const pool = state.quizPool;
+    let safety = 0;
+    while (picked.length < count && pool.length > count && safety < 80) {
+      safety += 1;
+      const cand = pool[Math.floor(Math.random() * pool.length)];
+      if (cand && cand.w && !seen.has(cand.w)) {
+        seen.add(cand.w);
+        picked.push(cand.w);
+      }
+    }
+    return picked;
+  }
+
+  function buildQuizItem(entry) {
+    if (!entry || !entry.w) return null;
+    const idiom = entry.w;
+    const rawMeaning = entry.u || entry.d || '';
+    const cleanDef = cleanQuizDef(rawMeaning, idiom) || cleanQuizDef(entry.d, idiom) || '符合題意描述的成語';
+    const distractors = pickDistractors(entry, 3);
+    const options = shuffleArr([idiom, ...distractors]);
+    const exList = Array.isArray(entry.ex) ? entry.ex.filter((e) => e && e.includes(idiom)) : [];
+    const safeExample = exList[0] || `在日常生活中，我們可以用「${idiom}」來表達「${cleanDef}」。`;
+    const blank = '（　　　　）';
+
+    const baseQuestion = `「${cleanDef}」是指教育部《成語典》中的哪一個成語？`;
+    const baseSpoken = `請聽成語釋義猜一猜：${cleanDef}。請問這是指哪一個成語呢？`;
+
+    const variants = [
+      {
+        key: 'origin',
+        badge: '🏛️ 成語典釋義挑戰',
+        question: baseQuestion,
+        spokenQuestion: baseSpoken,
+        exampleFull: safeExample,
+        useOriginalClip: false
+      }
+    ];
+
+    if (exList[0]) {
+      variants.push({
+        key: 'cloze1',
+        badge: '📝 官方例句填空',
+        question: `例句填空：「${exList[0].replace(idiom, blank)}」請問括號中最適合填入哪一個成語？`,
+        spokenQuestion: `請聽官方例句填空：${exList[0].replace(idiom, '什麼')}。請問括號裡最適合填入哪一個成語呢？`,
+        exampleFull: exList[0],
+        useOriginalClip: false
+      });
+    }
+
+    if (exList[1]) {
+      variants.push({
+        key: 'cloze2',
+        badge: '📝 官方例句填空 B',
+        question: `例句填空：「${exList[1].replace(idiom, blank)}」請問這句話的括號裡應該填入哪一個成語？`,
+        spokenQuestion: `請聽例句填空：${exList[1].replace(idiom, '什麼')}。請問括號裡應該填入哪一個成語呢？`,
+        exampleFull: exList[1],
+        useOriginalClip: false
+      });
+    }
+
+    if (Array.isArray(entry.ant) && entry.ant.length > 0) {
+      const ant4 = entry.ant.find((a) => a && a.length === 4 && !options.includes(a));
+      if (ant4) {
+        variants.push({
+          key: 'antonym',
+          badge: '⚡ 反義對照挑戰',
+          question: `與「${ant4}」意思相反，用來形容「${cleanDef}」，是指哪一個成語？`,
+          spokenQuestion: `與${ant4}意思相反，用來形容${cleanDef}，請問是指哪一個成語呢？`,
+          exampleFull: exList[1] || safeExample,
+          useOriginalClip: false
+        });
+      }
+    }
+
+    const originText = entry.st
+      ? (entry.src ? `典源出處：${entry.src}。${entry.st}` : entry.st)
+      : (entry.d || cleanDef);
+
+    return {
+      id: `moe_dict_${entry.id}`,
+      moeId: String(entry.id),
+      isMoeDict: true,
+      lesson: `教育部成語典・${entry.b || '主條'} 音`,
+      lessonNum: 0,
+      char: idiom[0],
+      idiom,
+      zhuyin: entry.z || '',
+      zhuyinVariant: entry.zv || '',
+      pinyin: entry.p || '',
+      question: baseQuestion,
+      spokenQuestion: baseSpoken,
+      options,
+      origin: originText,
+      fullOrigin: originText,
+      meaning: rawMeaning || cleanDef,
+      examples: exList.length ? exList : [safeExample],
+      sourceTitle: entry.src || '',
+      usageCat: entry.cat || '',
+      synonyms: entry.syn || [],
+      antonyms: entry.ant || [],
+      diffSame: entry.diffS || '',
+      diffDiff: entry.diffD || '',
+      typoTip: entry.typo || '',
+      spokenAnswer: `答對了！是${idiom}，意思是${cleanDef}。`,
+      variants
+    };
+  }
+
+  function pickNextMoeQuizItem(opts = {}) {
+    if (!state.mainLoaded || state.quizPool.length === 0) return null;
+    if (opts.forcedWord) {
+      const forced = state.byWord[String(opts.forcedWord).trim()] || state.allByWord[String(opts.forcedWord).trim()];
+      if (forced) return buildQuizItem(forced);
+    }
+
+    const bop = opts.bopomofo || 'all';
+    const excludeSet = opts.excludeIds instanceof Set ? opts.excludeIds : new Set();
+    const prog = getProgress();
+    const masteredSet = new Set(prog.mastered);
+    const wrongSet = new Set(prog.wrong);
+
+    let scoped = bop === 'all'
+      ? state.quizPool
+      : state.quizPool.filter((it) => it.b === bop);
+    if (scoped.length === 0) scoped = state.quizPool;
+
+    if (opts.reviewWrongOnly && wrongSet.size > 0) {
+      const wrongPool = scoped.filter((it) => wrongSet.has(String(it.id)) && !excludeSet.has(`moe_dict_${it.id}`));
+      if (wrongPool.length > 0) {
+        return buildQuizItem(wrongPool[Math.floor(Math.random() * wrongPool.length)]);
+      }
+    }
+
+    let candidates = scoped.filter((it) => !masteredSet.has(String(it.id)) && !excludeSet.has(`moe_dict_${it.id}`));
+    if (candidates.length === 0) {
+      candidates = scoped.filter((it) => !excludeSet.has(`moe_dict_${it.id}`));
+    }
+    if (candidates.length === 0) {
+      candidates = scoped;
+    }
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    return buildQuizItem(chosen);
+  }
+
+  // ==================== MOE IDIOM E-BOOK READER MODAL ====================
+
+  function rubyFormat(text) {
+    if (window.ZhuyinRuby && typeof window.ZhuyinRuby.renderForBook === 'function') {
+      return window.ZhuyinRuby.renderForBook(text, state.reader.bookId || 'kangxuan-g4-s1');
+    }
+    return escapeHtml(text);
+  }
+
+  function ensureReaderDom() {
+    let overlay = document.getElementById('moe-dict-modal-overlay');
+    if (overlay) return overlay;
+
+    overlay = document.createElement('div');
+    overlay.id = 'moe-dict-modal-overlay';
+    overlay.className = 'moe-dict-modal-overlay hidden';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '教育部成語典電子書');
+    overlay.innerHTML = `
+      <div class="moe-dict-modal">
+        <div class="moe-dict-header">
+          <div class="moe-dict-title-group">
+            <h2 class="moe-dict-title">📚 教育部《成語典》電子書</h2>
+            <span class="moe-dict-sub" id="moe-dict-count-label">收錄正文主條 1,664 條・全典 5,489 條</span>
+          </div>
+          <div class="moe-dict-header-actions">
+            <a class="moe-dict-ext-link" href="https://dict.idioms.moe.edu.tw/bookView.jsp?webMd=1" target="_blank" rel="noopener noreferrer">🔗 官網電子書</a>
+            <button type="button" id="btn-moe-dict-close" class="moe-dict-close-btn" aria-label="關閉成語典">✕</button>
+          </div>
+        </div>
+
+        <div class="moe-dict-toolbar">
+          <div class="moe-dict-scope-tabs" role="tablist">
+            <button type="button" class="moe-dict-scope-btn active" data-moe-scope="main">🏛️ 正文主條（1,664 條）</button>
+            <button type="button" class="moe-dict-scope-btn" data-moe-scope="all">📖 全典完整（5,489 條）</button>
+          </div>
+          <div class="moe-dict-search-wrap">
+            <input type="search" id="moe-dict-search-input" class="moe-dict-search-input" placeholder="搜尋成語、生字、釋義或典源（例如：畫蛇、詩經、守株）…" aria-label="搜尋成語">
+          </div>
+        </div>
+
+        <div id="moe-dict-bopomofo-bar" class="moe-dict-bopomofo-bar" aria-label="注音檢索列"></div>
+
+        <div class="moe-dict-layout">
+          <div class="moe-dict-list-col">
+            <div id="moe-dict-list" class="moe-dict-list"></div>
+          </div>
+          <div class="moe-dict-detail-col">
+            <div id="moe-dict-detail" class="moe-dict-detail"></div>
+          </div>
+        </div>
+
+        <div class="moe-dict-footer">
+          <span>資料來源：中華民國教育部《成語典》（創用CC-姓名標示-禁止改作 3.0 臺灣授權條款）</span>
+          <span id="moe-dict-mastered-footer"></span>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const closeBtn = overlay.querySelector('#btn-moe-dict-close');
+    if (closeBtn) closeBtn.addEventListener('click', closeReader);
+    overlay.addEventListener('click', (ev) => {
+      if (ev.target === overlay) closeReader();
+    });
+
+    const searchInput = overlay.querySelector('#moe-dict-search-input');
+    if (searchInput) {
+      let timer = null;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          state.reader.query = searchInput.value.trim();
+          state.reader.limit = 80;
+          renderReaderContent();
+        }, 120);
+      });
+    }
+
+    overlay.querySelectorAll('.moe-dict-scope-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextScope = btn.dataset.moeScope || 'main';
+        if (nextScope === state.reader.scope) return;
+        state.reader.scope = nextScope;
+        state.reader.limit = 80;
+        overlay.querySelectorAll('.moe-dict-scope-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.moeScope === nextScope);
+        });
+        if (nextScope === 'all' && !state.extraLoaded) {
+          const listEl = overlay.querySelector('#moe-dict-list');
+          if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入教育部《成語典》全典 5,489 條資料…</div>';
+          loadExtra().then(() => renderReaderContent());
+        } else {
+          renderReaderContent();
+        }
+      });
+    });
+
+    return overlay;
+  }
+
+  function closeReader() {
+    const overlay = document.getElementById('moe-dict-modal-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  function getFilteredReaderItems() {
+    const base = state.reader.scope === 'all' ? state.allItems : state.mainItems;
+    const bop = state.reader.bopomofo;
+    const q = state.reader.query.toLowerCase();
+    return base.filter((it) => {
+      if (bop !== 'all' && it.b !== bop) return false;
+      if (!q) return true;
+      return (
+        (it.w && it.w.toLowerCase().includes(q)) ||
+        (it.d && it.d.toLowerCase().includes(q)) ||
+        (it.u && it.u.toLowerCase().includes(q)) ||
+        (it.src && it.src.toLowerCase().includes(q)) ||
+        (it.st && it.st.toLowerCase().includes(q))
+      );
+    });
+  }
+
+  function renderReaderBopomofoBar(overlay) {
+    const bar = overlay.querySelector('#moe-dict-bopomofo-bar');
+    if (!bar) return;
+    const list = getBopomofoList(state.reader.scope);
+    const totalCount = (state.reader.scope === 'all' ? state.allItems.length : state.mainItems.length);
+    const chips = [
+      `<button type="button" class="moe-dict-bop-btn${state.reader.bopomofo === 'all' ? ' active' : ''}" data-bop="all">全部 (${totalCount})</button>`
+    ];
+    list.forEach(({ b, count }) => {
+      chips.push(
+        `<button type="button" class="moe-dict-bop-btn${state.reader.bopomofo === b ? ' active' : ''}" data-bop="${escapeHtml(b)}">${escapeHtml(b)} <small>${count}</small></button>`
+      );
+    });
+    bar.innerHTML = chips.join('');
+    bar.querySelectorAll('.moe-dict-bop-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.reader.bopomofo = btn.dataset.bop || 'all';
+        state.reader.limit = 80;
+        renderReaderContent();
+      });
+    });
+  }
+
+  function renderReaderDetail(overlay, entry, masteredSet) {
+    const detailEl = overlay.querySelector('#moe-dict-detail');
+    if (!detailEl) return;
+    if (!entry) {
+      detailEl.innerHTML = '<div class="moe-dict-empty">點選左側任一條成語，即可閱讀教育部《成語典》完整釋義、典源、典故與例句！</div>';
+      return;
+    }
+    const isMastered = masteredSet.has(String(entry.id));
+    const isQuizReady = Boolean(entry.u || entry.d);
+
+    let html = `
+      <div class="moe-dict-detail-head">
+        <div class="moe-dict-detail-title-row">
+          <h3 class="moe-dict-detail-word">${escapeHtml(entry.w)}</h3>
+          ${isMastered ? '<span class="moe-dict-mastered-tag">✅ 已收服</span>' : ''}
+        </div>
+        <div class="moe-dict-detail-phonetic">
+          ${entry.z ? `<span class="moe-dict-zy-badge">${escapeHtml(entry.z)}</span>` : ''}
+          ${entry.zv ? `<span class="moe-dict-zy-var">（又音：${escapeHtml(entry.zv)}）</span>` : ''}
+          ${entry.p ? `<span class="moe-dict-py-badge">${escapeHtml(entry.p)}</span>` : ''}
+        </div>
+        <div class="moe-dict-detail-actions">
+          <button type="button" id="btn-moe-detail-speak" class="moe-dict-action-btn speak">🔊 朗讀釋義與典故</button>
+          ${isQuizReady ? '<button type="button" id="btn-moe-detail-challenge" class="moe-dict-action-btn challenge">⚔️ 立即挑戰這條成語</button>' : ''}
+        </div>
+      </div>
+    `;
+
+    if (entry.u || entry.cat || entry.d) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">💡 釋義與用法</div>';
+      if (entry.cat) {
+        html += `<div class="moe-dict-cat-pill">${escapeHtml(entry.cat)}</div>`;
+      }
+      if (entry.u) {
+        html += `<p class="moe-dict-text"><strong>語義重點：</strong>${rubyFormat(entry.u)}</p>`;
+      }
+      if (entry.d) {
+        html += `<p class="moe-dict-text">${rubyFormat(entry.d)}</p>`;
+      }
+      html += '</div>';
+    }
+
+    if (Array.isArray(entry.ex) && entry.ex.length > 0) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">📝 官方例句</div>';
+      html += '<ul class="moe-dict-ex-list">';
+      entry.ex.forEach((ex) => {
+        html += `<li>${rubyFormat(ex)}</li>`;
+      });
+      html += '</ul></div>';
+    }
+
+    if (entry.src || entry.st) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">📖 典源與典故說明</div>';
+      if (entry.src) {
+        html += `<div class="moe-dict-src-pill">📜 典源出處：${escapeHtml(entry.src)}</div>`;
+      }
+      if (entry.st) {
+        html += `<p class="moe-dict-text moe-dict-story-text">${rubyFormat(entry.st)}</p>`;
+      }
+      html += '</div>';
+    }
+
+    if ((Array.isArray(entry.syn) && entry.syn.length) || (Array.isArray(entry.ant) && entry.ant.length)) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">🔁 近義／反義成語（點選可跳轉）</div>';
+      if (Array.isArray(entry.syn) && entry.syn.length) {
+        html += '<div class="moe-dict-rel-row"><span class="moe-dict-rel-label">近義：</span>';
+        entry.syn.forEach((s) => {
+          const exists = Boolean(getEntry(s));
+          html += `<button type="button" class="moe-dict-rel-chip syn" data-jump-word="${escapeHtml(s)}"${exists ? '' : ' disabled'}>${escapeHtml(s)}</button>`;
+        });
+        html += '</div>';
+      }
+      if (Array.isArray(entry.ant) && entry.ant.length) {
+        html += '<div class="moe-dict-rel-row"><span class="moe-dict-rel-label">反義：</span>';
+        entry.ant.forEach((a) => {
+          const exists = Boolean(getEntry(a));
+          html += `<button type="button" class="moe-dict-rel-chip ant" data-jump-word="${escapeHtml(a)}"${exists ? '' : ' disabled'}>${escapeHtml(a)}</button>`;
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+
+    if (entry.diffS || entry.diffD || entry.typo) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">🔍 辨識與形音辨誤</div>';
+      if (entry.diffS) html += `<p class="moe-dict-text"><strong>【同】：</strong>${escapeHtml(entry.diffS)}</p>`;
+      if (entry.diffD) html += `<p class="moe-dict-text"><strong>【異】：</strong>${escapeHtml(entry.diffD)}</p>`;
+      if (entry.typo) html += `<p class="moe-dict-text"><strong>【形音辨誤】：</strong>${escapeHtml(entry.typo)}</p>`;
+      html += '</div>';
+    }
+
+    if (Array.isArray(entry.ref) && entry.ref.length) {
+      html += '<div class="moe-dict-section">';
+      html += '<div class="moe-dict-sec-title">🔗 參考詞語</div>';
+      html += '<div class="moe-dict-rel-row">';
+      entry.ref.forEach((r) => {
+        const exists = Boolean(getEntry(r));
+        html += `<button type="button" class="moe-dict-rel-chip ref" data-jump-word="${escapeHtml(r)}"${exists ? '' : ' disabled'}>${escapeHtml(r)}</button>`;
+      });
+      html += '</div></div>';
+    }
+
+    detailEl.innerHTML = html;
+
+    const speakBtn = detailEl.querySelector('#btn-moe-detail-speak');
+    if (speakBtn) {
+      speakBtn.addEventListener('click', () => {
+        if (window.FarmSound && typeof window.FarmSound.speak === 'function') {
+          window.FarmSound.unlockVoice();
+          const spoken = `${entry.w}。${entry.u || entry.d || ''}。${entry.st || ''}`;
+          window.FarmSound.speak(spoken, null, { userInitiated: true });
+        }
+      });
+    }
+
+    const challengeBtn = detailEl.querySelector('#btn-moe-detail-challenge');
+    if (challengeBtn) {
+      challengeBtn.addEventListener('click', () => {
+        const target = entry;
+        closeReader();
+        if (typeof state.reader.onChallenge === 'function') {
+          if (!state.byWord[target.w] && target.w) {
+            // Ensure entry can be challenged via MOE challenge flow
+            state.byWord[target.w] = target;
+          }
+          state.reader.onChallenge(target);
+        }
+      });
+    }
+
+    detailEl.querySelectorAll('[data-jump-word]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const w = chip.dataset.jumpWord;
+        const found = getEntry(w);
+        if (!found) return;
+        state.reader.selectedWord = found.w;
+        renderReaderContent();
+      });
+    });
+  }
+
+  function renderReaderContent() {
+    const overlay = ensureReaderDom();
+    const prog = getProgress();
+    const masteredSet = new Set(prog.mastered);
+    renderReaderBopomofoBar(overlay);
+
+    const filtered = getFilteredReaderItems();
+    const listEl = overlay.querySelector('#moe-dict-list');
+    const countEl = overlay.querySelector('#moe-dict-count-label');
+    const footerEl = overlay.querySelector('#moe-dict-mastered-footer');
+    if (countEl) {
+      countEl.textContent = `目前顯示 ${filtered.length} 條（正文 1,664／全典 5,489 條）`;
+    }
+    if (footerEl) {
+      footerEl.textContent = `🏆 已挑戰掌握 ${prog.mastered.length} / ${state.mainItems.length || 1664} 條`;
+    }
+
+    let selectedEntry = state.reader.selectedWord
+      ? (filtered.find((x) => x.w === state.reader.selectedWord) || getEntry(state.reader.selectedWord))
+      : null;
+    if (!selectedEntry && filtered.length > 0) {
+      selectedEntry = filtered[0];
+      state.reader.selectedWord = selectedEntry.w;
+    }
+
+    if (listEl) {
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="moe-dict-empty">找不到符合「${escapeHtml(state.reader.query)}」的成語，試著切換「全典完整」或更換關鍵字！</div>`;
+      } else {
+        const slice = filtered.slice(0, state.reader.limit);
+        const cardsHtml = slice.map((it) => {
+          const active = selectedEntry && selectedEntry.w === it.w;
+          const mastered = masteredSet.has(String(it.id));
+          const preview = cleanQuizDef(it.u || it.d || '', it.w) || it.d || '';
+          return `
+            <button type="button" class="moe-dict-item${active ? ' active' : ''}" data-word="${escapeHtml(it.w)}">
+              <div class="moe-dict-item-top">
+                <span class="moe-dict-item-word">${escapeHtml(it.w)}</span>
+                ${mastered ? '<span class="moe-dict-item-done">✅</span>' : (it.b ? `<span class="moe-dict-item-bop">${escapeHtml(it.b)}</span>` : '')}
+              </div>
+              <div class="moe-dict-item-def">${escapeHtml(preview.slice(0, 38))}${preview.length > 38 ? '…' : ''}</div>
+            </button>
+          `;
+        }).join('');
+        const moreBtn = filtered.length > state.reader.limit
+          ? `<button type="button" id="btn-moe-dict-more" class="moe-dict-more-btn">載入更多（還有 ${filtered.length - state.reader.limit} 條）</button>`
+          : '';
+        listEl.innerHTML = cardsHtml + moreBtn;
+
+        listEl.querySelectorAll('.moe-dict-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.reader.selectedWord = btn.dataset.word || '';
+            const nextEntry = getEntry(state.reader.selectedWord);
+            listEl.querySelectorAll('.moe-dict-item').forEach((b) => b.classList.toggle('active', b === btn));
+            renderReaderDetail(overlay, nextEntry, masteredSet);
+          });
+        });
+
+        const loadMoreEl = listEl.querySelector('#btn-moe-dict-more');
+        if (loadMoreEl) {
+          loadMoreEl.addEventListener('click', () => {
+            state.reader.limit += 80;
+            renderReaderContent();
+          });
+        }
+      }
+    }
+
+    renderReaderDetail(overlay, selectedEntry, masteredSet);
+  }
+
+  function openReader(opts = {}) {
+    const overlay = ensureReaderDom();
+    if (opts.bookId) state.reader.bookId = opts.bookId;
+    if (typeof opts.onChallenge === 'function') state.reader.onChallenge = opts.onChallenge;
+    if (typeof opts.query === 'string') {
+      state.reader.query = opts.query;
+      const inp = overlay.querySelector('#moe-dict-search-input');
+      if (inp) inp.value = opts.query;
+    }
+    if (opts.bopomofo) state.reader.bopomofo = opts.bopomofo;
+    if (opts.word) state.reader.selectedWord = String(opts.word).trim();
+    state.reader.limit = 80;
+    overlay.classList.remove('hidden');
+
+    const listEl = overlay.querySelector('#moe-dict-list');
+    if (!state.mainLoaded) {
+      if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入教育部《成語典》…</div>';
+      loadMain().then(() => {
+        if (opts.word && !getEntry(opts.word) && !state.extraLoaded) {
+          return loadExtra();
+        }
+        return null;
+      }).then(() => renderReaderContent());
+    } else if (opts.word && !state.byWord[opts.word] && !state.extraLoaded) {
+      state.reader.scope = 'all';
+      overlay.querySelectorAll('.moe-dict-scope-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.moeScope === 'all');
+      });
+      loadExtra().then(() => renderReaderContent());
+    } else {
+      renderReaderContent();
+    }
+  }
+
+  window.MoeIdiomDict = {
+    ZHUYIN_ORDER,
+    loadMain,
+    loadExtra,
+    isMainLoaded: () => state.mainLoaded,
+    isExtraLoaded: () => state.extraLoaded,
+    getMainItems: () => state.mainItems,
+    getAllItems: () => state.allItems,
+    getEntry,
+    getBopomofoList,
+    getCounts,
+    getProgress,
+    recordWin,
+    recordMistake,
+    setBopomofo,
+    getBopomofo,
+    enrichItem,
+    buildQuizItem,
+    pickNextMoeQuizItem,
+    openReader,
+    closeReader
+  };
+})();
