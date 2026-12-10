@@ -3622,7 +3622,7 @@ body.alchemy-fullscreen .stat-pill {
 }
 
 .cmp-hero-title.has-zy-ruby {
-  line-height: 2.38 !important;
+  line-height: 1.58 !important;
 }
 
 .cmp-hero-sub {
@@ -3632,7 +3632,7 @@ body.alchemy-fullscreen .stat-pill {
 }
 
 .cmp-hero-sub.has-zy-ruby {
-  line-height: 2.45 !important;
+  line-height: 1.68 !important;
 }
 
 .compare-prog-pill {
@@ -3726,8 +3726,8 @@ body.alchemy-fullscreen .stat-pill {
 
 .fusion-clue-desc.has-zy-ruby,
 .fusion-clue-desc.has-zy-hard {
-  line-height: 2.45 !important;
-  padding-top: 10px;
+  line-height: 1.68 !important;
+  padding-top: 4px;
 }
 
 .fusion-clue-label {
@@ -3824,7 +3824,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .fusion-note-sentence.has-zy-ruby,
 .fusion-note-sentence.has-zy-hard {
-  line-height: 2.45 !important;
+  line-height: 1.68 !important;
 }
 
 .fusion-ex-hl {
@@ -4020,7 +4020,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .scroll-sentence.has-zy-ruby,
 .scroll-sentence.has-zy-hard {
-  line-height: 2.45 !important;
+  line-height: 1.66 !important;
 }
 
 .idiom-choice-btn {
@@ -4043,7 +4043,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .idiom-story-row span.has-zy-ruby,
 .idiom-story-row span.has-zy-hard {
-  line-height: 2.42 !important;
+  line-height: 1.72 !important;
 }
 
 .idiom-pet-preview-name {
@@ -4754,7 +4754,7 @@ body.alchemy-fullscreen .stat-pill {
 .moe-dict-text span.has-zy-ruby,
 .moe-dict-text span.has-zy-hard,
 .moe-dict-ex-list li {
-  line-height: 2.15;
+  line-height: 1.78;
 }
 
 .moe-dict-ex-list {

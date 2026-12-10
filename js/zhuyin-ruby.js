@@ -48,6 +48,23 @@ window.ZhuyinRuby = (() => {
     return ZY_PAREN_RE.test(tail) || ZY_SPACE_RE.test(tail);
   }
 
+  function renderZhuyinRt(zy) {
+    const raw = String(zy || '').trim();
+    if (!raw) return '';
+    const isNeutral = raw.startsWith('˙');
+    const toneMatch = !isNeutral ? raw.match(/([ˊˇˋ])$/) : null;
+    const tone = isNeutral ? '˙' : (toneMatch ? toneMatch[1] : '');
+    const body = isNeutral
+      ? raw.slice(1)
+      : (toneMatch ? raw.slice(0, -1) : raw);
+    const glyphs = Array.from(body);
+    const len = Math.max(1, Math.min(3, glyphs.length));
+    const bodyHtml = glyphs.map((g) => `<span class="zy-g">${escapeHtml(g)}</span>`).join('');
+    const dotHtml = isNeutral ? '<span class="zy-dot">˙</span>' : '';
+    const toneHtml = (!isNeutral && tone) ? `<span class="zy-tone">${escapeHtml(tone)}</span>` : '';
+    return `<rt class="zy-rt${isNeutral ? ' is-neutral' : ''}${toneHtml ? ' has-tone' : ''}" data-len="${len}"><span class="zy-col">${dotHtml}${bodyHtml}</span>${toneHtml}</rt>`;
+  }
+
   function renderRubyUnit(ch, zy, maskSet, highlightChar, hardOnly = false) {
     const safeCh = escapeHtml(ch);
     const inner = highlightChar && ch === highlightChar
@@ -55,13 +72,13 @@ window.ZhuyinRuby = (() => {
       : safeCh;
     if (maskSet && maskSet.has(ch)) {
       if (hardOnly) return inner;
-      return `<ruby class="zy-ruby zy-masked-ruby">${inner}<rt>&nbsp;</rt></ruby>`;
+      return `<ruby class="zy-ruby zy-masked-ruby"><span class="zy-base">${inner}</span><rt class="zy-rt"></rt></ruby>`;
     }
     if (hardOnly && EASY_CHAR_SET.has(ch)) {
       return inner;
     }
     if (!zy) return inner;
-    return `<ruby class="zy-ruby">${inner}<rt>${escapeHtml(zy)}</rt></ruby>`;
+    return `<ruby class="zy-ruby"><span class="zy-base">${inner}</span>${renderZhuyinRt(zy)}</ruby>`;
   }
 
   function renderHtml(text, opts = {}) {
