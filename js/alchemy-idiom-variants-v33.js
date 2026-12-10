@@ -1,4 +1,12 @@
 (() => {
+  const NON_IDIOM_WORDS = new Set([
+    '各種各樣', '各式各樣', '平平安安', '圓圓滿滿', '高低起伏',
+    '怒氣沖沖', '鵝毛大雪', '詩詞歌賦', '不解之謎', '難捨難分',
+    '大大小小', '高高興興', '開開心心', '快快樂樂', '急急忙忙',
+    '安安靜靜', '熱熱鬧鬧', '彎彎曲曲', '迷迷糊糊', '偷偷摸摸'
+  ]);
+  window.isNonIdiomWord = (w) => NON_IDIOM_WORDS.has(String(w || '').trim());
+
   const IDIOM_EXAMPLES = {
     '未雨綢繆': [
       '颱風來臨前，爸爸總是未雨綢繆，先把陽台的花盆搬進屋裡。',
@@ -844,7 +852,7 @@
 
   function buildVariantsForItem(item) {
     const idiom = (item && item.idiom) || '';
-    const isWord = Boolean(item && item.isWordQuiz);
+    const isWord = Boolean(item && (item.isWordQuiz || NON_IDIOM_WORDS.has(idiom)));
     const kindWord = isWord ? '詞語' : '成語';
     const pair = (item && Array.isArray(item.examples) && item.examples.length >= 1)
       ? item.examples
@@ -873,12 +881,17 @@
       ? pair[0]
       : (idiom ? `在日常生活中，我們常用「${idiom}」來形容這樣的情況。` : '');
 
+    const rawOrigQ = (item && item.question) || '';
+    const rawOrigSpoken = (item && (item.spokenQuestion || item.question)) || '';
+    const originQuestion = isWord ? rawOrigQ.replace(/哪一個成語/g, '哪一個詞語').replace(/成語/g, '詞語') : rawOrigQ;
+    const originSpoken = isWord ? rawOrigSpoken.replace(/哪一個成語/g, '哪一個詞語').replace(/成語/g, '詞語') : rawOrigSpoken;
+
     const variants = [
       {
         key: 'origin',
         badge: isWord ? '📖 情境選好詞' : '📖 典故猜成語',
-        question: item.question,
-        spokenQuestion: item.spokenQuestion || item.question,
+        question: originQuestion,
+        spokenQuestion: originSpoken,
         exampleFull: safeExample,
         useOriginalClip: true
       }
@@ -929,6 +942,11 @@
       if (!Array.isArray(list)) return;
       list.forEach((item) => {
         if (!item || !item.idiom) return;
+        if (NON_IDIOM_WORDS.has(item.idiom)) {
+          item.isWordQuiz = true;
+          if (item.question) item.question = item.question.replace(/哪一個成語/g, '哪一個詞語').replace(/成語/g, '詞語');
+          if (item.origin) item.origin = item.origin.replace(/成語/g, '詞語');
+        }
         const pair = IDIOM_EXAMPLES[item.idiom];
         item.examples = pair ? [pair[0], pair[1]] : buildVariantsForItem(item).slice(1, 3).map((v) => v.exampleFull);
         item.variants = buildVariantsForItem(item);

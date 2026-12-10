@@ -33,6 +33,7 @@
       bopomofo: 'all',
       query: '',
       selectedWord: '',
+      explicitWord: false,
       limit: 80,
       bookId: 'kangxuan-g4-s1',
       onChallenge: null
@@ -686,6 +687,7 @@
       searchInput.addEventListener('input', () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
+          state.reader.explicitWord = false;
           state.reader.query = searchInput.value.trim();
           state.reader.limit = 80;
           renderReaderContent();
@@ -764,7 +766,10 @@
     const detailEl = overlay.querySelector('#moe-dict-detail');
     if (!detailEl) return;
     if (!entry) {
-      detailEl.innerHTML = '<div class="moe-dict-empty">點選左側任一條成語，即可閱讀完整釋義、典源、典故與例句！</div>';
+      const msg = state.reader.explicitWord
+        ? '詞典未收錄此詞條，請改查其他成語！'
+        : '點選左側任一條成語，即可閱讀完整釋義、典源、典故與例句！';
+      detailEl.innerHTML = `<div class="moe-dict-empty">${msg}</div>`;
       return;
     }
     const isMastered = masteredSet.has(String(entry.id));
@@ -934,7 +939,7 @@
     let selectedEntry = state.reader.selectedWord
       ? (filtered.find((x) => x.w === state.reader.selectedWord) || (state.reader.query ? null : getEntry(state.reader.selectedWord)))
       : null;
-    if (!selectedEntry && filtered.length > 0) {
+    if (!selectedEntry && !state.reader.explicitWord && filtered.length > 0) {
       selectedEntry = filtered[0];
       state.reader.selectedWord = selectedEntry.w;
     }
@@ -965,6 +970,7 @@
 
         listEl.querySelectorAll('.moe-dict-item').forEach((btn) => {
           btn.addEventListener('click', () => {
+            state.reader.explicitWord = false;
             state.reader.selectedWord = btn.dataset.word || '';
             const nextEntry = getEntry(state.reader.selectedWord);
             listEl.querySelectorAll('.moe-dict-item').forEach((b) => b.classList.toggle('active', b === btn));
@@ -993,9 +999,19 @@
       state.reader.query = opts.query;
       const inp = overlay.querySelector('#moe-dict-search-input');
       if (inp) inp.value = opts.query;
+    } else if (opts.word) {
+      state.reader.query = '';
+      state.reader.bopomofo = 'all';
+      const inp = overlay.querySelector('#moe-dict-search-input');
+      if (inp) inp.value = '';
     }
     if (opts.bopomofo) state.reader.bopomofo = opts.bopomofo;
-    if (opts.word) state.reader.selectedWord = String(opts.word).trim();
+    if (opts.word) {
+      state.reader.selectedWord = String(opts.word).trim();
+      state.reader.explicitWord = true;
+    } else {
+      state.reader.explicitWord = false;
+    }
     state.reader.limit = 80;
     overlay.classList.remove('hidden');
 
@@ -1004,16 +1020,24 @@
       if (listEl) listEl.innerHTML = '<div class="moe-dict-empty">⏳ 正在載入成語字典…</div>';
       loadMain().then(() => {
         if (opts.word && !getEntry(opts.word) && !state.extraLoaded) {
+          state.reader.scope = 'all';
+          overlay.querySelectorAll('.moe-dict-scope-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.moeScope === 'all');
+          });
           return loadExtra();
         }
         return null;
       }).then(() => renderReaderContent());
-    } else if (opts.word && !state.byWord[opts.word] && !state.extraLoaded) {
+    } else if (opts.word && !state.byWord[opts.word]) {
       state.reader.scope = 'all';
       overlay.querySelectorAll('.moe-dict-scope-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.moeScope === 'all');
       });
-      loadExtra().then(() => renderReaderContent());
+      if (!state.extraLoaded) {
+        loadExtra().then(() => renderReaderContent());
+      } else {
+        renderReaderContent();
+      }
     } else {
       renderReaderContent();
     }

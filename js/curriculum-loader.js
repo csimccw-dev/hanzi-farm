@@ -639,7 +639,7 @@ window.CurriculumLoader = (() => {
       const opts = shuffleArr(it.options.slice(0, 4));
       const ansIdx = opts.indexOf(it.idiom);
       if (ansIdx < 0) return;
-      const isWord = Boolean(it.isWordQuiz || book.gradeNum === 1);
+      const isWord = Boolean(it.isWordQuiz || book.gradeNum === 1 || (window.isNonIdiomWord && window.isNonIdiomWord(it.idiom)));
       normalizedCharQs.push({
         id: `dyn_id_${book.bookId}_${it.id}`,
         category: 'sentence',

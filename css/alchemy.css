@@ -4873,3 +4873,123 @@ body.alchemy-fullscreen .stat-pill {
     padding-right: 12px;
   }
 }
+
+/* Clickable Other-Option Meaning Chips & Callout inside #idiom-story-card */
+.idiom-other-opts-row {
+  align-items: start;
+}
+
+.idiom-other-opts-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.idiom-other-opts-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.idiom-other-opt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #A5B4FC;
+  background: rgba(255, 255, 255, 0.94);
+  color: #312E81;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(49, 46, 129, 0.08);
+  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.idiom-other-opt-chip:hover {
+  transform: translateY(-1px);
+  border-color: #6366F1;
+  background: #EEF2FF;
+}
+
+.idiom-other-opt-chip.active {
+  background: linear-gradient(135deg, #4338CA 0%, #3730A3 100%);
+  border-color: #312E81;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(67, 56, 202, 0.28);
+}
+
+.idiom-other-opt-chip.active rt.zy-rt {
+  color: #E0E7FF;
+}
+
+.idiom-opt-caret {
+  font-size: 0.8em;
+  opacity: 0.78;
+  transition: transform 0.14s ease;
+}
+
+.idiom-other-opt-chip.active .idiom-opt-caret {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+
+.idiom-other-opt-detail {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #C7D2FE;
+  border-left: 5px solid #6366F1;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1E293B;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(49, 46, 129, 0.08);
+}
+
+.idiom-other-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.idiom-other-detail-word {
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: #312E81;
+}
+
+.idiom-other-detail-speak {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #60A5FA;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.idiom-other-detail-speak:hover {
+  background: #DBEAFE;
+}
+
+.idiom-other-detail-meaning,
+.idiom-other-detail-ex {
+  font-size: 0.98rem;
+  line-height: 1.85;
+  color: #1E293B;
+  text-align: left;
+}
+
+.idiom-other-detail-ex {
+  margin-top: 4px;
+  color: #475569;
+  font-size: 0.94rem;
+}
