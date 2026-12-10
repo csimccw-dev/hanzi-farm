@@ -1,0 +1,597 @@
+/* ==================== V110 SITE-WIDE TRANSLUCENT FROSTED-GLASS UI ==================== */
+/* Lets the 2.5D background scenes, clouds, birds, flora, animals, and fireflies shine through UI chrome */
+/* while preserving crisp typography and zhuyin legibility across Desktop and Tablet. */
+
+/* 1. Global Top Navigation Bar & Buttons (All Pages) */
+body.grade-themed .top-bar,
+body.alchemy-fullscreen .top-bar,
+body.battle-fullscreen .top-bar {
+  background: rgba(16, 20, 42, 0.30) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border-color: rgba(253, 224, 71, 0.42) !important;
+}
+
+body.farm-themed .top-bar {
+  background: rgba(255, 252, 244, 0.36) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border-color: rgba(224, 198, 146, 0.64) !important;
+}
+
+.nav-icon-btn {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.nav-icon-btn.nav-home {
+  background: linear-gradient(135deg, rgba(254, 240, 138, 0.56) 0%, rgba(251, 191, 36, 0.50) 60%, rgba(245, 158, 11, 0.56) 100%) !important;
+  border-color: rgba(217, 119, 6, 0.85) !important;
+}
+
+.nav-icon-btn.nav-farm {
+  background: rgba(240, 253, 244, 0.46) !important;
+}
+.nav-icon-btn.nav-farm.is-current {
+  background: linear-gradient(135deg, rgba(220, 252, 231, 0.62), rgba(187, 247, 208, 0.58)) !important;
+}
+
+.nav-icon-btn.nav-alchemy {
+  background: rgba(245, 243, 255, 0.46) !important;
+}
+.nav-icon-btn.nav-alchemy.is-current {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.62), rgba(221, 214, 254, 0.58)) !important;
+}
+
+.nav-icon-btn.nav-battle {
+  background: rgba(255, 247, 237, 0.46) !important;
+}
+.nav-icon-btn.nav-battle.is-current {
+  background: linear-gradient(135deg, rgba(255, 237, 213, 0.62), rgba(254, 215, 170, 0.58)) !important;
+}
+
+.nav-icon-btn.is-locked {
+  background: rgba(255, 251, 235, 0.44) !important;
+}
+
+.top-lesson-pill {
+  background: rgba(234, 249, 241, 0.52) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body.battle-fullscreen .top-lesson-pill {
+  background: rgba(254, 243, 199, 0.56) !important;
+}
+
+.voice-guide-pill-btn {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.56), rgba(37, 99, 235, 0.60)) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.corner-menu-trigger {
+  background: rgba(255, 251, 235, 0.54) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* 2. Home Portal (#screen-grade) */
+body.grade-themed .portal-left-panel,
+body.grade-themed .portal-right-modes {
+  background: rgba(12, 20, 38, 0.36) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body.grade-themed .portal-step-box,
+body.grade-themed .portal-lesson-picker {
+  background: rgba(15, 23, 42, 0.34) !important;
+}
+
+body.grade-themed .portal-modes-pill {
+  background: rgba(15, 23, 42, 0.52) !important;
+}
+
+body.grade-themed .portal-pub-btn:not(.active),
+body.grade-themed .portal-sem-btn:not(.active),
+body.grade-themed .portal-grade-btn:not(.active),
+body.grade-themed .portal-lesson-btn:not(.checked),
+body.grade-themed .portal-range-select {
+  background: rgba(24, 35, 58, 0.44) !important;
+}
+
+body.grade-themed .portal-pub-btn.active[data-pub="kangxuan"] {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.80), rgba(59, 130, 246, 0.80)) !important;
+}
+
+body.grade-themed .portal-pub-btn.active[data-pub="hanlin"] {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.80), rgba(16, 185, 129, 0.80)) !important;
+}
+
+body.grade-themed .portal-pub-btn.active[data-pub="nanyi"] {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.80), rgba(245, 158, 11, 0.80)) !important;
+}
+
+body.grade-themed .portal-sem-btn.active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.80), rgba(244, 63, 94, 0.80)) !important;
+}
+
+body.grade-themed .portal-grade-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.84), rgba(251, 191, 36, 0.84)) !important;
+}
+
+body.grade-themed .portal-lesson-btn.checked {
+  background: rgba(124, 58, 237, 0.80) !important;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-farm {
+  background:
+    linear-gradient(95deg, rgba(6, 40, 32, 0.64) 0%, rgba(10, 58, 44, 0.50) 56%, rgba(6, 40, 32, 0.14) 100%),
+    url('../images/farm/zone-care.jpg?v=85') center right / cover no-repeat !important;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-alchemy {
+  background:
+    linear-gradient(95deg, rgba(28, 16, 58, 0.64) 0%, rgba(48, 24, 92, 0.50) 56%, rgba(28, 16, 58, 0.14) 100%),
+    url('../images/cards/card-potion.jpg?v=85') center right / cover no-repeat !important;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-battle {
+  background:
+    linear-gradient(95deg, rgba(48, 18, 16, 0.64) 0%, rgba(74, 28, 18, 0.50) 56%, rgba(48, 18, 16, 0.14) 100%),
+    url('../images/battle/battle-rpg-forest.jpg?v=85') center right / cover no-repeat !important;
+}
+
+body.grade-themed .portal-mode-icon-card.mode-petdex {
+  background:
+    linear-gradient(95deg, rgba(46, 14, 48, 0.64) 0%, rgba(74, 20, 68, 0.50) 56%, rgba(46, 14, 48, 0.14) 100%),
+    url('../images/pet-sanctuary-bg.jpg?v=85') center right / cover no-repeat !important;
+}
+
+/* 3. Animal Farm, Care, Blind Dictation & Gacha (#screen-farm, #screen-care, #screen-blind, #screen-gacha) */
+body.farm-themed .animal-dock,
+body.farm-themed .feed-dock,
+body.farm-themed .blind-stage-header,
+body.farm-themed .blind-arena-card,
+body.farm-themed .care-card,
+body.farm-themed .farm-hub-ribbon,
+body.farm-themed .writing-panel,
+body.farm-themed .stroke-card {
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.pano-welcome-bubble {
+  background: rgba(15, 23, 42, 0.50) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body.farm-themed .farm-banner {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body.farm-themed .farm-town-hub-btn {
+  background: rgba(254, 249, 195, 0.70) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.farm-quest-card.mode-stroke-feed,
+.farm-quest-card.mode-stroke-feed.guide-highlight {
+  background:
+    linear-gradient(95deg, rgba(6, 40, 32, 0.52) 0%, rgba(10, 58, 44, 0.38) 50%, rgba(6, 40, 32, 0.10) 100%),
+    url('../images/farm/zone-care.jpg?v=77') center right / cover no-repeat !important;
+}
+
+.farm-quest-card.mode-dictation-adopt,
+.farm-quest-card.mode-dictation-adopt.guide-highlight {
+  background:
+    linear-gradient(95deg, rgba(12, 26, 62, 0.52) 0%, rgba(16, 38, 86, 0.38) 50%, rgba(12, 26, 62, 0.10) 100%),
+    url('../images/farm/card-balloon.jpg?v=77') center right / cover no-repeat !important;
+}
+
+.gacha-station-card {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(28, 16, 44, 0.50) 0%,
+      rgba(46, 22, 16, 0.42) 44%,
+      rgba(16, 14, 30, 0.56) 100%
+    ),
+    url('../images/farm/card-gacha.jpg?v=85') center top / cover no-repeat !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.gacha-prize-group {
+  background: rgba(15, 23, 42, 0.42) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#gacha-station-card .balloon-item-btn {
+  background: rgba(30, 41, 59, 0.54) !important;
+}
+
+/* Keep Hanzi handwriting practice grids crisp & high-contrast */
+#writer-box,
+.blind-mi-grid-box {
+  background: rgba(255, 255, 255, 0.84) !important;
+}
+
+/* 4. Alchemy Hub, Sanctuary, Potion, Ore, Fusion & Idiom (#screen-alchemy) */
+.pet-hub-board {
+  background: rgba(38, 22, 62, 0.36) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.hub-top-strip {
+  background: rgba(24, 14, 46, 0.34) !important;
+}
+
+.quest-mode-card.mode-idiom {
+  background-image:
+    linear-gradient(95deg, rgba(46, 20, 10, 0.62) 0%, rgba(64, 28, 12, 0.48) 48%, rgba(46, 20, 10, 0.14) 100%),
+    url('../images/cards/card-idiom.jpg?v=40') !important;
+}
+
+.quest-mode-card.mode-potion {
+  background-image:
+    linear-gradient(95deg, rgba(6, 38, 30, 0.62) 0%, rgba(8, 52, 40, 0.48) 48%, rgba(6, 38, 30, 0.14) 100%),
+    url('../images/cards/card-potion.jpg?v=40') !important;
+}
+
+.quest-mode-card.mode-ore {
+  background-image:
+    linear-gradient(95deg, rgba(12, 24, 58, 0.62) 0%, rgba(16, 34, 78, 0.48) 48%, rgba(12, 24, 58, 0.14) 100%),
+    url('../images/cards/card-ore.jpg?v=40') !important;
+}
+
+.quest-mode-card.mode-fusion {
+  background-image:
+    linear-gradient(95deg, rgba(36, 14, 62, 0.62) 0%, rgba(50, 20, 86, 0.48) 48%, rgba(36, 14, 62, 0.14) 100%),
+    url('../images/cards/card-fusion.jpg?v=40') !important;
+}
+
+/* Left Drawers: Potion Cabinet, Ore Satchel, Spellbook & Idiom Panel */
+.rpg-left-drawer {
+  background: linear-gradient(180deg, rgba(32, 18, 56, 0.34) 0%, rgba(18, 10, 36, 0.40) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.drawer-back-hub-btn {
+  background: rgba(44, 24, 72, 0.38) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.drawer-stage-pill {
+  background: rgba(109, 40, 217, 0.42) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.drawer-speak-btn {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.50), rgba(37, 99, 235, 0.54)) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.drawer-gem-cell {
+  background: rgba(18, 12, 34, 0.28) !important;
+  border-color: rgba(253, 224, 71, 0.28) !important;
+}
+
+.drawer-gem-cell.unlocked {
+  background: rgba(58, 36, 94, 0.46) !important;
+}
+
+/* Pet Sanctuary Left & Right Panels & Bag Tiles */
+.pet-mgmt-left,
+.pet-mgmt-right {
+  background: rgba(24, 14, 46, 0.34) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.pet-page-hero-wrap,
+.pet-active-card {
+  background: radial-gradient(circle at 50% 35%, rgba(124, 58, 237, 0.34), rgba(16, 10, 32, 0.44)) !important;
+}
+
+.pet-wb-card {
+  background: rgba(34, 18, 62, 0.42) !important;
+}
+
+.pet-page-roster-cell,
+.pet-roster-cell {
+  background: rgba(26, 16, 48, 0.42) !important;
+}
+
+.pet-wb-stock {
+  background: rgba(15, 10, 28, 0.48) !important;
+}
+
+/* Alchemy Quest Hero Prompts, Word Comparison Cards & Explanation Bars */
+.quest-hero-card {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.62) 0%, rgba(254, 243, 199, 0.54) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.quest-hero-card.ore-hero {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.62) 0%, rgba(239, 246, 255, 0.54) 100%) !important;
+}
+
+.quest-hero-card.fusion-hero {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.62) 0%, rgba(245, 243, 255, 0.54) 100%) !important;
+}
+
+.quest-hero-card.idiom-hero {
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.62) 0%, rgba(253, 242, 248, 0.54) 100%) !important;
+}
+
+.quest-speak-btn {
+  background: rgba(239, 246, 255, 0.62) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemy-speak-mini {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemist-speech-bubble {
+  background: rgba(255, 255, 255, 0.56) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemist-speech-bubble.bubble-ok {
+  background: rgba(236, 253, 245, 0.64) !important;
+}
+
+.alchemist-speech-bubble.bubble-smoke {
+  background: rgba(254, 243, 199, 0.64) !important;
+}
+
+.alchemy-feedback {
+  background: rgba(255, 255, 255, 0.58) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.compare-pair-chip,
+.compare-word-card,
+.compare-summary-box,
+.idiom-story-card,
+.scroll-feedback {
+  background: rgba(255, 253, 248, 0.60) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.compare-word-card.solved {
+  background: linear-gradient(155deg, rgba(236, 253, 245, 0.72) 0%, rgba(209, 250, 229, 0.66) 100%) !important;
+}
+
+.compare-pick-btn,
+.idiom-option-btn,
+.rune-chip {
+  background: rgba(255, 255, 255, 0.64) !important;
+}
+
+.idiom-choice-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.64) 0%, rgba(253, 242, 248, 0.58) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.rune-chip.correct,
+.compare-pick-btn.correct,
+.idiom-option-btn.correct,
+.idiom-choice-btn.correct {
+  background: rgba(167, 243, 208, 0.76) !important;
+}
+
+.rune-chip.wrong,
+.compare-pick-btn.wrong,
+.idiom-option-btn.wrong,
+.idiom-choice-btn.wrong {
+  background: rgba(254, 202, 202, 0.76) !important;
+}
+
+.idiom-pet-preview {
+  background: rgba(24, 14, 46, 0.40) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemy-gem-award.potion-award {
+  background: radial-gradient(circle at 25% 50%, rgba(236, 72, 153, 0.44), rgba(46, 18, 68, 0.64)) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemy-gem-award.spell-award {
+  background: radial-gradient(circle at 25% 50%, rgba(6, 182, 212, 0.44), rgba(30, 27, 75, 0.64)) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alchemy-gem-award.pet-award {
+  background: radial-gradient(circle at 25% 50%, rgba(236, 72, 153, 0.48), rgba(49, 16, 66, 0.64)) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.compare-prog-pill,
+.fusion-tab-btn {
+  background: rgba(30, 18, 52, 0.48) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.fusion-tab-btn.active {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.78) 0%, rgba(168, 85, 247, 0.78) 100%) !important;
+}
+
+.potion-bottle-btn {
+  background: rgba(30, 18, 52, 0.48) !important;
+}
+
+/* 5. Battle Lobby, Arena & Result (#screen-battle) */
+.battle-squad-banner {
+  background: linear-gradient(135deg, rgba(19, 14, 38, 0.36) 0%, rgba(30, 22, 54, 0.30) 50%, rgba(19, 14, 38, 0.38) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-squad-eyebrow {
+  color: #FDE68A !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.78) !important;
+}
+
+.battle-squad-deck-title {
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.82) !important;
+}
+
+.battle-term-section.adventure-clean,
+.battle-dex-header,
+.battle-revenge-area {
+  background: linear-gradient(155deg, rgba(14, 24, 24, 0.36) 0%, rgba(18, 30, 38, 0.32) 55%, rgba(16, 20, 34, 0.40) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-pet-trio-card::before {
+  opacity: 0.08 !important;
+}
+
+.battle-pet-trio-card {
+  background: rgba(255, 253, 246, 0.50) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-pet-trio-card.is-active {
+  background: linear-gradient(180deg, rgba(255, 251, 235, 0.70), rgba(254, 243, 199, 0.66)) !important;
+}
+
+.battle-squad-banner .battle-squad-pet-card {
+  background: rgba(255, 253, 245, 0.54) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-squad-banner .battle-overall-stats,
+.battle-book-pill {
+  background: rgba(255, 251, 235, 0.60) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-tab-btn:not(.active) {
+  background: rgba(15, 23, 42, 0.44) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-stage-card,
+.battle-weakspot-card {
+  background: linear-gradient(150deg, rgba(255, 253, 247, 0.60) 0%, rgba(254, 249, 235, 0.54) 100%) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.battle-stage-card[data-stage-id="stage-typo"],
+.battle-weakspot-card[data-cat="typo"] {
+  background: linear-gradient(148deg, rgba(236, 253, 245, 0.60) 0%, rgba(209, 250, 229, 0.52) 55%, rgba(240, 253, 244, 0.60) 100%) !important;
+}
+
+.battle-stage-card[data-stage-id="stage-phonetic"],
+.battle-weakspot-card[data-cat="phonetic"],
+.battle-weakspot-card[data-cat="phonetic-vocab"] {
+  background: linear-gradient(148deg, rgba(239, 246, 255, 0.60) 0%, rgba(219, 234, 254, 0.52) 55%, rgba(224, 242, 254, 0.60) 100%) !important;
+}
+
+.battle-weakspot-card[data-cat="rhetoric"],
+.battle-weakspot-card[data-cat="sentence"],
+.battle-weakspot-card[data-cat="sentence-rhetoric"] {
+  background: linear-gradient(148deg, rgba(245, 243, 255, 0.60) 0%, rgba(237, 233, 254, 0.52) 55%, rgba(250, 232, 255, 0.60) 100%) !important;
+}
+
+.battle-weakspot-card[data-cat="reading"],
+.battle-weakspot-card[data-cat="vocab"] {
+  background: linear-gradient(148deg, rgba(255, 251, 235, 0.62) 0%, rgba(254, 240, 138, 0.44) 55%, rgba(252, 231, 243, 0.60) 100%) !important;
+}
+
+.battle-stage-card[data-stage-id="stage-review"] {
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.64) 0%, rgba(253, 230, 138, 0.46) 55%, rgba(252, 231, 243, 0.60) 100%) !important;
+}
+
+.dex-card {
+  background: rgba(255, 255, 255, 0.60) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.dex-card.undiscovered {
+  background: rgba(241, 245, 249, 0.48) !important;
+}
+
+.battle-question-card,
+.battle-result-card {
+  background: linear-gradient(180deg, rgba(255, 253, 246, 0.64) 0%, rgba(255, 250, 236, 0.60) 100%) !important;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.battle-q-prompt.is-typo-inline,
+.battle-passage-box {
+  background: rgba(255, 253, 247, 0.64) !important;
+}
+
+.battle-opt-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 251, 240, 0.62) 100%) !important;
+}
+
+.battle-opt-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 251, 235, 0.78) 0%, rgba(254, 243, 199, 0.74) 100%) !important;
+}
+
+.battle-tutor-box {
+  background: linear-gradient(135deg, rgba(239, 246, 255, 0.68), rgba(240, 249, 255, 0.68)) !important;
+}
+
+.battle-result-breakdown {
+  background: rgba(248, 250, 252, 0.64) !important;
+}
+
+.actor-hud {
+  background: rgba(15, 23, 42, 0.50) !important;
+}
+
+.battle-potion-belt {
+  background: rgba(24, 38, 18, 0.48) !important;
+}
+
+.battle-potion-btn {
+  background: rgba(255, 255, 255, 0.62) !important;
+}
+
+.battle-arena-topbar {
+  background: rgba(16, 24, 34, 0.44) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
