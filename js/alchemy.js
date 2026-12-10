@@ -29,13 +29,15 @@ window.AlchemyGame = (() => {
     fusionResolved: false,
     currentAttemptWrong: false,
     currentIdiomVariant: null,
+    lastLessonVariantKey: '',
     idiomSubMode: 'lesson',
     moeBopomofo: 'all',
     moeReviewMode: false,
     moeSessionSeen: new Set(),
     moeForcedWord: null,
     lessonForcedItem: null,
-    cycleNextVariant: false,
+    oreWordMeanings: null,
+    oreWordPromise: null,
     activeDrag: null
   };
 
@@ -143,7 +145,6 @@ window.AlchemyGame = (() => {
       idiomOtherOptDetail: document.getElementById('idiom-other-opt-detail'),
       idiomStoryFooter: document.getElementById('idiom-story-footer'),
       btnIdiomStoryOpenMoe: document.getElementById('btn-idiom-story-open-moe'),
-      btnIdiomAltVariant: document.getElementById('btn-idiom-alt-variant'),
       idiomFeedback: document.getElementById('idiom-feedback-box'),
       idiomTitleBanner: document.getElementById('idiom-title-banner'),
       idiomPetAward: document.getElementById('idiom-pet-award'),
@@ -2252,8 +2253,47 @@ window.AlchemyGame = (() => {
     }
   }
 
+  function loadOreWordMeanings() {
+    if (state.oreWordMeanings) return Promise.resolve(state.oreWordMeanings);
+    if (state.oreWordPromise) return state.oreWordPromise;
+    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=116')
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((obj) => {
+        state.oreWordMeanings = obj || {};
+        return state.oreWordMeanings;
+      })
+      .catch(() => {
+        state.oreWordMeanings = {};
+        return state.oreWordMeanings;
+      });
+    return state.oreWordPromise;
+  }
+
+  function getOreWordMeaning(word) {
+    const key = String(word || '').trim();
+    if (!key) return '';
+    if (state.oreWordMeanings && state.oreWordMeanings[key]) {
+      return state.oreWordMeanings[key];
+    }
+    if (typeof window.lookupOptionMeaning === 'function') {
+      const hit = window.lookupOptionMeaning(key, getIdiomData());
+      if (hit && hit.meaning) return hit.meaning;
+    }
+    return '';
+  }
+
   function renderOreCompareStage(item, myToken) {
     if (!els.oreCompareArena) return;
+    loadOreWordMeanings().then(() => {
+      if (myToken !== state.stageToken) return;
+      document.querySelectorAll('#ore-cmp-grid .ore-cmp-card.solved .compare-card-badge[data-word]').forEach((el) => {
+        const w = el.dataset.word || '';
+        const def = getOreWordMeaning(w);
+        if (def && !el.querySelector('.ore-solved-meaning')) {
+          el.innerHTML = `<div class="ore-solved-word">✅ ${escapeHtml(w)}</div><div class="ore-solved-meaning ${getRubyClass()}">${rubyHtml(def)}</div>`;
+        }
+      });
+    });
     const gemId = item.gemId || (SVG() ? SVG().pickGemForItem(item.id) : 'sapphire');
     const rubyCls = getRubyClass();
     els.oreLessonTag.textContent = item.lesson;
@@ -2331,7 +2371,13 @@ window.AlchemyGame = (() => {
               blankEl.textContent = entry.answer;
               blankEl.classList.add('filled');
             }
-            if (badgeEl) badgeEl.textContent = `✅ ${entry.word}`;
+            if (badgeEl) {
+              badgeEl.dataset.word = entry.word;
+              const def = getOreWordMeaning(entry.word);
+              badgeEl.innerHTML = def
+                ? `<div class="ore-solved-word">✅ ${escapeHtml(entry.word)}</div><div class="ore-solved-meaning ${rubyCls}">${rubyHtml(def)}</div>`
+                : `<div class="ore-solved-word">✅ ${escapeHtml(entry.word)}</div>`;
+            }
             solvedCount += 1;
             if (progPill) progPill.textContent = `📊 本頁進度：${solvedCount} / ${totalItems} 題`;
             window.FarmSound.ding();
@@ -2664,15 +2710,14 @@ window.AlchemyGame = (() => {
           <span class="mini-plus">＋</span>
           <div class="mini-stem-stone ${circle.stemVisualType ? `stem-${escapeHtml(circle.stemVisualType)}` : ''}">${stemHtml}</div>
         </div>
-        <div class="fusion-mini-layout-tag">${escapeHtml(layoutInfo.label)}</div>
         <div class="compare-word-text fusion-word-row ${getRubyClass()}">
           <span>${rubyHtml(t.before)}</span>${blankGroupHtml}<span>${rubyHtml(t.after)}</span>
           <button type="button" class="fusion-word-speak-btn" title="朗讀「${escapeHtml(t.resultWord)}」與詞義" aria-label="朗讀「${escapeHtml(t.resultWord)}」與詞義">🔊</button>
         </div>
-        <div class="fusion-clue-desc ${getRubyClass()}"><span class="fusion-clue-label">💡 詞義：</span><span class="fusion-clue-body">${rubyHtml(t.clue)}</span></div>
         <div class="compare-choice-row ${choiceRowClass}">
           ${shuffledRunes.map((r) => `<button type="button" class="compare-choice-btn rune-btn" data-rad="${escapeHtml(r.radical)}"><span class="mini-rune-ico">${escapeHtml(r.icon)}</span><span>${escapeHtml(r.radical)}</span></button>`).join('')}
         </div>
+        <div class="fusion-clue-desc ${getRubyClass()}"><span class="fusion-clue-label">💡 詞義：</span><span class="fusion-clue-body">${rubyHtml(t.clue)}</span></div>
       `;
 
       const radSlot = card.querySelector('.mini-rad-slot');
@@ -2738,21 +2783,7 @@ window.AlchemyGame = (() => {
               updateCrystalBadges();
               window.FarmSound.success();
               if (summaryEl) {
-                summaryEl.innerHTML = renderFusionSentenceSummaryHtml(tasks);
-                summaryEl.querySelectorAll('.fusion-note-speak-btn').forEach((sBtn) => {
-                  sBtn.addEventListener('click', (ev) => {
-                    ev.stopPropagation();
-                    window.FarmSound.unlockVoice();
-                    const line = sBtn.dataset.speak || '';
-                    if (!line) return;
-                    sBtn.classList.remove('speaking');
-                    void sBtn.offsetWidth;
-                    sBtn.classList.add('speaking');
-                    window.FarmSound.speak(line, () => {
-                      sBtn.classList.remove('speaking');
-                    }, { userInitiated: true });
-                  });
-                });
+                summaryEl.innerHTML = '';
               }
               setBubble(els.fusionBubble, `太神了！核心【${displayStem}】家族全部融合成功！習得【${spellMeta.name}】！`, 'bubble-ok');
               els.fusionFeedback.className = 'alchemy-feedback ok';
@@ -2844,7 +2875,7 @@ window.AlchemyGame = (() => {
       ? window.getFusionLayout(task.resultChar, circle.stem, task.answerRadical)
       : { layout: 'lr', label: '左右結構・部首在左 ＋ 聲旁在右', radPlaceholder: '＋左部首' };
     if (els.fusionLayoutHint) {
-      els.fusionLayoutHint.textContent = layoutInfo.label;
+      els.fusionLayoutHint.classList.add('hidden');
     }
     if (els.fusionEquation) {
       els.fusionEquation.className = `fusion-equation layout-${layoutInfo.layout}`;
@@ -3012,14 +3043,26 @@ window.AlchemyGame = (() => {
     if (els.idiomStorySynRow && els.idiomStorySynList) {
       const syns = Array.isArray(enriched.synonyms) ? enriched.synonyms : [];
       const ants = Array.isArray(enriched.antonyms) ? enriched.antonyms : [];
+      let inlineTipEl = els.idiomStorySynRow.querySelector('.idiom-rel-inline-tip');
+      if (inlineTipEl) inlineTipEl.remove();
       if (syns.length || ants.length) {
         const chips = [];
-        syns.forEach((w) => {
-          chips.push(`<button type="button" class="idiom-rel-chip syn" data-moe-jump="${escapeHtml(w)}">近義・${escapeHtml(w)}</button>`);
-        });
-        ants.forEach((w) => {
-          chips.push(`<button type="button" class="idiom-rel-chip ant" data-moe-jump="${escapeHtml(w)}">反義・${escapeHtml(w)}</button>`);
-        });
+        const pushRelChip = (cls, label, w) => {
+          const inDict = Boolean(dict && dict.getEntry(w));
+          const optInfo = (!inDict && typeof window.lookupOptionMeaning === 'function')
+            ? window.lookupOptionMeaning(w, getIdiomData())
+            : null;
+          if (inDict) {
+            chips.push(`<button type="button" class="idiom-rel-chip ${cls} is-link" data-moe-jump="${escapeHtml(w)}" title="在成語字典查看「${escapeHtml(w)}」">${label}・${escapeHtml(w)} ↗</button>`);
+          } else if (optInfo && optInfo.meaning) {
+            chips.push(`<button type="button" class="idiom-rel-chip ${cls} is-inline" data-rel-tip="${escapeHtml(w)}" title="點選查看釋義">${label}・${escapeHtml(w)} 💡</button>`);
+          } else {
+            chips.push(`<span class="idiom-rel-chip ${cls} is-plain">${label}・${escapeHtml(w)}</span>`);
+          }
+        };
+        syns.forEach((w) => pushRelChip('syn', '近義', w));
+        ants.forEach((w) => pushRelChip('ant', '反義', w));
+
         els.idiomStorySynList.innerHTML = chips.join('');
         els.idiomStorySynList.querySelectorAll('[data-moe-jump]').forEach((chip) => {
           chip.addEventListener('click', () => {
@@ -3030,6 +3073,29 @@ window.AlchemyGame = (() => {
                 onChallenge: launchMoeIdiomChallenge
               });
             }
+          });
+        });
+        els.idiomStorySynList.querySelectorAll('[data-rel-tip]').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const w = chip.dataset.relTip || '';
+            const wasActive = chip.classList.contains('active');
+            els.idiomStorySynList.querySelectorAll('[data-rel-tip]').forEach((c) => c.classList.remove('active'));
+            let tipBox = els.idiomStorySynList.querySelector('.idiom-rel-inline-tip');
+            if (wasActive) {
+              if (tipBox) tipBox.remove();
+              return;
+            }
+            chip.classList.add('active');
+            const info = typeof window.lookupOptionMeaning === 'function'
+              ? window.lookupOptionMeaning(w, getIdiomData())
+              : null;
+            if (!tipBox) {
+              tipBox = document.createElement('div');
+              tipBox.className = 'idiom-rel-inline-tip';
+              els.idiomStorySynList.appendChild(tipBox);
+            }
+            tipBox.className = `idiom-rel-inline-tip ${getRubyClass()}`;
+            tipBox.innerHTML = `<strong>${rubyHtml(w)}：</strong>${rubyHtml((info && info.meaning) || '')}`;
           });
         });
         els.idiomStorySynRow.classList.remove('hidden');
@@ -3247,27 +3313,39 @@ window.AlchemyGame = (() => {
     const prevVarIdx = save.lastVariantIdx && typeof save.lastVariantIdx[item.id] === 'number'
       ? save.lastVariantIdx[item.id]
       : -1;
-    const forceCycle = Boolean(state.cycleNextVariant);
-    state.cycleNextVariant = false;
     const itemVariants = Array.isArray(item.variants) ? item.variants : [];
-    const pickedVar = (forceCycle && itemVariants.length > 1)
-      ? {
-          index: (prevVarIdx + 1) % itemVariants.length,
-          variant: itemVariants[(prevVarIdx + 1) % itemVariants.length]
+    let pickedVar = null;
+    if (isMoeMode && typeof item.preselectedVariantIndex === 'number' && itemVariants[item.preselectedVariantIndex]) {
+      pickedVar = {
+        index: item.preselectedVariantIndex,
+        variant: itemVariants[item.preselectedVariantIndex]
+      };
+    } else if (!isMoeMode && itemVariants.length > 1) {
+      const diffKeyPool = itemVariants
+        .map((v, idx) => ({ v, idx }))
+        .filter(({ v, idx }) => idx !== prevVarIdx && v.key !== state.lastLessonVariantKey);
+      const nonPrevPool = itemVariants
+        .map((v, idx) => ({ v, idx }))
+        .filter(({ idx }) => idx !== prevVarIdx);
+      const pool = diffKeyPool.length > 0 ? diffKeyPool : (nonPrevPool.length > 0 ? nonPrevPool : itemVariants.map((v, idx) => ({ v, idx })));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      pickedVar = { index: pick.idx, variant: pick.v };
+      state.lastLessonVariantKey = pick.v.key || '';
+    } else if (typeof window.pickIdiomVariant === 'function') {
+      pickedVar = window.pickIdiomVariant(item, prevVarIdx);
+    } else {
+      pickedVar = {
+        index: 0,
+        variant: {
+          key: 'origin',
+          badge: '📖 典故猜成語',
+          question: item.question,
+          spokenQuestion: item.spokenQuestion,
+          exampleFull: '',
+          useOriginalClip: true
         }
-      : (typeof window.pickIdiomVariant === 'function'
-        ? window.pickIdiomVariant(item, prevVarIdx)
-        : {
-            index: 0,
-            variant: {
-              key: 'origin',
-              badge: '📖 典故猜成語',
-              question: item.question,
-              spokenQuestion: item.spokenQuestion,
-              exampleFull: '',
-              useOriginalClip: true
-            }
-          });
+      };
+    }
     state.currentIdiomVariant = pickedVar.variant;
     window.FarmStorage.setAlchemyLastVariant(state.gradeId, item.id, pickedVar.index);
 
@@ -3328,7 +3406,6 @@ window.AlchemyGame = (() => {
     els.idiomFeedback.classList.add('hidden');
     if (els.idiomTitleBanner) els.idiomTitleBanner.classList.add('hidden');
     els.idiomPetAward.classList.add('hidden');
-    if (els.btnIdiomAltVariant) els.btnIdiomAltVariant.classList.add('hidden');
     els.btnIdiomNext.classList.add('hidden');
     if (els.btnIdiomGoHub) els.btnIdiomGoHub.classList.add('hidden');
 
@@ -3400,7 +3477,11 @@ window.AlchemyGame = (() => {
           applyRubyClass(els.idiomStoryOrigin, true);
           const rawOrigin = displayItem.fullOrigin || displayItem.origin || '';
           const cleanOrigin = isWord ? rawOrigin.replace(/成語/g, '詞語') : rawOrigin;
-          els.idiomStoryOrigin.innerHTML = rubyHtml(cleanOrigin);
+          if (dict && typeof dict.renderPaginatedStory === 'function') {
+            dict.renderPaginatedStory(els.idiomStoryOrigin, cleanOrigin, (p) => rubyHtml(p));
+          } else {
+            els.idiomStoryOrigin.innerHTML = rubyHtml(cleanOrigin);
+          }
           renderOtherOptionsHelp(item);
           els.idiomStoryCard.classList.remove('hidden');
 
@@ -3430,9 +3511,6 @@ window.AlchemyGame = (() => {
           }
           const idStatus = !isMoeMode ? getModeScopeStatus('idiom') : { allDone: false };
           const idiomAllFinished = !isMoeMode && (wasReview ? state.reviewQueue.idiom.length === 0 : idStatus.allDone);
-          if (els.btnIdiomAltVariant) {
-            els.btnIdiomAltVariant.classList.toggle('hidden', itemVariants.length <= 1);
-          }
           els.btnIdiomNext.textContent = idiomAllFinished
             ? '🎉 查看本課達成總結 →'
             : (isWord ? '下一題詞語 →' : '下一題成語 →');
@@ -4061,21 +4139,6 @@ window.AlchemyGame = (() => {
         window.FarmSound.speak(text, null, { userInitiated: true });
       });
     }
-    if (els.btnIdiomAltVariant) {
-      els.btnIdiomAltVariant.addEventListener('click', () => {
-        window.FarmSound.unlockVoice();
-        window.FarmSound.strokeOk();
-        const cur = currentIdiom();
-        if (!cur) return;
-        state.cycleNextVariant = true;
-        if (state.idiomSubMode === 'moe' || cur.isMoeDict) {
-          state.moeForcedWord = cur.idiom;
-        } else {
-          state.lessonForcedItem = cur;
-        }
-        renderIdiomStage();
-      });
-    }
     if (els.btnIdiomNext) {
       els.btnIdiomNext.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
@@ -4328,7 +4391,7 @@ window.AlchemyGame = (() => {
     const charsEl = document.getElementById('fusion-gift-chars');
     const confettiEl = document.getElementById('fusion-gift-confetti');
     const nextBtn = document.getElementById('btn-fusion-gift-next');
-    const closeBtn = document.getElementById('btn-fusion-gift-close');
+    const closeXBtn = document.getElementById('btn-fusion-gift-x');
 
     const allFinished = Boolean(opts && opts.allFinished);
     const fromReview = Boolean(opts && opts.fromReview);
@@ -4342,9 +4405,21 @@ window.AlchemyGame = (() => {
       spellIconEl.innerHTML = SVG().renderSpellSVG(spellId, false);
     }
     if (charsEl) {
-      charsEl.innerHTML = (tasks || []).map((tk) => (
-        `<span class="fusion-gift-char-pill">✨ ${escapeHtml(tk.resultWord)}（${escapeHtml(tk.answerRadical)}＋${escapeHtml(circle.displayStem || circle.stem)}）</span>`
-      )).join('');
+      charsEl.innerHTML = renderFusionSentenceSummaryHtml(tasks);
+      charsEl.querySelectorAll('.fusion-note-speak-btn').forEach((sBtn) => {
+        sBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          window.FarmSound.unlockVoice();
+          const line = sBtn.dataset.speak || '';
+          if (!line) return;
+          sBtn.classList.remove('speaking');
+          void sBtn.offsetWidth;
+          sBtn.classList.add('speaking');
+          window.FarmSound.speak(line, () => {
+            sBtn.classList.remove('speaking');
+          }, { userInitiated: true });
+        });
+      });
     }
     if (confettiEl) {
       const syms = ['✨', '🌟', '💎', '🎉', '🔮', '🎀'];
@@ -4373,8 +4448,8 @@ window.AlchemyGame = (() => {
         if (els.btnFusionNext) els.btnFusionNext.click();
       };
     }
-    if (closeBtn) {
-      closeBtn.onclick = () => {
+    if (closeXBtn) {
+      closeXBtn.onclick = () => {
         overlay.classList.add('hidden');
       };
     }

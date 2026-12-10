@@ -28,6 +28,9 @@
     quizPool: [],
     quizPool4: [],
     quizPoolOther: [],
+    recentWords: [],
+    lastVariantKey: '',
+    seenPairKeys: new Set(),
     reader: {
       scope: 'main',
       bopomofo: 'all',
@@ -579,15 +582,118 @@
     };
   }
 
+  function splitStoryIntoPages(rawText) {
+    const clean = String(rawText || '').replace(/\r\n?/g, '\n').trim();
+    if (!clean) return [];
+    const blocks = clean.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const paras = [];
+    blocks.forEach((blk) => {
+      const sentences = blk.match(/[^。！？]+[。！？]+(?:」|』|》|）)?/g);
+      if (!sentences || sentences.length <= 2) {
+        paras.push(blk);
+        return;
+      }
+      let idx = 0;
+      if (/^典源出處[：:]/.test(sentences[0]) && sentences.length > 2) {
+        paras.push(sentences[0].trim());
+        idx = 1;
+      }
+      let cur = '';
+      let cnt = 0;
+      for (; idx < sentences.length; idx += 1) {
+        const s = sentences[idx].trim();
+        if (!s) continue;
+        if (cur && (cnt >= 2 || (cur.length + s.length > 92 && cur.length >= 42))) {
+          paras.push(cur.trim());
+          cur = s;
+          cnt = 1;
+        } else {
+          cur += s;
+          cnt += 1;
+        }
+      }
+      if (cur.trim()) paras.push(cur.trim());
+    });
+
+    const pages = [];
+    let curPage = [];
+    let curChars = 0;
+    paras.forEach((p) => {
+      if (curPage.length > 0 && (curPage.length >= 2 || (curChars + p.length > 195 && curChars >= 85))) {
+        pages.push(curPage);
+        curPage = [p];
+        curChars = p.length;
+      } else {
+        curPage.push(p);
+        curChars += p.length;
+      }
+    });
+    if (curPage.length > 0) pages.push(curPage);
+    return pages;
+  }
+
+  function renderPaginatedStory(containerEl, rawText, renderHtmlFn) {
+    if (!containerEl) return;
+    const text = String(rawText || '').trim();
+    const renderPara = typeof renderHtmlFn === 'function' ? renderHtmlFn : (s) => escapeHtml(s);
+    const pages = splitStoryIntoPages(text);
+    if (pages.length === 0) {
+      containerEl.innerHTML = '';
+      return;
+    }
+    if (pages.length === 1) {
+      containerEl.innerHTML = `<div class="story-pages-body">${pages[0].map((p) => `<p class="story-para">${renderPara(p)}</p>`).join('')}</div>`;
+      return;
+    }
+
+    let pageIdx = 0;
+    let expandAll = false;
+    const render = () => {
+      const visibleParas = expandAll ? pages.flat() : (pages[pageIdx] || []);
+      const bodyHtml = `<div class="story-pages-body">${visibleParas.map((p) => `<p class="story-para">${renderPara(p)}</p>`).join('')}</div>`;
+      const pagerHtml = expandAll
+        ? `<div class="story-pager-bar"><span class="story-page-info">共 ${pages.length} 段頁（已展開）</span><button type="button" class="story-pager-btn is-toggle" data-story-act="toggle">📄 分頁閱讀</button></div>`
+        : `<div class="story-pager-bar">` +
+            `<button type="button" class="story-pager-btn" data-story-act="prev"${pageIdx <= 0 ? ' disabled' : ''}>◀ 上一頁</button>` +
+            `<span class="story-page-info">第 ${pageIdx + 1} / ${pages.length} 頁</span>` +
+            `<button type="button" class="story-pager-btn" data-story-act="next"${pageIdx >= pages.length - 1 ? ' disabled' : ''}>下一頁 ▶</button>` +
+            `<button type="button" class="story-pager-btn is-toggle" data-story-act="toggle">📖 展開全部</button>` +
+          `</div>`;
+      containerEl.innerHTML = bodyHtml + pagerHtml;
+      containerEl.querySelectorAll('.story-pager-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.storyAct;
+          if (act === 'prev' && pageIdx > 0) pageIdx -= 1;
+          else if (act === 'next' && pageIdx < pages.length - 1) pageIdx += 1;
+          else if (act === 'toggle') expandAll = !expandAll;
+          render();
+        });
+      });
+    };
+    render();
+  }
+
   function pickNextMoeQuizItem(opts = {}) {
     if (!state.mainLoaded || state.quizPool.length === 0) return null;
     if (opts.forcedWord) {
       const forced = state.byWord[String(opts.forcedWord).trim()] || state.allByWord[String(opts.forcedWord).trim()];
-      if (forced) return buildQuizItem(forced);
+      if (forced) {
+        const qItem = buildQuizItem(forced);
+        if (qItem && Array.isArray(qItem.variants) && qItem.variants.length > 0) {
+          const unseen = qItem.variants.findIndex((v) => v.key !== state.lastVariantKey && !state.seenPairKeys.has(`${forced.id}::${v.key}`));
+          const diffKey = qItem.variants.findIndex((v) => v.key !== state.lastVariantKey);
+          const chosenIdx = unseen >= 0 ? unseen : (diffKey >= 0 ? diffKey : 0);
+          qItem.preselectedVariantIndex = chosenIdx;
+          const vk = qItem.variants[chosenIdx].key;
+          state.seenPairKeys.add(`${forced.id}::${vk}`);
+          state.lastVariantKey = vk;
+          state.recentWords = [forced.w, ...state.recentWords.filter((w) => w !== forced.w)].slice(0, 6);
+        }
+        return qItem;
+      }
     }
 
     const bop = opts.bopomofo || 'all';
-    const excludeSet = opts.excludeIds instanceof Set ? opts.excludeIds : new Set();
     const prog = getProgress();
     const masteredSet = new Set(prog.mastered);
     const wrongSet = new Set(prog.wrong);
@@ -597,22 +703,48 @@
       : state.quizPool.filter((it) => it.b === bop);
     if (scoped.length === 0) scoped = state.quizPool;
 
+    const cooldownWindow = scoped.length > 1 ? Math.min(6, scoped.length - 1) : 0;
+    const recentSlice = new Set(state.recentWords.slice(0, cooldownWindow));
+
+    const filterEligible = (pool) => {
+      const nonRecent = pool.filter((it) => !recentSlice.has(it.w));
+      return nonRecent.length > 0 ? nonRecent : pool;
+    };
+
+    let candidates = null;
     if (opts.reviewWrongOnly && wrongSet.size > 0) {
-      const wrongPool = scoped.filter((it) => wrongSet.has(String(it.id)) && !excludeSet.has(`moe_dict_${it.id}`));
-      if (wrongPool.length > 0) {
-        return buildQuizItem(wrongPool[Math.floor(Math.random() * wrongPool.length)]);
-      }
+      const wrongPool = filterEligible(scoped.filter((it) => wrongSet.has(String(it.id))));
+      if (wrongPool.length > 0) candidates = wrongPool;
     }
 
-    let candidates = scoped.filter((it) => !masteredSet.has(String(it.id)) && !excludeSet.has(`moe_dict_${it.id}`));
-    if (candidates.length === 0) {
-      candidates = scoped.filter((it) => !excludeSet.has(`moe_dict_${it.id}`));
+    if (!candidates) {
+      const unmastered = filterEligible(scoped.filter((it) => !masteredSet.has(String(it.id))));
+      candidates = unmastered.length > 0 ? unmastered : filterEligible(scoped);
     }
-    if (candidates.length === 0) {
-      candidates = scoped;
-    }
+
+    // Prefer entries that still have unseen variant keys so every question type blends naturally across the deck
+    const hasUnseenPair = (it) => !state.seenPairKeys.has(`${it.id}::origin`) || !state.seenPairKeys.has(`${it.id}::cloze1`) || !state.seenPairKeys.has(`${it.id}::synonym`);
+    const freshPool = candidates.filter(hasUnseenPair);
+    if (freshPool.length > 0) candidates = freshPool;
+
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-    return buildQuizItem(chosen);
+    const qItem = buildQuizItem(chosen);
+    if (qItem && Array.isArray(qItem.variants) && qItem.variants.length > 0) {
+      let pool = qItem.variants.map((v, idx) => ({ v, idx }))
+        .filter(({ v }) => !state.seenPairKeys.has(`${chosen.id}::${v.key}`));
+      if (pool.length === 0) {
+        qItem.variants.forEach((v) => state.seenPairKeys.delete(`${chosen.id}::${v.key}`));
+        pool = qItem.variants.map((v, idx) => ({ v, idx }));
+      }
+      const nonAdjacent = pool.filter(({ v }) => v.key !== state.lastVariantKey);
+      const pickFrom = nonAdjacent.length > 0 ? nonAdjacent : pool;
+      const picked = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+      qItem.preselectedVariantIndex = picked.idx;
+      state.seenPairKeys.add(`${chosen.id}::${picked.v.key}`);
+      state.lastVariantKey = picked.v.key;
+      state.recentWords = [chosen.w, ...state.recentWords.filter((w) => w !== chosen.w)].slice(0, 6);
+    }
+    return qItem;
   }
 
   // ==================== MOE IDIOM E-BOOK READER MODAL ====================
@@ -726,7 +858,7 @@
     const base = state.reader.scope === 'all' ? state.allItems : state.mainItems;
     const bop = state.reader.bopomofo;
     const q = state.reader.query.toLowerCase();
-    return base.filter((it) => {
+    const matched = base.filter((it) => {
       if (bop !== 'all' && it.b !== bop) return false;
       if (!q) return true;
       return (
@@ -737,6 +869,16 @@
         (it.st && it.st.toLowerCase().includes(q))
       );
     });
+    if (!q) return matched;
+    const rank = (it) => {
+      const w = (it.w || '').toLowerCase();
+      if (w === q) return 0;
+      if (w.startsWith(q)) return 1;
+      if (w.includes(q)) return 2;
+      if ((it.u || it.d || '').toLowerCase().includes(q)) return 3;
+      return 4;
+    };
+    return matched.sort((a, b) => rank(a) - rank(b));
   }
 
   function renderReaderBopomofoBar(overlay) {
@@ -831,7 +973,7 @@
         html += `<div class="moe-dict-src-pill">📜 典源出處：${escapeHtml(entry.src)}</div>`;
       }
       if (entry.st) {
-        html += `<p class="moe-dict-text moe-dict-story-text">${rubyFormat(entry.st)}</p>`;
+        html += `<div class="moe-dict-text moe-dict-story-text" id="moe-dict-story-body"></div>`;
       }
       html += '</div>';
     }
@@ -879,6 +1021,11 @@
     }
 
     detailEl.innerHTML = html;
+
+    const storyBodyEl = detailEl.querySelector('#moe-dict-story-body');
+    if (storyBodyEl && entry.st) {
+      renderPaginatedStory(storyBodyEl, entry.st, rubyFormat);
+    }
 
     const speakBtn = detailEl.querySelector('#btn-moe-detail-speak');
     if (speakBtn) {
@@ -936,9 +1083,12 @@
       footerEl.textContent = `🏆 已挑戰掌握 ${prog.mastered.length} / ${state.mainItems.length || 1664} 條`;
     }
 
-    let selectedEntry = state.reader.selectedWord
+    const qLower = (state.reader.query || '').toLowerCase();
+    const exactMatch = qLower ? filtered.find((x) => x.w && x.w.toLowerCase() === qLower) : null;
+    let selectedEntry = exactMatch || (state.reader.selectedWord
       ? (filtered.find((x) => x.w === state.reader.selectedWord) || (state.reader.query ? null : getEntry(state.reader.selectedWord)))
-      : null;
+      : null);
+    if (exactMatch) state.reader.selectedWord = exactMatch.w;
     if (!selectedEntry && !state.reader.explicitWord && filtered.length > 0) {
       selectedEntry = filtered[0];
       state.reader.selectedWord = selectedEntry.w;
@@ -1063,6 +1213,7 @@
     buildQuizItem,
     auditAllQuizItems,
     pickNextMoeQuizItem,
+    renderPaginatedStory,
     openReader,
     closeReader
   };
