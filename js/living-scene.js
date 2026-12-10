@@ -180,6 +180,46 @@ window.LivingScene = (() => {
         { x: 0.665, y: 0.455, r: 7, phase: 2.9 }
       ]
     },
+    'alchemy-idiom': {
+      url: './images/scenes/v109/sanctuary-sky.jpg?v=109',
+      imgW: 1920,
+      imgH: 1080,
+      layeredHome: true,
+      bgPosX: 0.5, bgPosY: 0.5,
+      isSplitHome: false,
+      clouds: 0,
+      birds: 0,
+      particles: 'magic-sparks',
+      particleCount: 78,
+      lamps: [
+        { x: 0.1454, y: 0.2116, r: 92 },
+        { x: 0.4276, y: 0.2955, r: 78 },
+        { x: 0.8824, y: 0.1755, r: 96 }
+      ],
+      candles: [
+        { x: 0.0571, y: 0.6939, s: 13.0 },
+        { x: 0.1008, y: 0.7376, s: 11.5 },
+        { x: 0.5777, y: 0.3882, s: 10.5 },
+        { x: 0.8821, y: 0.3530, s: 11.0 },
+        { x: 0.9437, y: 0.7638, s: 12.5 }
+      ],
+      fireplaces: [
+        { x1: 0.174, y1: 0.562, x2: 0.285, y2: 0.742, isMain: true, sparkCount: 15, lightR: 210 }
+      ],
+      potionGlows: [
+        // Soft stationary luminescence on the 4 magical pet eggs in their warming nests
+        { x: 0.496, y: 0.708, r: 44, phase: 0.3, glow: '56, 189, 248', rim: '#E0F2FE' },
+        { x: 0.628, y: 0.680, r: 42, phase: 1.4, glow: '251, 146, 60', rim: '#FEF3C7' },
+        { x: 0.731, y: 0.768, r: 44, phase: 2.5, glow: '52, 211, 153', rim: '#D1FAE5' },
+        { x: 0.850, y: 0.720, r: 46, phase: 3.4, glow: '192, 132, 252', rim: '#F3E8FF' }
+      ],
+      stars: [
+        { x: 0.720, y: 0.235, r: 8, phase: 0.3 },
+        { x: 0.765, y: 0.320, r: 9, phase: 1.5 },
+        { x: 0.705, y: 0.420, r: 7, phase: 2.8 },
+        { x: 0.755, y: 0.505, r: 8, phase: 3.6 }
+      ]
+    },
     'alchemy-pets': {
       url: './images/scenes/v109/sanctuary-sky.jpg?v=109',
       imgW: 1920,
@@ -1834,9 +1874,10 @@ window.LivingScene = (() => {
   ];
 
   function assetUrl(file) {
-    if (file.startsWith('./') || file.startsWith('v107/') || file.startsWith('v109/')) {
-      return file.startsWith('./') ? file : (file.startsWith('v107/') ? `./images/grade/${file}?v=108` : `./images/scenes/${file}?v=109`);
-    }
+    if (file.startsWith('./')) return file;
+    if (file.startsWith('v107/')) return `./images/grade/${file}?v=108`;
+    if (file.startsWith('v122/')) return `./images/scenes/${file}?v=122`;
+    if (file.startsWith('v109/')) return `./images/scenes/${file}?v=109`;
     return `./images/grade/v107/${file}?v=108`;
   }
 
@@ -1964,6 +2005,18 @@ window.LivingScene = (() => {
       animals: [
         { key: 'fox', x: 1755, y: 1055, w: 190, h: 176, breatheDur: 3.8, blinkIn: 1.7, turnIn: 3.2, aura: true }
       ],
+      fg: []
+    },
+    'alchemy-idiom': {
+      sky: 'v109/sanctuary-sky.jpg',
+      main: 'v122/alchemy-idiom-interior.png',
+      clouds: [
+        { plane: 'far', file: 'cloud-3.png', x: 1140, y: 190, w: 260, speed: 14.0, op: 0.64, bobAmp: 4, phase: 0.3, minX: 960, maxX: 1600 },
+        { plane: 'far', file: 'cloud-3.png', x: 1320, y: 320, w: 295, speed: 18.0, op: 0.70, bobAmp: 4, phase: 1.8, minX: 960, maxX: 1600 },
+        { plane: 'far', file: 'cloud-3.png', x: 1450, y: 445, w: 255, speed: 12.5, op: 0.60, bobAmp: 3, phase: 3.2, minX: 960, maxX: 1600 }
+      ],
+      midFlora: [],
+      animals: [],
       fg: []
     },
     'alchemy-potion': {
@@ -2290,6 +2343,7 @@ window.LivingScene = (() => {
     }
     if (screenId === 'screen-alchemy' || body.classList.contains('alchemy-fullscreen')) {
       const sc = body.dataset.alchemyScene || 'hub';
+      if (sc === 'idiom') return 'alchemy-idiom';
       if (sc === 'pets') return 'alchemy-pets';
       if (sc === 'potion') return 'alchemy-potion';
       if (sc === 'ore') return 'alchemy-ore';

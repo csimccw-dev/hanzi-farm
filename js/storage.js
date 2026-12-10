@@ -209,9 +209,21 @@ window.FarmStorage = (() => {
     return out;
   }
 
+  const WIZARD_RANKS = [
+    { level: 0, icon: '🌱', name: '見習魔法學徒', cost: 0,  desc: '剛踏入魔法國語世界的初心學徒，答題與打怪就能收集 💎 鑽石！' },
+    { level: 1, icon: '✨', name: '初階魔導見習生', cost: 5,  desc: '學會基本魔力凝聚，開始穩定累積字詞與成語實力！' },
+    { level: 2, icon: '🔮', name: '星光魔法使',   cost: 10, desc: '能熟練駕馭星光魔力，陪伴魔法寵物一起成長！' },
+    { level: 3, icon: '📜', name: '博學詞彙導師', cost: 18, desc: '對生活詞語、多音字與成語典故都有紮實掌握！' },
+    { level: 4, icon: '💎', name: '秘境寶石魔導師', cost: 28, desc: '能分辨形近同音字並鍛造閃耀寶石的高手！' },
+    { level: 5, icon: '🌟', name: '聖殿大魔導師', cost: 40, desc: '掌握多重元素與進階語文知識的傑出魔導師！' },
+    { level: 6, icon: '👑', name: '皇家星辰賢者', cost: 60, desc: '受全王國敬重的語文賢者，與高階進化寵物並肩作戰！' },
+    { level: 7, icon: '🌈', name: '傳說國語魔法王', cost: 85, desc: '最高榮耀稱號！國語生字、詞語、成語與魔法全能王者！' }
+  ];
+
   function emptyAlchemyGrade() {
     return {
       crystals: 0,
+      rankLevel: 0,
       potions: [],
       ores: [],
       fusions: [],
@@ -253,6 +265,7 @@ window.FarmStorage = (() => {
     }
     return {
       crystals: typeof obj.crystals === 'number' ? obj.crystals : 0,
+      rankLevel: Math.min(WIZARD_RANKS.length - 1, Math.max(0, Number(obj.rankLevel) || 0)),
       potions: Array.isArray(obj.potions) ? obj.potions : [],
       ores: Array.isArray(obj.ores) ? obj.ores : [],
       fusions: Array.isArray(obj.fusions) ? obj.fusions : [],
@@ -1130,6 +1143,54 @@ window.FarmStorage = (() => {
     return true;
   }
 
+  function getWizardRankInfo(gradeId) {
+    const alch = getAlchemyState(gradeId);
+    const rankLevel = Math.min(WIZARD_RANKS.length - 1, Math.max(0, Number(alch.rankLevel) || 0));
+    const current = WIZARD_RANKS[rankLevel] || WIZARD_RANKS[0];
+    const next = WIZARD_RANKS[rankLevel + 1] || null;
+    const crystals = Math.max(0, Number(alch.crystals) || 0);
+    const isMax = !next;
+    const needed = next ? next.cost : 0;
+    const canUpgrade = Boolean(next && crystals >= next.cost);
+    const progressPct = next ? Math.min(100, Math.round((crystals / Math.max(1, next.cost)) * 100)) : 100;
+    return {
+      rankLevel,
+      current,
+      next,
+      isMax,
+      crystals,
+      needed,
+      canUpgrade,
+      progressPct,
+      ranks: WIZARD_RANKS
+    };
+  }
+
+  function upgradeWizardRank(gradeId) {
+    const root = loadRoot();
+    const { alch } = ensureAlchemyBucket(root, gradeId);
+    const rankLevel = Math.min(WIZARD_RANKS.length - 1, Math.max(0, Number(alch.rankLevel) || 0));
+    const current = WIZARD_RANKS[rankLevel] || WIZARD_RANKS[0];
+    const next = WIZARD_RANKS[rankLevel + 1] || null;
+    const crystals = Math.max(0, Number(alch.crystals) || 0);
+    if (!next) {
+      return { ok: false, reason: 'max_rank', info: getWizardRankInfo(gradeId) };
+    }
+    if (crystals < next.cost) {
+      return { ok: false, reason: 'not_enough_crystals', info: getWizardRankInfo(gradeId) };
+    }
+    alch.crystals = crystals - next.cost;
+    alch.rankLevel = next.level;
+    saveRoot(root);
+    return {
+      ok: true,
+      prevRank: current,
+      newRank: next,
+      remainingCrystals: alch.crystals,
+      info: getWizardRankInfo(gradeId)
+    };
+  }
+
   function unlockMagicPet(gradeId, petId) {
     if (!petId) return false;
     const root = loadRoot();
@@ -1814,6 +1875,9 @@ window.FarmStorage = (() => {
     recordAlchemyMistake,
     setAlchemyLastVariant,
     awardAlchemyTitle,
+    WIZARD_RANKS,
+    getWizardRankInfo,
+    upgradeWizardRank,
     getPetLevelInfo,
     getAllOwnedPets,
     unlockMagicPet,

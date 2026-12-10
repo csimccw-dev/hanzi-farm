@@ -890,22 +890,41 @@ body.alchemy-fullscreen .stat-pill {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .drawer-title {
   font-size: 0.9rem;
   font-weight: 900;
   color: #FDE68A;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
 }
 
 .drawer-crystal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.15;
   background: rgba(255, 255, 255, 0.14);
   border: 1.5px solid #FBBF24;
-  padding: 2px 9px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   font-weight: 900;
+  color: #FEF3C7;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.drawer-crystal:hover {
+  transform: translateY(-1px);
+  background: rgba(251, 191, 36, 0.24);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.4);
 }
 
 .drawer-stage-pill {
@@ -3616,7 +3635,7 @@ body.alchemy-fullscreen .stat-pill {
 
 .drawer-crystal {
   font-size: 1rem;
-  padding: 3px 10px;
+  padding: 4px 11px;
 }
 
 .drawer-stage-pill {
@@ -5115,4 +5134,238 @@ body.alchemy-fullscreen .stat-pill {
 /* v116: Spacing when clue sits below fusion choice buttons */
 .fusion-cmp-card .compare-choice-row + .fusion-clue-desc {
   margin-top: 8px;
+}
+
+/* v122: Clickable 💎 Crystal / Wizard Rank Trigger & Rank Upgrade Modal */
+.wizard-rank-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+button.wizard-title-badge.wizard-rank-trigger {
+  border: 1.5px solid rgba(255, 251, 235, 0.72);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.34);
+}
+
+button.wiz-sum-pill.wiz-crystal.wizard-rank-trigger {
+  font-family: inherit;
+}
+
+.alchemy-crystal-pill.wizard-rank-trigger:hover,
+.wizard-rank-trigger:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+}
+
+.can-rank-up {
+  border-color: #FDE047 !important;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.42), 0 0 16px rgba(251, 191, 36, 0.55) !important;
+  animation: rankReadyPulse 2s ease-in-out infinite;
+}
+
+@keyframes rankReadyPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.36), 0 0 14px rgba(251, 191, 36, 0.45); }
+  50% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.65), 0 0 22px rgba(251, 191, 36, 0.75); }
+}
+
+.rank-up-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.wizard-rank-card {
+  width: min(94vw, 620px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px 24px 22px;
+  background: linear-gradient(155deg, rgba(30, 21, 56, 0.96) 0%, rgba(49, 28, 86, 0.96) 55%, rgba(35, 22, 62, 0.97) 100%);
+  border: 2.5px solid rgba(251, 191, 36, 0.72);
+  color: #FFFBEB;
+  text-align: center;
+}
+
+.wizard-rank-card .fusion-gift-title {
+  color: #FEF3C7;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.wizard-rank-card .fusion-gift-sub {
+  color: #DDD6FE;
+  font-size: 0.94rem;
+  margin-bottom: 12px;
+}
+
+.wizard-rank-hero {
+  background: rgba(15, 10, 30, 0.52);
+  border: 1.5px solid rgba(251, 191, 36, 0.48);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.wizard-rank-current-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B, #FBBF24);
+  color: #3E1F04;
+  font-size: 1.18rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.wizard-rank-desc {
+  font-size: 0.92rem;
+  color: #FDE68A;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.wizard-rank-meter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #E0F2FE;
+  margin-bottom: 6px;
+}
+
+.wizard-rank-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.wizard-rank-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8 0%, #A855F7 55%, #FBBF24 100%);
+  transition: width 0.3s ease;
+}
+
+.wizard-rank-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wizard-rank-upgrade-btn {
+  width: 100%;
+  max-width: 380px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 2px solid #FEF08A;
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 1.08rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.42);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.wizard-rank-upgrade-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.wizard-rank-upgrade-btn:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  background: linear-gradient(135deg, #475569 0%, #334155 100%);
+  border-color: #94A3B8;
+  box-shadow: none;
+}
+
+.wizard-rank-feedback {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #86EFAC;
+  background: rgba(20, 83, 45, 0.55);
+  border: 1.5px solid #4ADE80;
+  border-radius: 12px;
+  padding: 6px 14px;
+}
+
+.wizard-rank-ladder {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  text-align: left;
+}
+
+.wizard-rank-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #E2E8F0;
+}
+
+.wizard-rank-step.is-unlocked {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #D1FAE5;
+}
+
+.wizard-rank-step.is-current {
+  background: rgba(245, 158, 11, 0.24);
+  border-color: #FBBF24;
+  color: #FEF3C7;
+}
+
+.wizard-rank-step.is-next {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.6);
+  color: #E0F2FE;
+}
+
+.wizard-rank-step-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wizard-rank-step-tag {
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 560px) {
+  .wizard-rank-ladder {
+    grid-template-columns: 1fr;
+  }
 }

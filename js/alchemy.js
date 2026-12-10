@@ -1150,6 +1150,17 @@ window.AlchemyGame = (() => {
     if (els.potionCrystalNum) els.potionCrystalNum.textContent = val;
     if (els.oreCrystalNum) els.oreCrystalNum.textContent = val;
     if (els.fusionCrystalNum) els.fusionCrystalNum.textContent = val;
+    if (els.petPageCrystalCount) els.petPageCrystalCount.textContent = val;
+
+    const rankInfo = (window.FarmStorage && typeof window.FarmStorage.getWizardRankInfo === 'function')
+      ? window.FarmStorage.getWizardRankInfo(state.gradeId)
+      : null;
+    const canRankUp = Boolean(rankInfo && rankInfo.canUpgrade);
+    if (els.wizardTitle) els.wizardTitle.classList.toggle('can-rank-up', canRankUp);
+    document.querySelectorAll('[data-open-rank-modal="1"]').forEach((trigger) => {
+      trigger.classList.toggle('can-rank-up', canRankUp);
+    });
+
     updateStageProgressPills(save);
     renderDrawerPotions(els.potionDrawerPotions);
     renderDrawerGems(els.oreDrawerGems);
@@ -1720,13 +1731,29 @@ window.AlchemyGame = (() => {
       els.hubCompanionAvatar.hidden = false;
     }
 
-    const earnedIds = save.earnedTitles || [];
-    const headline = pickHeadlineTitle(earnedIds);
+    const rankInfo = (window.FarmStorage && typeof window.FarmStorage.getWizardRankInfo === 'function')
+      ? window.FarmStorage.getWizardRankInfo(state.gradeId)
+      : null;
     if (els.wizardTitle) {
-      els.wizardTitle.textContent = headline ? `${headline.icon} ${headline.name}` : '🌱 見習寵物訓練家';
+      if (rankInfo) {
+        const upTag = rankInfo.canUpgrade
+          ? '<span class="rank-up-chip">⬆️ 可晉升</span>'
+          : (rankInfo.isMax ? '<span class="rank-up-chip" style="background:#7C3AED;">👑 滿階</span>' : '');
+        els.wizardTitle.innerHTML = `${rankInfo.current.icon} ${escapeHtml(rankInfo.current.name)}${upTag}`;
+        els.wizardTitle.classList.toggle('can-rank-up', Boolean(rankInfo.canUpgrade));
+      } else {
+        els.wizardTitle.textContent = '🌱 見習魔法學徒';
+      }
     }
+    const earnedIds = save.earnedTitles || [];
     if (els.wizardTitlesStrip) {
-      if (earnedIds.length === 0) {
+      if (rankInfo && rankInfo.next) {
+        const diff = Math.max(0, rankInfo.needed - rankInfo.crystals);
+        const nextCue = diff === 0
+          ? `🎉 鑽石夠了！點擊上方稱號或 💎 即可晉升「${rankInfo.next.name}」`
+          : `💎 擁有 ${rankInfo.crystals} 顆・再收集 ${diff} 顆可晉升「${rankInfo.next.icon} ${rankInfo.next.name}」`;
+        els.wizardTitlesStrip.textContent = nextCue;
+      } else if (earnedIds.length === 0) {
         els.wizardTitlesStrip.textContent = isG1
           ? '完成詞語冒險即可收服魔法寵物'
           : '完成成語冒險即可收服魔法寵物';
@@ -1737,7 +1764,7 @@ window.AlchemyGame = (() => {
           .filter(Boolean)
           .slice(-3)
           .map((t) => `${t.icon}${t.name}`);
-        els.wizardTitlesStrip.textContent = `已獲稱號(${earnedIds.length})：${names.join('・')}`;
+        els.wizardTitlesStrip.textContent = `已獲成就(${earnedIds.length})：${names.join('・')}`;
       }
     }
 
@@ -3975,8 +4002,130 @@ window.AlchemyGame = (() => {
     showView('pets');
   }
 
+  function renderWizardRankModal(feedbackMsg = '') {
+    const overlay = document.getElementById('wizard-rank-overlay');
+    if (!overlay || !window.FarmStorage || typeof window.FarmStorage.getWizardRankInfo !== 'function') return;
+    const info = window.FarmStorage.getWizardRankInfo(state.gradeId);
+
+    const badgeEl = document.getElementById('wizard-rank-current-badge');
+    const descEl = document.getElementById('wizard-rank-current-desc');
+    const cryEl = document.getElementById('wizard-rank-crystals-num');
+    const nextEl = document.getElementById('wizard-rank-next-label');
+    const fillEl = document.getElementById('wizard-rank-fill');
+    const btnUp = document.getElementById('btn-wizard-rank-upgrade');
+    const fbEl = document.getElementById('wizard-rank-feedback');
+    const ladderEl = document.getElementById('wizard-rank-ladder');
+
+    if (badgeEl) badgeEl.textContent = `${info.current.icon} ${info.current.name}`;
+    if (descEl) descEl.textContent = info.current.desc || '';
+    if (cryEl) cryEl.textContent = `💎 ${info.crystals}`;
+    if (nextEl) {
+      nextEl.textContent = info.isMax
+        ? '👑 已達最高魔法稱號！'
+        : `下一階：${info.next.icon} ${info.next.name}（需 ${info.needed} 💎）`;
+    }
+    if (fillEl) fillEl.style.width = `${info.progressPct}%`;
+    if (btnUp) {
+      if (info.isMax) {
+        btnUp.textContent = '🌈 已成為傳說國語魔法王！';
+        btnUp.disabled = true;
+      } else if (info.canUpgrade) {
+        btnUp.textContent = `⬆️ 花費 ${info.needed} 💎 晉升【${info.next.name}】！`;
+        btnUp.disabled = false;
+      } else {
+        const missing = Math.max(1, info.needed - info.crystals);
+        btnUp.textContent = `🔒 還差 ${missing} 💎 才能晉升【${info.next.name}】`;
+        btnUp.disabled = true;
+      }
+    }
+    if (fbEl) {
+      if (feedbackMsg) {
+        fbEl.textContent = feedbackMsg;
+        fbEl.classList.remove('hidden');
+      } else {
+        fbEl.textContent = '';
+        fbEl.classList.add('hidden');
+      }
+    }
+    if (ladderEl && Array.isArray(info.ranks)) {
+      ladderEl.innerHTML = info.ranks.map((rk) => {
+        const isCurrent = rk.level === info.rankLevel;
+        const isUnlocked = rk.level < info.rankLevel;
+        const isNext = info.next && rk.level === info.next.level;
+        const cls = isCurrent ? 'is-current' : (isUnlocked ? 'is-unlocked' : (isNext ? 'is-next' : ''));
+        const tag = isCurrent
+          ? '⭐ 目前稱號'
+          : (isUnlocked ? '✓ 已達成' : `💎 ${rk.cost} 晉升`);
+        return `
+          <div class="wizard-rank-step ${cls}">
+            <span class="wizard-rank-step-name"><span>${rk.icon}</span><span>${escapeHtml(rk.name)}</span></span>
+            <span class="wizard-rank-step-tag">${tag}</span>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  function openWizardRankModal() {
+    renderWizardRankModal('');
+    const overlay = document.getElementById('wizard-rank-overlay');
+    if (overlay) overlay.classList.remove('hidden');
+  }
+
+  function closeWizardRankModal() {
+    const overlay = document.getElementById('wizard-rank-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
   function init() {
     cacheEls();
+
+    const bindRankTrigger = (el) => {
+      if (!el || el.dataset.rankBound) return;
+      el.dataset.rankBound = '1';
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        window.FarmSound.unlockVoice();
+        window.FarmSound.strokeOk();
+        openWizardRankModal();
+      });
+      el.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          el.click();
+        }
+      });
+    };
+    bindRankTrigger(els.wizardTitle);
+    document.querySelectorAll('[data-open-rank-modal="1"]').forEach(bindRankTrigger);
+
+    const rankCloseBtn = document.getElementById('btn-wizard-rank-close');
+    if (rankCloseBtn) rankCloseBtn.addEventListener('click', closeWizardRankModal);
+    const rankOverlay = document.getElementById('wizard-rank-overlay');
+    if (rankOverlay) {
+      rankOverlay.addEventListener('click', (ev) => {
+        if (ev.target === rankOverlay) closeWizardRankModal();
+      });
+    }
+    const rankUpgradeBtn = document.getElementById('btn-wizard-rank-upgrade');
+    if (rankUpgradeBtn) {
+      rankUpgradeBtn.addEventListener('click', () => {
+        if (!window.FarmStorage || typeof window.FarmStorage.upgradeWizardRank !== 'function') return;
+        window.FarmSound.unlockVoice();
+        const res = window.FarmStorage.upgradeWizardRank(state.gradeId);
+        if (res && res.ok) {
+          window.FarmSound.success();
+          updateCrystalBadges();
+          renderHub();
+          renderWizardRankModal(`🎊 恭喜晉升為「${res.newRank.icon} ${res.newRank.name}」！（剩餘 ${res.remainingCrystals} 💎）`);
+          if (typeof window.FarmSound.speak === 'function') {
+            window.FarmSound.speak(`太棒了！你已經晉升為${res.newRank.name}！`, null, { userInitiated: true });
+          }
+        } else {
+          renderWizardRankModal('');
+        }
+      });
+    }
 
     document.querySelectorAll('[data-alchemy-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -4518,6 +4667,7 @@ window.AlchemyGame = (() => {
     const giftOverlayEl = document.getElementById('fusion-gift-overlay');
     if (giftOverlayEl) giftOverlayEl.classList.add('hidden');
     hideChallengeCompleteModal();
+    closeWizardRankModal();
     delete document.body.dataset.alchemyScene;
     if (els && els.btnHubTop) {
       els.btnHubTop.classList.add('hidden');
