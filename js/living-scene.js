@@ -114,6 +114,11 @@ window.LivingScene = (() => {
         { x: 0.695, y: 0.195, r: 9,  phase: 4.0 },
         { x: 0.905, y: 0.258, r: 9,  phase: 1.9 },
         { x: 0.580, y: 0.145, r: 8,  phase: 0.8 }
+      ],
+      lamps: [
+        { x: 0.2181, y: 0.6132, r: 34, strength: 0.55 },
+        { x: 0.2861, y: 0.6142, r: 34, strength: 0.55 },
+        { x: 0.7520, y: 0.5780, r: 44, strength: 0.48 }
       ]
     },
     'farm-page': {
@@ -128,6 +133,9 @@ window.LivingScene = (() => {
       birds: 4,
       particles: 'petals',
       particleCount: 72,
+      lamps: [
+        { x: 0.7612, y: 0.4962, r: 46, strength: 0.64 }
+      ],
       butterflies: [
         { x: 0.24, y: 0.78, c1: '#FDE047', c2: '#FB923C', speed: 1.05 },
         { x: 0.78, y: 0.75, c1: '#BAE6FD', c2: '#38BDF8', speed: 1.15 }
@@ -145,10 +153,18 @@ window.LivingScene = (() => {
       particles: 'alchemy-lamps',
       particleCount: 74,
       lamps: [
-        { x: 0.145, y: 0.195, r: 90 },
-        { x: 0.483, y: 0.215, r: 72 },
-        { x: 0.895, y: 0.165, r: 95 },
-        { x: 0.798, y: 0.725, r: 44 }
+        { x: 0.1463, y: 0.1787, r: 96 },
+        { x: 0.4834, y: 0.2695, r: 76 },
+        { x: 0.9046, y: 0.1184, r: 102 }
+      ],
+      candles: [
+        { x: 0.3032, y: 0.5019, s: 7.5 },
+        { x: 0.6010, y: 0.4374, s: 10.5 },
+        { x: 0.8024, y: 0.4204, s: 11.5 },
+        { x: 0.4069, y: 0.6082, s: 7.5 },
+        { x: 0.5445, y: 0.6097, s: 7.5 },
+        { x: 0.7981, y: 0.6806, s: 13.0 },
+        { x: 0.8887, y: 0.6506, s: 9.5 }
       ],
       potionGlows: [
         { x: 0.128, y: 0.270, r: 22, phase: 0.2, glow: '52, 211, 153', rim: '#A7F3D0' },
@@ -177,10 +193,12 @@ window.LivingScene = (() => {
       particles: 'magic-sparks',
       particleCount: 74,
       lamps: [
-        { x: 0.275, y: 0.405, r: 78 },
-        { x: 0.722, y: 0.405, r: 78 },
-        { x: 0.055, y: 0.380, r: 80 },
-        { x: 0.945, y: 0.380, r: 80 }
+        { x: 0.0609, y: 0.4021, r: 84 },
+        { x: 0.2012, y: 0.4523, r: 66 },
+        { x: 0.2763, y: 0.3977, r: 74 },
+        { x: 0.7235, y: 0.3981, r: 74 },
+        { x: 0.7984, y: 0.4532, r: 66 },
+        { x: 0.9405, y: 0.4023, r: 84 }
       ],
       castleSparkles: [
         { x: 0.068, y: 0.520, r: 12, phase: 0.5, core: '#E0F2FE', glow: '96, 165, 250' },
@@ -206,10 +224,21 @@ window.LivingScene = (() => {
       birds: 0,
       particles: 'potion-motes',
       particleCount: 82,
-      lamps: [
-        { x: 0.312, y: 0.415, r: 105 },
-        { x: 0.692, y: 0.415, r: 105 },
-        { x: 0.840, y: 0.395, r: 64 }
+      windowClouds: [
+        { x1: 0.273, y1: 0.270, x2: 0.354, y2: 0.568, speed: 0.016, seed: 0.4 },
+        { x1: 0.650, y1: 0.272, x2: 0.731, y2: 0.568, speed: 0.016, seed: 2.1 }
+      ],
+      lamps: [],
+      candles: [
+        { x: 0.1391, y: 0.4070, s: 10.5 },
+        { x: 0.1562, y: 0.4252, s: 8.5 },
+        { x: 0.8342, y: 0.4200, s: 9.0 },
+        { x: 0.8476, y: 0.4016, s: 10.5 },
+        { x: 0.8285, y: 0.5327, s: 8.5 },
+        { x: 0.8425, y: 0.5211, s: 10.0 },
+        { x: 0.5848, y: 0.6164, s: 10.5, isBurner: true },
+        { x: 0.6638, y: 0.6513, s: 11.5, isStove: true },
+        { x: 0.7145, y: 0.6468, s: 11.5, isStove: true }
       ],
       potionGlows: [
         { x: 0.095, y: 0.415, r: 28, phase: 0.4, glow: '52, 211, 153', rim: '#A7F3D0' },
@@ -230,10 +259,14 @@ window.LivingScene = (() => {
       particles: 'forge-embers',
       particleCount: 84,
       lamps: [
-        { x: 0.265, y: 0.585, r: 120 },
-        { x: 0.180, y: 0.340, r: 68 },
-        { x: 0.308, y: 0.330, r: 64 },
-        { x: 0.432, y: 0.415, r: 64 }
+        { x: 0.1799, y: 0.4549, r: 72 },
+        { x: 0.3080, y: 0.4598, r: 68 },
+        { x: 0.4303, y: 0.5135, r: 72 },
+        { x: 0.6852, y: 0.5036, r: 58 }
+      ],
+      fireplaces: [
+        { x1: 0.203, y1: 0.514, x2: 0.266, y2: 0.598, isMain: true, sparkCount: 16, lightR: 215 },
+        { x1: 0.218, y1: 0.648, x2: 0.262, y2: 0.688, isMain: false, sparkCount: 5, lightR: 92 }
       ],
       castleSparkles: [
         // Pure specular glints locked onto stationary cave & minecart crystals
@@ -258,10 +291,25 @@ window.LivingScene = (() => {
       particles: 'magic-sparks',
       particleCount: 84,
       lamps: [
-        { x: 0.130, y: 0.365, r: 78 },
-        { x: 0.254, y: 0.395, r: 68 },
-        { x: 0.746, y: 0.395, r: 68 },
-        { x: 0.865, y: 0.365, r: 78 }
+        { x: 0.1330, y: 0.2964, r: 84 },
+        { x: 0.2570, y: 0.4134, r: 68 },
+        { x: 0.7423, y: 0.4141, r: 68 },
+        { x: 0.8670, y: 0.2954, r: 84 },
+        { x: 0.1683, y: 0.8514, r: 64 },
+        { x: 0.4344, y: 0.7468, r: 46 }
+      ],
+      candles: [
+        { x: 0.1617, y: 0.5296, s: 9.5 },
+        { x: 0.8378, y: 0.5305, s: 9.5 },
+        { x: 0.0507, y: 0.7046, s: 12.0 },
+        { x: 0.0683, y: 0.7275, s: 11.0 },
+        { x: 0.0838, y: 0.7904, s: 9.5 },
+        { x: 0.1191, y: 0.9031, s: 11.0 },
+        { x: 0.1318, y: 0.9160, s: 9.5 },
+        { x: 0.8699, y: 0.8818, s: 11.0 },
+        { x: 0.8780, y: 0.9000, s: 8.5 },
+        { x: 0.8848, y: 0.8825, s: 10.5 },
+        { x: 0.9158, y: 0.7946, s: 10.5 }
       ],
       stars: [
         // Sparkling constellation stars through the glass dome & arches
@@ -648,6 +696,403 @@ window.LivingScene = (() => {
     ctx.restore();
   }
 
+  function sampleLampFlicker(t, seed) {
+    const w1 = Math.sin(t * 2.3 + seed * 1.7);
+    const w2 = Math.sin(t * 7.1 + seed * 3.1);
+    const w3 = Math.sin(t * 15.7 + seed * 5.3) * Math.sin(t * 4.3 + seed);
+    return 0.96 + 0.065 * w1 + 0.048 * w2 + 0.032 * w3;
+  }
+
+  function drawWindowStainedGlassClouds(ctx, win, pt, t) {
+    const pTL = pt(win.x1, win.y1);
+    const pBR = pt(win.x2, win.y2);
+    const x1 = pTL.x;
+    const y1 = pTL.y;
+    const x2 = pBR.x;
+    const y2 = pBR.y;
+    const w = x2 - x1;
+    const h = y2 - y1;
+    if (w < 8 || h < 8) return;
+    const cx = (x1 + x2) * 0.5;
+    const springY = y1 + h * 0.37;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x1, y2);
+    ctx.lineTo(x1, springY);
+    ctx.quadraticCurveTo(x1, y1 + h * 0.12, cx, y1);
+    ctx.quadraticCurveTo(x2, y1 + h * 0.12, x2, springY);
+    ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.clip();
+
+    // Subtle passing cloud-shadow veil between sunlit cloud banks
+    const veilSpan = w * 2.1;
+    const veilX = x1 - w * 0.55 + ((t * (win.speed || 0.016) * w * 6.5 + (win.seed || 0) * 47) % veilSpan);
+    ctx.globalCompositeOperation = 'multiply';
+    const sg = ctx.createRadialGradient(veilX, y1 + h * 0.48, w * 0.08, veilX, y1 + h * 0.48, w * 0.65);
+    sg.addColorStop(0, 'rgba(148, 163, 184, 0.14)');
+    sg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(x1 - 4, y1 - 4, w + 8, h + 8);
+
+    // 3 staggered puffy drifting sunlit clouds clipped tightly inside the gothic panes
+    ctx.globalCompositeOperation = 'screen';
+    const travel = w * 2.1;
+    for (let c = 0; c < 3; c += 1) {
+      const spd = (win.speed || 0.016) * w * (4.8 + c * 1.15);
+      const px = x1 - w * 0.55 + ((t * spd + c * (travel / 3) + (win.seed || 0) * 31) % travel);
+      const py = y1 + h * (0.28 + c * 0.22) + Math.sin(t * 0.6 + c * 1.7 + (win.seed || 0)) * (h * 0.015);
+      const puffs = [
+        { dx: -w * 0.18, dy: h * 0.015, r: w * 0.24 },
+        { dx: 0,         dy: -h * 0.02, r: w * 0.30 },
+        { dx: w * 0.19,  dy: h * 0.015, r: w * 0.22 }
+      ];
+      for (let k = 0; k < puffs.length; k += 1) {
+        const pf = puffs[k];
+        const cg = ctx.createRadialGradient(px + pf.dx, py + pf.dy, 2, px + pf.dx, py + pf.dy, pf.r);
+        cg.addColorStop(0, 'rgba(255, 253, 240, 0.34)');
+        cg.addColorStop(0.55, 'rgba(241, 245, 249, 0.16)');
+        cg.addColorStop(1, 'rgba(255, 253, 240, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(px + pf.dx, py + pf.dy, pf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFlickeringLamp(ctx, lp, pt, t, idx) {
+    const p = pt(lp.x, lp.y);
+    const flick = sampleLampFlicker(t, idx * 2.13 + lp.x * 11);
+    const strength = lp.strength != null ? lp.strength : 1.0;
+    const rad = lp.r * Math.min(1.25, p.scale) * (0.93 + 0.10 * (flick - 0.85));
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Outer warm ambient spill
+    const outerAlpha0 = Math.min(0.85, 0.30 * strength * flick);
+    const outerAlpha1 = Math.min(0.65, 0.14 * strength * flick);
+    const outerGrad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, rad);
+    outerGrad.addColorStop(0, `rgba(255, 241, 178, ${outerAlpha0.toFixed(3)})`);
+    outerGrad.addColorStop(0.45, `rgba(251, 191, 36, ${outerAlpha1.toFixed(3)})`);
+    outerGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = outerGrad;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner lantern filament/flame shimmer core
+    const ix = p.x + Math.sin(t * 9.5 + idx) * 0.7;
+    const iy = p.y + Math.cos(t * 11.3 + idx) * 0.6;
+    const innerR = Math.max(4, rad * 0.25);
+    const innerAlpha0 = Math.min(0.95, 0.58 * strength * flick);
+    const innerAlpha1 = Math.min(0.75, 0.22 * strength * flick);
+    const innerGrad = ctx.createRadialGradient(ix, iy, 1, ix, iy, innerR);
+    innerGrad.addColorStop(0, `rgba(255, 252, 232, ${innerAlpha0.toFixed(3)})`);
+    innerGrad.addColorStop(0.55, `rgba(253, 224, 71, ${innerAlpha1.toFixed(3)})`);
+    innerGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = innerGrad;
+    ctx.beginPath();
+    ctx.arc(ix, iy, innerR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCandleFlame(ctx, cd, pt, t, idx) {
+    const p = pt(cd.x, cd.y);
+    const scale = Math.min(1.3, p.scale);
+    const sz = (cd.s || 10) * scale;
+    const seed = idx * 3.17 + cd.x * 17;
+    const flick = 0.88 + 0.11 * Math.sin(t * 8.4 + seed)
+      + 0.08 * Math.sin(t * 17.9 + seed * 1.7)
+      + 0.05 * Math.sin(t * 27.3 + seed * 2.9);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (cd.isStove) {
+      // Glowing pulsing cauldron stove ember bed + compact upward licking tongues
+      const haloR = sz * 4.4 * (0.92 + 0.10 * flick);
+      const hg = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, haloR);
+      hg.addColorStop(0, `rgba(255, 196, 86, ${(0.34 * flick).toFixed(3)})`);
+      hg.addColorStop(0.5, `rgba(249, 115, 22, ${(0.14 * flick).toFixed(3)})`);
+      hg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bedGrad = ctx.createRadialGradient(p.x, p.y + sz * 0.15, 1, p.x, p.y + sz * 0.15, sz * 1.45);
+      bedGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.85 * flick).toFixed(3)})`);
+      bedGrad.addColorStop(0.55, `rgba(249, 115, 22, ${(0.72 * flick).toFixed(3)})`);
+      bedGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = bedGrad;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + sz * 0.15, sz * 1.35, sz * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let k = -1; k <= 1; k += 1) {
+        const lx = p.x + k * sz * 0.52;
+        const by = p.y + sz * 0.20;
+        const tf = 0.85 + 0.25 * Math.sin(t * (11.5 + k * 2.1) + seed + k);
+        const fh = sz * 0.92 * tf;
+        const fw = sz * 0.28;
+        const sw = Math.sin(t * 9.8 + seed + k * 1.4) * sz * 0.22;
+        const lg = ctx.createLinearGradient(lx, by, lx + sw, by - fh);
+        lg.addColorStop(0, 'rgba(249, 115, 22, 0.86)');
+        lg.addColorStop(0.55, 'rgba(251, 191, 36, 0.92)');
+        lg.addColorStop(1, 'rgba(254, 240, 138, 0.96)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(lx, by);
+        ctx.bezierCurveTo(lx - fw, by - fh * 0.35, lx - fw * 0.45 + sw * 0.5, by - fh * 0.78, lx + sw, by - fh);
+        ctx.bezierCurveTo(lx + fw * 0.45 + sw * 0.5, by - fh * 0.78, lx + fw, by - fh * 0.35, lx, by);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Layer 1: Local dancing candlelight halo
+    const haloR = sz * 5.2 * (0.92 + 0.12 * (flick - 0.88));
+    const hAlpha0 = Math.min(0.65, 0.26 * flick);
+    const hAlpha1 = Math.min(0.35, 0.10 * flick);
+    const hg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, haloR);
+    hg.addColorStop(0, `rgba(255, 214, 102, ${hAlpha0.toFixed(3)})`);
+    hg.addColorStop(0.5, `rgba(245, 158, 11, ${hAlpha1.toFixed(3)})`);
+    hg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layer 2: Animated teardrop outer flame pinned at candle wick
+    const by = p.y + sz * 0.42;
+    const fh = sz * (1.28 + 0.28 * (flick - 0.88) + 0.14 * flick);
+    const fw = sz * (0.36 + 0.05 * Math.sin(t * 11.2 + seed));
+    const sway = (Math.sin(t * 7.6 + seed) * 0.6 + Math.sin(t * 16.4 + seed * 2.1) * 0.4) * sz * 0.24;
+    const outerGrad = ctx.createLinearGradient(p.x, by, p.x + sway, by - fh);
+    outerGrad.addColorStop(0, cd.isBurner ? 'rgba(249, 115, 22, 0.86)' : 'rgba(255, 115, 20, 0.82)');
+    outerGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.90)');
+    outerGrad.addColorStop(1, 'rgba(254, 240, 138, 0.95)');
+    ctx.fillStyle = outerGrad;
+    ctx.beginPath();
+    ctx.moveTo(p.x, by);
+    ctx.bezierCurveTo(p.x - fw, by - fh * 0.34, p.x - fw * 0.55 + sway * 0.45, by - fh * 0.76, p.x + sway, by - fh);
+    ctx.bezierCurveTo(p.x + fw * 0.55 + sway * 0.45, by - fh * 0.76, p.x + fw, by - fh * 0.34, p.x, by);
+    ctx.fill();
+
+    // Layer 3: Incandescent inner white-gold flame heart
+    const ch = fh * 0.62;
+    const cw = fw * 0.54;
+    const cSway = sway * 0.65;
+    const cBy = by - sz * 0.08;
+    const coreGrad = ctx.createLinearGradient(p.x, cBy, p.x + cSway, cBy - ch);
+    coreGrad.addColorStop(0, '#FFFBEB');
+    coreGrad.addColorStop(1, 'rgba(254, 249, 195, 0.92)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.moveTo(p.x, cBy);
+    ctx.bezierCurveTo(p.x - cw, cBy - ch * 0.35, p.x - cw * 0.5 + cSway * 0.4, cBy - ch * 0.78, p.x + cSway, cBy - ch);
+    ctx.bezierCurveTo(p.x + cw * 0.5 + cSway * 0.4, cBy - ch * 0.78, p.x + cw, cBy - ch * 0.35, p.x, cBy);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawFireplaceFire(ctx, fp, pt, t, idx) {
+    const pTL = pt(fp.x1, fp.y1);
+    const pBR = pt(fp.x2, fp.y2);
+    const x1 = pTL.x;
+    const y1 = pTL.y;
+    const x2 = pBR.x;
+    const y2 = pBR.y;
+    const w = x2 - x1;
+    const h = y2 - y1;
+    if (w < 8 || h < 8) return;
+    const cx = (x1 + x2) * 0.5;
+    const scale = pTL.scale;
+
+    const firePower = 0.88 + 0.11 * Math.sin(t * 5.8 + idx)
+      + 0.08 * Math.sin(t * 13.7 + idx * 2.3)
+      + 0.06 * Math.sin(t * 22.4 + idx * 3.1);
+
+    // Pass 1: Unclipped ambient firelight spill onto masonry, anvil, and hearth floor
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const spillX = cx;
+    const spillY = y2 - h * 0.28;
+    const spillR = (fp.lightR || 200) * Math.min(1.25, scale) * (0.92 + 0.12 * (firePower - 0.88));
+    const spillGrad = ctx.createRadialGradient(spillX, spillY, Math.max(4, w * 0.12), spillX, spillY, spillR);
+    spillGrad.addColorStop(0, `rgba(255, 168, 52, ${(0.34 * firePower).toFixed(3)})`);
+    spillGrad.addColorStop(0.45, `rgba(234, 88, 12, ${(0.16 * firePower).toFixed(3)})`);
+    spillGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+    ctx.fillStyle = spillGrad;
+    ctx.beginPath();
+    ctx.arc(spillX, spillY, spillR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Pass 2: Clipped semicircular firebox arch interior
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x1, y2);
+    ctx.lineTo(x1, y1 + h * 0.45);
+    ctx.quadraticCurveTo(x1, y1, cx, y1);
+    ctx.quadraticCurveTo(x2, y1, x2, y1 + h * 0.45);
+    ctx.lineTo(x2, y2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Sub-layer 2a: Glowing burning firewood & charcoal ember bed
+    const bedY = y2 - h * 0.10;
+    const bedGrad = ctx.createRadialGradient(cx, bedY, w * 0.06, cx, bedY, w * 0.50);
+    bedGrad.addColorStop(0, `rgba(253, 224, 71, ${(0.72 * firePower).toFixed(3)})`);
+    bedGrad.addColorStop(0.45, `rgba(249, 115, 22, ${(0.64 * firePower).toFixed(3)})`);
+    bedGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+    ctx.fillStyle = bedGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, bedY, w * 0.48, h * 0.22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing incandescent log-coal hotspots
+    const coalCount = fp.isMain ? 6 : 4;
+    for (let c = 0; c < coalCount; c += 1) {
+      const frac = (c / Math.max(1, coalCount - 1)) - 0.5;
+      const hx = cx + frac * w * 0.66;
+      const hy = y2 - h * (0.06 + (c % 2) * 0.06);
+      const cPulse = 0.55 + 0.45 * Math.sin(t * (3.1 + c * 0.9) + c * 1.9 + idx);
+      const hr = w * (fp.isMain ? 0.14 : 0.16) * (0.8 + 0.3 * cPulse);
+      const hg = ctx.createRadialGradient(hx, hy, 1, hx, hy, hr);
+      hg.addColorStop(0, `rgba(255, 245, 190, ${(0.65 * cPulse).toFixed(3)})`);
+      hg.addColorStop(0.5, `rgba(249, 115, 22, ${(0.52 * cPulse).toFixed(3)})`);
+      hg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sub-layer 2b: Multi-tongue licking firewood flames
+    const drawTongue = (tx, baseY, bw, th, spd, ph, colors) => {
+      const surge = 0.84 + 0.26 * Math.sin(t * spd + ph) + 0.12 * Math.sin(t * (spd * 1.73) + ph * 2.1);
+      const fh = th * surge;
+      const midBend = Math.sin(t * (spd * 0.85) + ph) * w * 0.085;
+      const tipSway = Math.sin(t * (spd * 1.25) + ph * 1.6) * w * 0.11;
+      const fg = ctx.createLinearGradient(tx, baseY, tx + tipSway, baseY - fh);
+      fg.addColorStop(0, colors[0]);
+      fg.addColorStop(0.55, colors[1]);
+      fg.addColorStop(1, colors[2]);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(tx - bw * 0.5, baseY);
+      ctx.bezierCurveTo(
+        tx - bw * 0.62 + midBend, baseY - fh * 0.34,
+        tx - bw * 0.25 + tipSway * 0.55, baseY - fh * 0.72,
+        tx + tipSway, baseY - fh
+      );
+      ctx.bezierCurveTo(
+        tx + bw * 0.25 + tipSway * 0.55, baseY - fh * 0.72,
+        tx + bw * 0.62 + midBend, baseY - fh * 0.34,
+        tx + bw * 0.5, baseY
+      );
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const flameBaseY = y2 - h * 0.06;
+    if (fp.isMain) {
+      // Back/outer orange-red tongues
+      drawTongue(cx - w * 0.24, flameBaseY, w * 0.24, h * 0.60, 6.2, 0.3, ['rgba(234,88,12,0.72)', 'rgba(249,115,22,0.82)', 'rgba(251,191,36,0.92)']);
+      drawTongue(cx + w * 0.23, flameBaseY, w * 0.24, h * 0.58, 6.8, 1.9, ['rgba(234,88,12,0.72)', 'rgba(249,115,22,0.82)', 'rgba(251,191,36,0.92)']);
+      drawTongue(cx,            flameBaseY, w * 0.30, h * 0.74, 5.7, 3.1, ['rgba(234,88,12,0.78)', 'rgba(249,115,22,0.86)', 'rgba(251,191,36,0.95)']);
+      // Mid nimble amber-gold tongues
+      drawTongue(cx - w * 0.13, flameBaseY, w * 0.18, h * 0.56, 9.8, 0.9, ['rgba(245,158,11,0.82)', 'rgba(253,224,71,0.90)', 'rgba(254,249,195,0.95)']);
+      drawTongue(cx + w * 0.12, flameBaseY, w * 0.18, h * 0.55, 11.4, 2.5, ['rgba(245,158,11,0.82)', 'rgba(253,224,71,0.90)', 'rgba(254,249,195,0.95)']);
+      drawTongue(cx + w * 0.01, flameBaseY, w * 0.20, h * 0.64, 13.2, 4.2, ['rgba(245,158,11,0.86)', 'rgba(253,224,71,0.92)', 'rgba(255,251,235,0.96)']);
+      // Hot incandescent white-yellow inner core flames
+      drawTongue(cx - w * 0.05, flameBaseY + h * 0.02, w * 0.13, h * 0.42, 14.5, 1.4, ['rgba(254,240,138,0.88)', 'rgba(255,251,235,0.95)', 'rgba(255,255,255,0.98)']);
+      drawTongue(cx + w * 0.06, flameBaseY + h * 0.02, w * 0.12, h * 0.40, 15.8, 3.7, ['rgba(254,240,138,0.88)', 'rgba(255,251,235,0.95)', 'rgba(255,255,255,0.98)']);
+
+      // 3 detached rising flame wisps peeling upward from the main fire tips
+      for (let k = 0; k < 3; k += 1) {
+        const prog = (t * (1.1 + k * 0.25) + k * 0.37) % 1;
+        const wx = cx + Math.sin(prog * 6.0 + k * 2.1) * (w * 0.16) + (k - 1) * (w * 0.10);
+        const wy = y2 - h * (0.48 + prog * 0.46);
+        const wr = w * 0.055 * (1 - prog * 0.72);
+        const wa = (1 - prog) * 0.78;
+        if (wa > 0.04 && wr > 1) {
+          const wg = ctx.createRadialGradient(wx, wy, 0.5, wx, wy, wr * 1.9);
+          wg.addColorStop(0, `rgba(254, 240, 138, ${wa.toFixed(3)})`);
+          wg.addColorStop(0.55, `rgba(249, 115, 22, ${(wa * 0.7).toFixed(3)})`);
+          wg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.ellipse(wx, wy, wr, wr * 1.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else {
+      // Compact ash-pit burning ember flames
+      drawTongue(cx - w * 0.18, flameBaseY, w * 0.20, h * 0.56, 7.6, 0.7, ['rgba(234,88,12,0.78)', 'rgba(249,115,22,0.86)', 'rgba(251,191,36,0.92)']);
+      drawTongue(cx + w * 0.17, flameBaseY, w * 0.20, h * 0.54, 8.9, 2.3, ['rgba(234,88,12,0.78)', 'rgba(249,115,22,0.86)', 'rgba(251,191,36,0.92)']);
+      drawTongue(cx,            flameBaseY, w * 0.24, h * 0.66, 11.2, 1.5, ['rgba(245,158,11,0.86)', 'rgba(253,224,71,0.92)', 'rgba(255,251,235,0.96)']);
+      drawTongue(cx + w * 0.03, flameBaseY + h * 0.02, w * 0.13, h * 0.44, 14.0, 3.8, ['rgba(254,240,138,0.88)', 'rgba(255,251,235,0.95)', 'rgba(255,255,255,0.98)']);
+    }
+
+    // Sub-layer 2c: Rising glowing firewood sparks inside firebox chamber
+    const sparkCount = fp.sparkCount || 12;
+    for (let s = 0; s < sparkCount; s += 1) {
+      const spd = 0.52 + (s % 5) * 0.14;
+      const ph = s * 0.371 + idx * 1.3;
+      const prog = (t * spd + ph) % 1;
+      const sx = cx + ((s % 7) - 3) * (w * 0.095) + Math.sin(prog * 7 + ph) * (w * 0.14);
+      const sy = y2 - h * (0.14 + prog * 0.86);
+      const sa = Math.sin(prog * Math.PI) * 0.92;
+      const sr = (1.1 + (s % 3) * 0.6) * Math.max(0.7, scale);
+      if (sa > 0.05) {
+        const sg = ctx.createRadialGradient(sx, sy, 0.2, sx, sy, sr * 2.4);
+        sg.addColorStop(0, `rgba(255, 251, 235, ${sa.toFixed(3)})`);
+        sg.addColorStop(0.45, `rgba(251, 146, 60, ${(sa * 0.78).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Sub-layer 2d: Escaping chimney/hearth sparks rising gently above the arch lip (main firebox only)
+    if (fp.isMain) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let e = 0; e < 7; e += 1) {
+        const spd = 0.36 + (e % 3) * 0.11;
+        const ph = e * 0.43 + idx * 0.7;
+        const prog = (t * spd + ph) % 1;
+        const ex = cx + ((e % 5) - 2) * (w * 0.13) + Math.sin(prog * 6.5 + ph) * (w * 0.18);
+        const ey = (y1 + h * 0.32) - prog * (h * 0.78);
+        const ea = (1 - prog) * Math.min(1, prog * 4) * 0.78;
+        const er = (1.1 + (e % 2) * 0.5) * Math.max(0.7, scale);
+        if (ea > 0.05) {
+          const eg = ctx.createRadialGradient(ex, ey, 0.2, ex, ey, er * 2.3);
+          eg.addColorStop(0, `rgba(254, 240, 138, ${ea.toFixed(3)})`);
+          eg.addColorStop(0.5, `rgba(251, 146, 60, ${(ea * 0.7).toFixed(3)})`);
+          eg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.arc(ex, ey, er * 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   function renderViewportFx(w, h, t, dt, spec, imgEntry) {
     if (!bgCtxFX || !spec) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -682,6 +1127,13 @@ window.LivingScene = (() => {
       }
     }
 
+    // 1b) Clipped drifting clouds behind opaque stained-glass windows
+    if (spec.windowClouds && spec.windowClouds.length > 0) {
+      spec.windowClouds.forEach((win) => {
+        drawWindowStainedGlassClouds(ctx, win, pt, t);
+      });
+    }
+
     // 2) Diagonal soft forest/meadow sunbeams
     if (spec.sunbeams) {
       ctx.save();
@@ -703,23 +1155,25 @@ window.LivingScene = (() => {
       ctx.restore();
     }
 
-    // 3) Warm lantern ambient halos
-    if (spec.lamps && spec.lamps.length > 0) {
-      ctx.save();
-      spec.lamps.forEach((lp, i) => {
-        const p = pt(lp.x, lp.y);
-        const pulse = 0.74 + 0.26 * Math.sin(t * 2.5 + i * 1.7);
-        const rad = lp.r * Math.min(1.25, p.scale) * pulse;
-        const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, rad);
-        grad.addColorStop(0, 'rgba(255, 243, 185, 0.36)');
-        grad.addColorStop(0.45, 'rgba(251, 191, 36, 0.15)');
-        grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-        ctx.fill();
+    // 3a) Realistic burning-firewood fireplaces & hearth embers
+    if (spec.fireplaces && spec.fireplaces.length > 0) {
+      spec.fireplaces.forEach((fp, i) => {
+        drawFireplaceFire(ctx, fp, pt, t, i);
       });
-      ctx.restore();
+    }
+
+    // 3b) Warm flickering lanterns, sconces & lit barn/tower windows
+    if (spec.lamps && spec.lamps.length > 0) {
+      spec.lamps.forEach((lp, i) => {
+        drawFlickeringLamp(ctx, lp, pt, t, i);
+      });
+    }
+
+    // 3c) Flickering desk, shelf & wall candle flames
+    if (spec.candles && spec.candles.length > 0) {
+      spec.candles.forEach((cd, i) => {
+        drawCandleFlame(ctx, cd, pt, t, i);
+      });
     }
 
     // 4) Swaying tree canopy foliage clusters (left tree / forest corners only)
@@ -1457,8 +1911,9 @@ window.LivingScene = (() => {
       main: 'v109/farm-midground.png',
       clouds: [
         { plane: 'far', file: 'cloud-1.png', x: 110,  y: 52,  w: 390, speed: 12.0, op: 0.90, bobAmp: 5, phase: 0.3 },
-        { plane: 'far', file: 'cloud-2.png', x: 760,  y: 118, w: 430, speed: 14.5, op: 0.84, bobAmp: 6, phase: 2.0 },
-        { plane: 'far', file: 'cloud-1.png', x: 1410, y: 68,  w: 360, speed: 10.5, op: 0.82, bobAmp: 4, phase: 3.6 }
+        { plane: 'far', file: 'cloud-2.png', x: 640,  y: 118, w: 430, speed: 14.5, op: 0.84, bobAmp: 6, phase: 2.0 },
+        { plane: 'far', file: 'cloud-1.png', x: 1160, y: 68,  w: 360, speed: 10.5, op: 0.82, bobAmp: 4, phase: 3.6 },
+        { plane: 'far', file: 'cloud-2.png', x: 1620, y: 96,  w: 380, speed: 13.0, op: 0.80, bobAmp: 5, phase: 1.1 }
       ],
       midFlora: [
         { file: 'fg-grass-1.png',  x: 1160, y: 840, w: 165, dur: 4.0, amp: 5.8, skew: 2.2, delay: 0.5, cls: 'home-grass-sprite' },
@@ -1482,8 +1937,11 @@ window.LivingScene = (() => {
       sky: 'v109/sanctuary-sky.jpg',
       main: 'v109/sanctuary-interior.png',
       clouds: [
-        { plane: 'far', file: 'cloud-3.png', x: 520,  y: 345, w: 320, speed: 9.5,  op: 0.62, bobAmp: 4, phase: 0.6 },
-        { plane: 'far', file: 'cloud-3.png', x: 1080, y: 295, w: 290, speed: 12.0, op: 0.56, bobAmp: 4, phase: 2.4 }
+        { plane: 'far', file: 'cloud-3.png', x: 540,  y: 156, w: 255, speed: 12.5, op: 0.62, bobAmp: 3, phase: 0.3, minX: 280, maxX: 1410 },
+        { plane: 'far', file: 'cloud-3.png', x: 1010, y: 182, w: 245, speed: 15.0, op: 0.58, bobAmp: 3, phase: 2.1, minX: 280, maxX: 1410 },
+        { plane: 'far', file: 'cloud-3.png', x: 430,  y: 382, w: 310, speed: 13.5, op: 0.66, bobAmp: 4, phase: 0.9, minX: 280, maxX: 1410 },
+        { plane: 'far', file: 'cloud-3.png', x: 860,  y: 455, w: 325, speed: 16.5, op: 0.64, bobAmp: 4, phase: 2.6, minX: 280, maxX: 1410 },
+        { plane: 'far', file: 'cloud-3.png', x: 1230, y: 525, w: 280, speed: 11.5, op: 0.58, bobAmp: 4, phase: 4.0, minX: 280, maxX: 1410 }
       ],
       midFlora: [],
       animals: [
@@ -1498,7 +1956,9 @@ window.LivingScene = (() => {
       sky: 'v109/sanctuary-sky.jpg',
       main: 'v109/alchemy-hub-interior.png',
       clouds: [
-        { plane: 'far', file: 'cloud-3.png', x: 1180, y: 260, w: 310, speed: 10.0, op: 0.58, bobAmp: 4, phase: 1.1 }
+        { plane: 'far', file: 'cloud-3.png', x: 1100, y: 245, w: 255, speed: 14.0, op: 0.64, bobAmp: 4, phase: 0.4, minX: 960, maxX: 1520 },
+        { plane: 'far', file: 'cloud-3.png', x: 1280, y: 375, w: 280, speed: 18.5, op: 0.70, bobAmp: 4, phase: 1.9, minX: 960, maxX: 1520 },
+        { plane: 'far', file: 'cloud-3.png', x: 1410, y: 505, w: 245, speed: 12.5, op: 0.58, bobAmp: 3, phase: 3.4, minX: 960, maxX: 1520 }
       ],
       midFlora: [],
       animals: [
@@ -1533,8 +1993,11 @@ window.LivingScene = (() => {
       sky: 'v109/sanctuary-sky.jpg',
       main: 'v109/alchemy-fusion-interior.png',
       clouds: [
-        { plane: 'far', file: 'cloud-3.png', x: 460,  y: 195, w: 340, speed: 10.5, op: 0.54, bobAmp: 4, phase: 0.4 },
-        { plane: 'far', file: 'cloud-3.png', x: 1080, y: 460, w: 320, speed: 13.0, op: 0.52, bobAmp: 5, phase: 2.2 }
+        { plane: 'far', file: 'cloud-3.png', x: 240,  y: 56,  w: 340, speed: 13.0, op: 0.60, bobAmp: 4, phase: 0.4, minX: -40, maxX: 1680 },
+        { plane: 'far', file: 'cloud-3.png', x: 820,  y: 128, w: 360, speed: 16.0, op: 0.64, bobAmp: 4, phase: 1.7, minX: -40, maxX: 1680 },
+        { plane: 'far', file: 'cloud-3.png', x: 1340, y: 192, w: 310, speed: 11.5, op: 0.56, bobAmp: 4, phase: 3.1, minX: -40, maxX: 1680 },
+        { plane: 'far', file: 'cloud-3.png', x: 560,  y: 445, w: 320, speed: 14.5, op: 0.64, bobAmp: 4, phase: 2.2, minX: -40, maxX: 1680 },
+        { plane: 'far', file: 'cloud-3.png', x: 1160, y: 518, w: 300, speed: 18.0, op: 0.60, bobAmp: 5, phase: 3.8, minX: -40, maxX: 1680 }
       ],
       midFlora: [],
       animals: [
@@ -1562,8 +2025,9 @@ window.LivingScene = (() => {
       main: 'v109/battle-meadow-hd.png',
       clouds: [
         { plane: 'far', file: 'cloud-1.png', x: 120,  y: 54,  w: 390, speed: 12.0, op: 0.88, bobAmp: 5, phase: 0.2 },
-        { plane: 'far', file: 'cloud-2.png', x: 740,  y: 112, w: 430, speed: 15.0, op: 0.84, bobAmp: 6, phase: 1.7 },
-        { plane: 'far', file: 'cloud-1.png', x: 1380, y: 66,  w: 370, speed: 11.0, op: 0.80, bobAmp: 4, phase: 3.2 }
+        { plane: 'far', file: 'cloud-2.png', x: 620,  y: 112, w: 430, speed: 15.0, op: 0.84, bobAmp: 6, phase: 1.7 },
+        { plane: 'far', file: 'cloud-1.png', x: 1140, y: 66,  w: 370, speed: 11.0, op: 0.80, bobAmp: 4, phase: 3.2 },
+        { plane: 'far', file: 'cloud-2.png', x: 1580, y: 98,  w: 380, speed: 13.5, op: 0.82, bobAmp: 5, phase: 4.1 }
       ],
       midFlora: [],
       animals: [],
@@ -1640,7 +2104,10 @@ window.LivingScene = (() => {
       cImg.style.height = 'auto';
       cImg.style.opacity = String(c.op);
       (c.plane === 'mid' ? planeCloudsMid : planeCloudsFar).appendChild(cImg);
-      clouds.push({ el: cImg, x: c.x, baseY: c.y, w: c.w, speed: c.speed, bobAmp: c.bobAmp, phase: c.phase });
+      clouds.push({
+        el: cImg, x: c.x, baseY: c.y, w: c.w, speed: c.speed, bobAmp: c.bobAmp, phase: c.phase,
+        minX: c.minX, maxX: c.maxX
+      });
     });
 
     const planeMain = makePlane('home-plane-mid-meadow');
@@ -1753,8 +2220,10 @@ window.LivingScene = (() => {
     for (let i = 0; i < entry.clouds.length; i += 1) {
       const c = entry.clouds[i];
       c.x += c.speed * dt;
-      if (c.x > HOME_W + 90) {
-        c.x = -c.w - 90;
+      const wrapMax = (c.maxX != null) ? c.maxX : (HOME_W + 90);
+      const wrapMin = (c.minX != null) ? c.minX : (-c.w - 90);
+      if (c.x > wrapMax) {
+        c.x = wrapMin;
       }
       const cy = c.baseY + Math.sin(t * 0.55 + c.phase) * c.bobAmp;
       c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
@@ -2005,13 +2474,17 @@ window.LivingScene = (() => {
     getDiagnostics() {
       const activeEntry = activeStageKey ? sceneStages.get(activeStageKey) : null;
       return {
-        homeEngine: 'v109-2.5d-all-scenes',
+        homeEngine: 'v120-2.5d-living-flames-clouds',
         staticPlanesLocked: true,
         enabled,
         layeredHomeReady: Boolean(homeLayersWrap && !homeLayersWrap.classList.contains('hidden')),
         sceneKey: currentBgSpec ? currentBgSpec.key : null,
         activeSceneKey: activeStageKey,
         particleCount: bgParticles.length,
+        lampCount: currentBgSpec && currentBgSpec.lamps ? currentBgSpec.lamps.length : 0,
+        candleCount: currentBgSpec && currentBgSpec.candles ? currentBgSpec.candles.length : 0,
+        fireplaceCount: currentBgSpec && currentBgSpec.fireplaces ? currentBgSpec.fireplaces.length : 0,
+        windowCloudCount: currentBgSpec && currentBgSpec.windowClouds ? currentBgSpec.windowClouds.length : 0,
         homePlaneCount: activeEntry ? activeEntry.planes.length : 0,
         homeCloudCount: activeEntry ? activeEntry.clouds.length : 0,
         homeAnimalCount: activeEntry ? activeEntry.animals.length : 0,
