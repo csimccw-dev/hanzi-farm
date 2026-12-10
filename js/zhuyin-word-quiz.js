@@ -39,7 +39,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     correct: { word: '太陽', emoji: '☀️', bg: '#FEF3C7', zhuyin: 'ㄊㄞˋ ㄧㄤˊ' },
     distractors: [
       { word: '月亮', emoji: '🌙', bg: '#EDE9FE', zhuyin: 'ㄩㄝˋ ㄌㄧㄤˋ' },
-      { word: '星星', emoji: '⭐', bg: '#DBEAFE', zhuyin: 'ㄒㄧㄥ ㄒㄧㄥ' }
+      { word: '星星', emoji: '⭐', bg: '#DBEAFE', zhuyin: 'ㄒㄧㄥ ˙ㄒㄧㄥ' }
     ]
   },
   'ㄋ': {
@@ -203,7 +203,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
   'ㄡ': {
     correct: { word: '豆子', emoji: '🫘', bg: '#FEF3C7', zhuyin: 'ㄉㄡˋ ˙ㄗ' },
     distractors: [
-      { word: '芝麻', emoji: '🍙', bg: '#F1F5F9', zhuyin: 'ㄓ ㄇㄚˊ' },
+      { word: '芝麻', emoji: '🍙', bg: '#F1F5F9', zhuyin: 'ㄓ ˙ㄇㄚ' },
       { word: '花生', emoji: '🥜', bg: '#FFEDD5', zhuyin: 'ㄏㄨㄚ ㄕㄥ' }
     ]
   },
@@ -217,7 +217,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
   'ㄣ': {
     correct: { word: '門鈴', emoji: '🚪', bg: '#FFEDD5', zhuyin: 'ㄇㄣˊ ㄌㄧㄥˊ' },
     distractors: [
-      { word: '窗戶', emoji: '🪟', bg: '#DBEAFE', zhuyin: 'ㄔㄨㄤ ㄏㄨˋ' },
+      { word: '窗戶', emoji: '🪟', bg: '#DBEAFE', zhuyin: 'ㄔㄨㄤ ˙ㄏㄨ' },
       { word: '鑰匙', emoji: '🔑', bg: '#FEF3C7', zhuyin: 'ㄧㄠˋ ˙ㄕ' }
     ]
   },
@@ -239,11 +239,11 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     correct: { word: '耳朵', emoji: '👂', bg: '#FFEDD5', zhuyin: 'ㄦˇ ˙ㄉㄨㄛ' },
     distractors: [
       { word: '眼睛', emoji: '👀', bg: '#DBEAFE', zhuyin: 'ㄧㄢˇ ㄐㄧㄥ' },
-      { word: '嘴巴', emoji: '👄', bg: '#FEE2E2', zhuyin: 'ㄗㄨㄟˇ ㄅㄚ' }
+      { word: '嘴巴', emoji: '👄', bg: '#FEE2E2', zhuyin: 'ㄗㄨㄟˇ ˙ㄅㄚ' }
     ]
   },
   'ㄧ': {
-    correct: { word: '衣服', emoji: '👕', bg: '#DBEAFE', zhuyin: 'ㄧ ㄈㄨˊ' },
+    correct: { word: '衣服', emoji: '👕', bg: '#DBEAFE', zhuyin: 'ㄧ ˙ㄈㄨ' },
     distractors: [
       { word: '襪子', emoji: '🧦', bg: '#FCE7F3', zhuyin: 'ㄨㄚˋ ˙ㄗ' },
       { word: '手套', emoji: '🧤', bg: '#DCFCE7', zhuyin: 'ㄕㄡˇ ㄊㄠˋ' }
@@ -266,7 +266,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
 
   // ===== 第 4 課 拼讀與四聲調 =====
   'ㄅㄚ': {
-    correct: { word: '喇叭', emoji: '🎺', bg: '#FEF3C7', zhuyin: 'ㄌㄚˇ ㄅㄚ' },
+    correct: { word: '喇叭', emoji: '🎺', bg: '#FEF3C7', zhuyin: 'ㄌㄚˇ ˙ㄅㄚ' },
     distractors: [
       { word: '小鼓', emoji: '🥁', bg: '#FEE2E2', zhuyin: 'ㄒㄧㄠˇ ㄍㄨˇ' },
       { word: '鋼琴', emoji: '🎹', bg: '#F1F5F9', zhuyin: 'ㄍㄤ ㄑㄧㄣˊ' }
@@ -280,7 +280,7 @@ window.ZHUYIN_WORD_QUIZ_BANK = {
     ]
   },
   'ㄌㄚˇ': {
-    correct: { word: '喇叭', emoji: '📢', bg: '#FEF3C7', zhuyin: 'ㄌㄚˇ ㄅㄚ' },
+    correct: { word: '喇叭', emoji: '📢', bg: '#FEF3C7', zhuyin: 'ㄌㄚˇ ˙ㄅㄚ' },
     distractors: [
       { word: '時鐘', emoji: '⏰', bg: '#FEE2E2', zhuyin: 'ㄕˊ ㄓㄨㄥ' },
       { word: '電話', emoji: '☎️', bg: '#DBEAFE', zhuyin: 'ㄉㄧㄢˋ ㄏㄨㄚˋ' }

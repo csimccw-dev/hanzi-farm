@@ -1,7 +1,7 @@
 (() => {
   // ================= 1. COMPLETE SPATIAL LAYOUT CLASSIFIER =================
   const BT_CHARS = new Set([
-    '榮', '營', '螢', '瑩',
+    '榮', '營', '螢', '瑩', '昏',
     '分', '各', '吉', '名', '字', '忘', '念', '背', '案', '桌',
     '泰', '帶', '盒', '盆', '蛋', '袋', '掌', '然', '盜', '勢', '幕',
     '緊', '慕', '暮', '熱', '盤', '醬', '變', '當', '常', '堂', '鬱',
@@ -53,31 +53,31 @@
     const rad = String(answerRadical || '').trim();
     const st = String(stem || '').trim();
     if (st === '榮字頭' || BT_CHARS.has(ch)) {
-      return { layout: 'bt', label: '上下結構・核心在上 ＋ 部首在下', radPlaceholder: '＋下部首' };
+      return { layout: 'bt', label: '上下結構・核心在上 ＋ 部件在下', radPlaceholder: '＋下部件' };
     }
     if (RL_CHARS.has(ch) && ch !== '題') {
-      return { layout: 'rl', label: '左右結構・聲旁在左 ＋ 部首在右', radPlaceholder: '＋右部首' };
+      return { layout: 'rl', label: '左右結構・核心在左 ＋ 部件在右', radPlaceholder: '＋右部件' };
     }
     if (ch === '題') {
-      return { layout: 'rl', label: '包圍結構・左半「是」 ＋ 右半「頁」', radPlaceholder: '＋右頁部' };
+      return { layout: 'rl', label: '左右結構・左半「是」 ＋ 右半「頁」', radPlaceholder: '＋右頁部' };
     }
     if (TB_CHARS.has(ch) || TOP_RADICALS.has(rad)) {
-      return { layout: 'tb', label: '上下結構・部首在上 ＋ 核心在下', radPlaceholder: '＋上部首' };
+      return { layout: 'tb', label: '上下結構・部件在上 ＋ 核心在下', radPlaceholder: '＋上部件' };
     }
     if (WRAP_IN_CHARS.has(ch)) {
-      return { layout: 'wrap-in', label: '包圍結構・外框 ＋ 部首在內', radPlaceholder: '＋內部首' };
+      return { layout: 'wrap-in', label: '包圍結構・外框 ＋ 部件在內', radPlaceholder: '＋內部件' };
     }
     if (WRAP_OUT_CHARS.has(ch) || OUT_RADICALS.has(rad)) {
-      return { layout: 'wrap-out', label: '包圍結構・部首在外框包住核心', radPlaceholder: '＋外框部首' };
+      return { layout: 'wrap-out', label: '包圍結構・外框部件包住核心', radPlaceholder: '＋外框部件' };
     }
     if (BOTTOM_RADICALS.has(rad)) {
-      return { layout: 'bt', label: '上下結構・核心在上 ＋ 部首在下', radPlaceholder: '＋下部首' };
+      return { layout: 'bt', label: '上下結構・核心在上 ＋ 部件在下', radPlaceholder: '＋下部件' };
     }
     if (RIGHT_RADICALS.has(rad) && !LEFT_FU_CHARS.has(ch) && ch !== '郊' && !ch.startsWith('阿')) {
-      return { layout: 'rl', label: '左右結構・聲旁在左 ＋ 部首在右', radPlaceholder: '＋右部首' };
+      return { layout: 'rl', label: '左右結構・核心在左 ＋ 部件在右', radPlaceholder: '＋右部件' };
     }
     if (prevLayoutFn) return prevLayoutFn(resultChar, stem, answerRadical);
-    return { layout: 'lr', label: '左右結構・部首在左 ＋ 核心在右', radPlaceholder: '＋左部首' };
+    return { layout: 'lr', label: '左右結構・部件在左 ＋ 核心在右', radPlaceholder: '＋左部件' };
   };
 
   // Helper to render stem cleanly — including the stacked 火火 above 冖 SVG for 榮字頭
@@ -543,11 +543,19 @@
     },
     '氏': {
       stem: '氏', displayStem: '氏',
-      subtitle: '注意三個字的差異：「紙、低」在左邊，「底」則是上面屋簷包著裏面（末筆還多一點）！',
+      subtitle: '分辨「氏」與「氐」：「氏」底下沒有點（如白紙、黃昏）；「低、底」裡面則是底下多一點的「氐」喔！',
       tasks: [
-        { res: '紙', zy: 'ㄓˇ', rad: '糸', word: '白紙', clue: '潔白沒有寫字或畫圖的紙張。', tip: '「糸」＋「氏」＝「紙」（白紙、紙張）', example: '我拿出一張白紙，準備畫一隻可愛的長頸鹿。' },
-        { res: '底', zy: 'ㄉㄧˇ', rad: '广', word: '海底', clue: '大海最深處的底部。', tip: '「广」外包 ＋「氏」＝「底」（海底、底下）', example: '潛水員游到海底，看見五顏六色的珊瑚礁和熱帶魚。' },
-        { res: '低', zy: 'ㄉㄧ', rad: '亻', word: '高低', clue: '高處與低處；也比喻水準或等級的差別。', tip: '「亻」＋「氏」＝「低」（高低、低頭）', example: '這條山路高低起伏，走路時要看清楚腳下。' }
+        { res: '紙', zy: 'ㄓˇ', rad: '糸', word: '白紙', clue: '潔白沒有寫字或畫圖的紙張。', tip: '「糸」＋「氏」＝「紙」（白紙、紙張；「氏」底下沒有點）', example: '我拿出一張白紙，準備畫一隻可愛的長頸鹿。' },
+        { res: '昏', zy: 'ㄏㄨㄣ', rad: '日', word: '黃昏', clue: '太陽快要落山、天色漸暗的傍晚時分。', tip: '「氏」在上 ＋「日」在下 ＝「昏」（黃昏、昏暗）', example: '黃昏時，夕陽把天空染成了一片橘紅色。' }
+      ]
+    },
+    '氐': {
+      stem: '氐', displayStem: '氐',
+      subtitle: '注意部件「氐」底下多一點！「紙」左旁沒有點是「氏」；「低、底、抵」裡面都有末筆多一點的「氐」喔！',
+      tasks: [
+        { res: '底', zy: 'ㄉㄧˇ', rad: '广', word: '海底', clue: '大海最深處的底部。', tip: '「广」外包 ＋「氐」＝「底」（海底、底下；「氐」底下有一點）', example: '潛水員游到海底，看見五顏六色的珊瑚礁和熱帶魚。' },
+        { res: '低', zy: 'ㄉㄧ', rad: '亻', word: '高低', clue: '高處與低處；也比喻水準或等級的差別。', tip: '「亻」＋「氐」＝「低」（高低、低頭；「氐」底下有一點）', example: '這條山路高低起伏，走路時要看清楚腳下。' },
+        { res: '抵', zy: 'ㄉㄧˇ', rad: '扌', word: '抵抗', clue: '用力阻擋或抵禦外來的力量。', tip: '「扌」＋「氐」＝「抵」（抵抗、抵達；「氐」底下有一點）', example: '強壯的城牆幫助村民抵抗猛烈的狂風大雨。' }
       ]
     },
     '迷': {
@@ -864,7 +872,7 @@
       stem: '旁', displayStem: '旁',
       subtitle: '都有部件「旁」：傍晚有人在旁、翅膀是身體月部、木頭排行榜是木部！',
       tasks: [
-        { res: '傍', zy: 'ㄅㄤˋ', rad: '亻', word: '傍晚', clue: '接近黃昏、天色漸漸暗下來的時候。', tip: '「亻」＋「旁」＝「傍」（傍晚）', example: '傍晚時分，天空出現了漂亮的晚霞，微風也變得涼爽。' },
+        { res: '傍', zy: 'ㄅㄤ', rad: '亻', word: '傍晚', clue: '接近黃昏、天色漸漸暗下來的時候。', tip: '「亻」＋「旁」＝「傍」（傍晚，「傍」唸 ㄅㄤ）', example: '傍晚時分，天空出現了漂亮的晚霞，微風也變得涼爽。' },
         { res: '膀', zy: 'ㄅㄤˇ', rad: '月', word: '翅膀', clue: '鳥類、昆蟲或飛機左右兩側幫助飛行的器官與構造。', tip: '「月」＋「旁」＝「膀」（翅膀、肩膀）', example: '小鳥展開強壯的翅膀，一下子就飛上高高的藍天。' },
         { res: '榜', zy: 'ㄅㄤˇ', rad: '木', word: '榜樣', clue: '值得大家學習模仿的好模範。', tip: '「木」＋「旁」＝「榜」（榜樣、排行榜）', example: '哥哥做事負責任又熱心助人，是我心中學習的好榜樣。' },
         { res: '磅', zy: 'ㄅㄤˋ', rad: '石', word: '磅秤', clue: '用來測量物體有多重的器具。', tip: '「石」＋「旁」＝「磅」（磅秤）', example: '水果店老闆把一串香蕉放到磅秤上量重量。' }
@@ -923,7 +931,7 @@
       subtitle: '「單」家族：用弓彈出是「彈」、夏日蟬鳴是「蟬」、作戰拿武器是「戰」！',
       tasks: [
         { res: '彈', zy: 'ㄊㄢˊ', rad: '弓', word: '彈琴', clue: '用手指撥弦或按壓琴鍵來演奏樂曲。', tip: '「弓」＋「單」＝「彈」（彈琴、彈性）', example: '姊姊每天下午都會練習彈琴半小時，琴聲非常動聽。' },
-        { res: '蟬', zy: 'ㄔㄢˊ', rad: '虫', word: '知了蟬', clue: '夏天在樹枝上發出「知了、知了」叫聲的蟬。', tip: '「虫」＋「單」＝「蟬」（夏蟬、蟬鳴）', example: '盛夏的午後，樹梢上的知了蟬正大聲地合唱著。' },
+        { res: '蟬', zy: 'ㄔㄢˊ', rad: '虫', word: '夏蟬', clue: '夏天經常停在樹枝上鳴叫的昆蟲。', tip: '「虫」＋「單」＝「蟬」（夏蟬、蟬鳴）', example: '盛夏的午後，樹梢上的夏蟬正大聲地合唱著。' },
         { res: '戰', zy: 'ㄓㄢˋ', rad: '戈', word: '挑戰', clue: '鼓起勇氣迎向困難的考驗或競爭。', tip: '「單」在左 ＋「戈」在右 ＝「戰」（挑戰、戰士）', example: '完成第一關字謎後，我決定繼續挑戰更難的高手關卡。' }
       ]
     },
@@ -1050,14 +1058,14 @@
       tasks: [
         { res: '園', zy: 'ㄩㄢˊ', rad: '囗', word: '花園', clue: '栽種花草樹木，供人賞花散步的園地。', tip: '「囗」外包 ＋「袁」＝「園」（花園、動物樂園）', example: '春天一到，植物園的花園裡百花齊放，處處都充滿生氣。' },
         { res: '遠', zy: 'ㄩㄢˇ', rad: '辶', word: '遙遠', clue: '距離很長、離得很遠。', tip: '「辶」外包 ＋「袁」＝「遠」（遙遠、遠方）', example: '候鳥在秋天時會飛越遙遠的海洋來到南方過冬。' },
-        { res: '猿', zy: 'ㄩㄢˊ', rad: '犭', word: '猿猴', clue: '沒有尾巴、擅長在樹枝間攀爬擺盪的靈長類動物。', tip: '「犭」＋「袁」＝「猿」（猿猴、長臂猿）', example: '我們在動物園看見長臂猿用長長的手臂在樹梢間飛快擺盪。' }
+        { res: '猿', zy: 'ㄩㄢˊ', rad: '犭', word: '猿猴', clue: '沒有尾巴、擅長在樹枝間攀爬擺盪的靈長類動物。', tip: '「犭」＋「袁」＝「猿」（猿猴、長臂猿）', example: '我們在動物園看見靈活的猿猴用長長的手臂在樹梢間飛快擺盪。' }
       ]
     },
     '見': {
       stem: '見', displayStem: '見',
       subtitle: '「見」在右邊變成字：注意看是視、現在是現、規矩規畫是規、硯台是硯！',
       tasks: [
-        { res: '視', zy: 'ㄕˋ', rad: '礻', word: '電視', clue: '藉由訊號傳送影像和聲音的家庭視聽電器。', tip: '「礻」＋「見」＝「視」（電視、重視）', example: '吃晚飯的時候，全家關掉電視專心聊天，氣氛溫馨極了。' },
+        { res: '視', zy: 'ㄕˋ', rad: '礻', word: '電視', clue: '藉由訊號傳送影像和聲音的家庭視聽電器。', tip: '「礻」＋「見（本字屬見部）」＝「視」（電視、重視）', example: '吃晚飯的時候，全家關掉電視專心聊天，氣氛溫馨極了。' },
         { res: '現', zy: 'ㄒㄧㄢˋ', rad: '玉', word: '現在', clue: '指目前、眼前的這個時刻。', tip: '「玉（王旁）」＋「見」＝「現」（現在、發現）', example: '現在外頭正在下著大雨，我們等雨小一點再出發吧！' },
         { res: '規', zy: 'ㄍㄨㄟ', rad: '夫', word: '規則', clue: '大家共同約定並遵守的規定與方法。', tip: '左部件「夫」＋ 右核心「見（本字屬見部）」＝「規」（規則、規畫）', example: '玩桌遊之前，先聽清楚遊戲規則才不會吵架。' },
         { res: '硯', zy: 'ㄧㄢˋ', rad: '石', word: '硯台', clue: '寫毛筆書法時，用來加水研磨墨條的石質文具。', tip: '「石」＋「見」＝「硯」（硯台）', example: '上書法課前，我先在硯台裡倒一點點清水準備磨墨。' }
@@ -1703,7 +1711,7 @@
   // Canonical lesson circle lineups guaranteeing 100% clean, rich, non-duplicated families per lesson
   const GRADE_LESSON_FAMILIES = {
     'g2:7': ['同', '青', '主', '巴', '尚', '今'],
-    'g2:8': ['分', '皮', '才', '合', '氏', '立'],
+    'g2:8': ['分', '皮', '才', '合', '氐', '立'],
     'g2:9': ['京', '台', '半', '谷', '可', '由'],
     'g2:10': ['平', '寺', '是', '迷', '反', '表'],
     'g2:11': ['亥', '兆', '申', '荒', '且', '里'],

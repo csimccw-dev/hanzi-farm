@@ -1,5 +1,5 @@
 window.CurriculumLoader = (() => {
-  const CACHE_VER = '118';
+  const CACHE_VER = '119';
   const BOOK_CACHE = new Map();
   const BOOK_PROMISES = new Map();
   const BATTLE_CACHE = new Map();

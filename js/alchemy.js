@@ -2256,7 +2256,7 @@ window.AlchemyGame = (() => {
   function loadOreWordMeanings() {
     if (state.oreWordMeanings) return Promise.resolve(state.oreWordMeanings);
     if (state.oreWordPromise) return state.oreWordPromise;
-    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=118')
+    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=119')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -2637,7 +2637,7 @@ window.AlchemyGame = (() => {
       playItemVoice(
         entry.circle,
         'alchemy/compare-fusion-q.mp3',
-        '同部件融合大挑戰！畫面上這些詞語都有相同的核心部件，看清楚上下左右的結構，幫每個詞語選出正確的部首元素吧！',
+        '同部件融合大挑戰！畫面上這些詞語都有相同的核心部件，看清楚上下左右的結構，幫每個詞語選出正確的構字部件吧！',
         null,
         { userInitiated: true }
       );
@@ -2685,7 +2685,7 @@ window.AlchemyGame = (() => {
     updateCrystalBadges();
     els.fusionLessonTag.textContent = tasks[0] ? tasks[0].lesson : `第${state.lessonNum}課`;
     els.fusionMissionText.innerHTML = `<span class="cmp-hero-title">🔮 同部件融合陣：核心【${escapeHtml(displayStem)}】家族（${totalItems} 字同頁挑戰）</span><div class="cmp-hero-sub">${escapeHtml(circle.subtitle || '')}</div>`;
-    setBubble(els.fusionBubble, `這 ${totalItems} 個字都有相同的核心部件「${displayStem}」，看準上下左右位置，替每個詞語選出正確部首吧！`);
+    setBubble(els.fusionBubble, `這 ${totalItems} 個字都有相同的核心部件「${displayStem}」，看準上下左右位置，替每個詞語選出正確的構字部件吧！`);
 
     if (els.fusionStep1Arena) els.fusionStep1Arena.classList.add('hidden');
     const giftOverlayEl = document.getElementById('fusion-gift-overlay');
@@ -2720,7 +2720,7 @@ window.AlchemyGame = (() => {
       const shuffledRunes = shuffle(runes);
       const layoutInfo = typeof window.getFusionLayout === 'function'
         ? window.getFusionLayout(t.resultChar, circle.stem, t.answerRadical)
-        : { layout: 'lr', label: '左右結構・部首在左 ＋ 核心在右', radPlaceholder: '＋左部首' };
+        : { layout: 'lr', label: '左右結構・部件在左 ＋ 核心在右', radPlaceholder: '＋左部件' };
 
       const card = document.createElement('div');
       card.className = 'compare-word-card fusion-cmp-card';
@@ -2847,11 +2847,11 @@ window.AlchemyGame = (() => {
             void card.offsetWidth;
             card.classList.add('wrong-shake');
             els.fusionFeedback.className = 'alchemy-feedback err';
-            els.fusionFeedback.textContent = `「${pickedRad}」不對喔！再看看詞語提示「${t.clue}」想想需要哪種部首！`;
+            els.fusionFeedback.textContent = `「${pickedRad}」不對喔！再看看詞語提示「${t.clue}」想想需要哪種部件元素！`;
             els.fusionFeedback.classList.remove('hidden');
             window.FarmSound.playVoiceClip(
               'alchemy/fusion-wrong.mp3',
-              '差一點點！再讀一次任務提示，想想看需要哪一種部首元素喔！'
+              '差一點點！再讀一次任務提示，想想看需要哪一種部件元素喔！'
             );
           }
         });
@@ -2863,7 +2863,7 @@ window.AlchemyGame = (() => {
     playItemVoice(
       circle,
       'alchemy/compare-fusion-q.mp3',
-      '同部件融合大挑戰！畫面上這些詞語都有相同的核心部件，看清楚上下左右的結構，幫每個詞語選出正確的部首元素吧！'
+      '同部件融合大挑戰！畫面上這些詞語都有相同的核心部件，看清楚上下左右的結構，幫每個詞語選出正確的構字部件吧！'
     );
   }
 
@@ -2903,7 +2903,7 @@ window.AlchemyGame = (() => {
     els.fusionStemStone.textContent = circle.stem;
     const layoutInfo = typeof window.getFusionLayout === 'function'
       ? window.getFusionLayout(task.resultChar, circle.stem, task.answerRadical)
-      : { layout: 'lr', label: '左右結構・部首在左 ＋ 聲旁在右', radPlaceholder: '＋左部首' };
+      : { layout: 'lr', label: '左右結構・部件在左 ＋ 核心在右', radPlaceholder: '＋左部件' };
     if (els.fusionLayoutHint) {
       els.fusionLayoutHint.classList.add('hidden');
     }
@@ -2916,7 +2916,7 @@ window.AlchemyGame = (() => {
     if (els.fusionArcaneBg && SVG() && !els.fusionArcaneBg.innerHTML) {
       els.fusionArcaneBg.innerHTML = SVG().renderMagicCircleBgSVG();
     }
-    setBubble(els.fusionBubble, '把正確的「部首元素符文」推進魔法陣（或直接點擊符文）！');
+    setBubble(els.fusionBubble, '把正確的「部件元素符文」推進魔法陣（或直接點擊符文）！');
     els.fusionResultBadge.classList.add('hidden');
     els.fusionFeedback.classList.add('hidden');
     if (els.fusionTitleBanner) els.fusionTitleBanner.classList.add('hidden');
@@ -2967,7 +2967,7 @@ window.AlchemyGame = (() => {
         els.fusionFeedback.classList.remove('hidden');
         window.FarmSound.playVoiceClip(
           'alchemy/fusion-wrong.mp3',
-          '差一點點！再讀一次任務提示，想想看需要哪一種部首元素喔！'
+          '差一點點！再讀一次任務提示，想想看需要哪一種部件元素喔！'
         );
       }
     };

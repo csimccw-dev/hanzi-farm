@@ -37,21 +37,21 @@
   window.getFusionLayout = function getFusionLayout(resultChar, stem, answerRadical) {
     const rad = String(answerRadical || '').trim();
     if (RL_CHARS.has(resultChar) || (!TB_CHARS.has(resultChar) && RIGHT_RADICALS.has(rad))) {
-      return { layout: 'rl', label: '左右結構・聲旁在左 ＋ 部首在右', radPlaceholder: '＋右部首' };
+      return { layout: 'rl', label: '左右結構・核心在左 ＋ 部件在右', radPlaceholder: '＋右部件' };
     }
     if (TB_CHARS.has(resultChar) || TOP_RADICALS.has(rad)) {
-      return { layout: 'tb', label: '上下結構・部首在上 ＋ 聲旁在下', radPlaceholder: '＋上部首' };
+      return { layout: 'tb', label: '上下結構・部件在上 ＋ 核心在下', radPlaceholder: '＋上部件' };
     }
     if (BT_CHARS.has(resultChar) || BOTTOM_RADICALS.has(rad)) {
-      return { layout: 'bt', label: '上下結構・聲旁在上 ＋ 部首在下', radPlaceholder: '＋下部首' };
+      return { layout: 'bt', label: '上下結構・核心在上 ＋ 部件在下', radPlaceholder: '＋下部件' };
     }
     if (WRAP_OUT_CHARS.has(resultChar) || OUT_RADICALS.has(rad)) {
-      return { layout: 'wrap-out', label: '包圍結構・部首在外框包住聲旁', radPlaceholder: '＋外框部首' };
+      return { layout: 'wrap-out', label: '包圍結構・外框部件包住核心', radPlaceholder: '＋外框部件' };
     }
     if (WRAP_IN_CHARS.has(resultChar)) {
-      return { layout: 'wrap-in', label: '包圍結構・聲旁在外框 ＋ 部首在內', radPlaceholder: '＋內部首' };
+      return { layout: 'wrap-in', label: '包圍結構・外框 ＋ 部件在內', radPlaceholder: '＋內部件' };
     }
-    return { layout: 'lr', label: '左右結構・部首在左 ＋ 聲旁在右', radPlaceholder: '＋左部首' };
+    return { layout: 'lr', label: '左右結構・部件在左 ＋ 核心在右', radPlaceholder: '＋左部件' };
   };
 
   // ================= 2. GRADE 2 LESSON 7 WORKBOOK SAME-PAGE QUIZZES & IDIOMS =================

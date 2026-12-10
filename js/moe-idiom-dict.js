@@ -128,7 +128,7 @@
   function loadMain() {
     if (state.mainLoaded) return Promise.resolve(state.mainItems);
     if (state.mainPromise) return state.mainPromise;
-    state.mainPromise = fetch('./data/moe-idioms-main.json?v=113')
+    state.mainPromise = fetch('./data/moe-idioms-main.json?v=119')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
