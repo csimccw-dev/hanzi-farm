@@ -58,7 +58,8 @@
     townPreviewFull: false,
     reviewQueues: {},
     strokeRandomDeck: { key: '', queue: [] },
-    dictationRandomDeck: { key: '', queue: [] }
+    dictationRandomDeck: { key: '', queue: [] },
+    writeAutoSpokenForVisit: false
   };
 
   const legacyInitKey = catalog ? catalog.resolveStorageKey(state.currentGradeId) : 'g4';
@@ -519,12 +520,37 @@
     return drawRandomFromDeck('feed', state.lastTestedChar);
   }
 
+  function escapeHtmlText(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function maskWordForDictation(char, word) {
     const cleanWord = String(word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
     if (!cleanWord || !char) return '（？）';
     const escaped = char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const replaced = cleanWord.replace(new RegExp(escaped, 'g'), '？');
     return replaced.includes('？') ? `詞語：${replaced}` : `詞語：${cleanWord}`;
+  }
+
+  function renderDictationWordHtml(char, word) {
+    const cleanWord = String(word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    if (!cleanWord || !char) {
+      return '<span class="dictation-word-prefix">詞語：</span><span class="dictation-blank-slot" aria-label="空白字">？</span>';
+    }
+    const chars = Array.from(cleanWord);
+    const hasMatch = chars.includes(char);
+    const inner = hasMatch
+      ? chars.map((ch) => (
+        ch === char
+          ? '<span class="dictation-blank-slot" aria-label="空白字">？</span>'
+          : `<span class="dictation-word-char">${escapeHtmlText(ch)}</span>`
+      )).join('')
+      : `<span class="dictation-word-char">${escapeHtmlText(cleanWord)}</span>`;
+    return `<span class="dictation-word-prefix">詞語：</span>${inner}`;
   }
 
   function showCaption(text) {
@@ -881,6 +907,7 @@
       delete document.body.dataset.alchemyScene;
     }
     if (name !== 'write') {
+      state.writeAutoSpokenForVisit = false;
       cleanupDemoWriter();
     }
     if (typeof closeGlobalMenu === 'function') {
@@ -1636,6 +1663,9 @@
   }
 
   function startWriteForFeed(feed, explicitCharObj = null) {
+    if (!(els.screens.write && els.screens.write.classList.contains('active'))) {
+      state.writeAutoSpokenForVisit = false;
+    }
     const selected = getSelectedLessons();
     const fallbackLesson = selected[0] || getLesson();
     if (areAllSelectedZhuyin() && !explicitCharObj) {
@@ -1660,6 +1690,9 @@
   }
 
   function startAdoptDictation(animal, feed) {
+    if (!(els.screens.write && els.screens.write.classList.contains('active'))) {
+      state.writeAutoSpokenForVisit = false;
+    }
     const selectedLessons = getSelectedLessons();
     const fallbackLesson = selectedLessons[0] || getLesson();
     const chosen = drawRandomFromDeck('dictation', state.lastTestedChar);
@@ -2453,10 +2486,17 @@
       state.writeSymbolIdx = 0;
     }
 
+    const writeHudChar = document.getElementById('write-hud-char');
+    if (writeHudChar) {
+      writeHudChar.classList.toggle('is-dictation-mode', isDictationMode);
+    }
+    if (els.writeLayout) {
+      els.writeLayout.classList.toggle('dictation-write-mode', isDictationMode);
+    }
     const clueTitle = document.querySelector('.write-hud-char .clue-title');
     if (clueTitle) {
       if (isDictationMode) {
-        clueTitle.textContent = '聽考：';
+        clueTitle.textContent = '🎧 聽考題目';
       } else {
         clueTitle.textContent = target.isZhuyin
           ? '要寫的注音：'
@@ -2476,10 +2516,10 @@
     }
     const cleanWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
     if (isDictationMode) {
-      els.writeCharWord.textContent = maskWordForDictation(target.char, target.word);
+      els.writeCharWord.innerHTML = renderDictationWordHtml(target.char, target.word);
       if (els.writeDictationClue) {
         els.writeDictationClue.classList.remove('hidden');
-        els.writeDictationClue.innerHTML = `<span>注音：<strong>${target.zhuyin || '—'}</strong></span>`;
+        els.writeDictationClue.innerHTML = `<span class="dictation-zy-label">注音</span><strong class="dictation-zy-val">${escapeHtmlText(target.zhuyin || '—')}</strong>`;
       }
     } else {
       els.writeCharWord.textContent = target.isZhuyin
@@ -2729,14 +2769,19 @@
       els.btnWriteSpeak.textContent = (isDictationMode && !forceDemo) ? '🔊 朗讀題目' : '🔊 唸生字';
     }
 
+    const shouldAutoSpeak = !isSilentResize && !state.writeAutoSpokenForVisit;
     if (isSilentResize) {
       // Skip replaying speech audio when auto-refitting canvas after tablet rotation
+    } else if (!shouldAutoSpeak) {
+      window.FarmSound.stopSpeak();
     } else if (target.isZhuyin) {
+      state.writeAutoSpokenForVisit = true;
       const zhuyinSpeech = stepIdx === 0
         ? `${target.char}，${cleanWord || target.char}，先看一次筆順示範！`
         : `下一個注音符號，${currentSym}，先看筆順示範！`;
       window.FarmSound.speak(zhuyinSpeech);
     } else if (isDualFeedWrite) {
+      state.writeAutoSpokenForVisit = true;
       const clipKey = getDictationClipKey(target.char, cleanWord);
       const speech = `${target.char}，${cleanWord || target.char}，照著底字寫一次就能拿到${feed.name}喔！`;
       if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
@@ -2745,6 +2790,7 @@
         window.FarmSound.speak(speech);
       }
     } else if (isDictationMode && !forceDemo) {
+      state.writeAutoSpokenForVisit = true;
       const clipKey = getDictationClipKey(target.char, cleanWord);
       const dictSpeech = `聽考領養，請寫出，${cleanWord || target.char}，的，${target.char}！`;
       if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
@@ -2753,6 +2799,7 @@
         window.FarmSound.speak(dictSpeech);
       }
     } else if (!isBlindAdopt || forceDemo) {
+      state.writeAutoSpokenForVisit = true;
       window.FarmSound.playVoiceClip('demo-start', '先看一次筆順示範，等一下再換你寫喔！');
     }
 
@@ -2911,7 +2958,6 @@
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
       els.writeInstructionBox.textContent = `👀 正確答案是「${target.char}」，看一看記起來再點「跳過這題」！`;
     }
-    window.FarmSound.speak(`這個字是${cleanWord || target.char}的${target.char}，看一看記起來，再點跳過這題喔！`, null, { userInitiated: true });
   }
 
   function skipDictationChar() {
@@ -2989,9 +3035,6 @@
     els.boardTip.textContent = '';
     els.boardTip.className = 'board-tip hidden';
     window.FarmSound.ding();
-    if (!isDictationMode && !isDualFeedWrite) {
-      window.FarmSound.playVoiceClip('your-turn', '換你寫囉！');
-    }
 
     state.consecutiveWriteMistakes = 0;
     cleanupFreehandOverlay();
@@ -3038,7 +3081,6 @@
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
           renderHeaderAndBg();
-          window.FarmSound.speak(`寫對了！系統送你${feed.name}一份！`);
         }, 360);
         return;
       }
@@ -3097,7 +3139,6 @@
           els.modalAdopted.classList.remove('hidden');
           syncAdventureStepper();
           renderHeaderAndBg();
-          window.FarmSound.playVoiceClip('adopt-ok', `太棒了！寫對生字，系統送出可愛的${animal.name}住進樂園囉！`);
         }, 450);
         return;
       }
@@ -3135,7 +3176,6 @@
         els.modalAdopted.classList.remove('hidden');
         syncAdventureStepper();
         renderHeaderAndBg();
-        window.FarmSound.playVoiceClip('adopt-ok', `太棒了！系統送出可愛的${animal.name}住進樂園囉！`);
       }, 450);
     };
 

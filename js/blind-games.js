@@ -59,7 +59,8 @@ window.BlindGames = (() => {
     lastChar: null,
     queues: {},
     makeupQueues: {},
-    autoTimer: null
+    autoTimer: null,
+    hasAutoSpokenVisit: false
   };
 
   let els = null;
@@ -599,7 +600,8 @@ window.BlindGames = (() => {
         els.feedbackBar.textContent = `🔤 聽語音或看提示「${target.word}」，從下面選出正確的注音符號吧！`;
       }
       if (els.btnClear) els.btnClear.classList.add('hidden');
-      if (opts.autoSpeak !== false) {
+      if (opts.autoSpeak !== false && !state.hasAutoSpokenVisit) {
+        state.hasAutoSpokenVisit = true;
         speakDictation(target);
       }
       const choices = shuffle(Array.isArray(target.zhuyinOptions) ? target.zhuyinOptions : [target.zhuyin, 'ㄅ', 'ㄆ', 'ㄇ']);
@@ -644,7 +646,8 @@ window.BlindGames = (() => {
       return;
     }
 
-    if (opts.autoSpeak !== false) {
+    if (opts.autoSpeak !== false && !state.hasAutoSpokenVisit) {
+      state.hasAutoSpokenVisit = true;
       speakDictation(target);
     }
 
@@ -1157,7 +1160,8 @@ window.BlindGames = (() => {
     const nextPick = pickNextBlindChar(state.lesson, { tickMakeup: false });
     startCharBoard(nextPick, { autoSpeak: false });
     const intro = introMap[state.mode];
-    if (intro && nextPick && nextPick.charObj) {
+    if (intro && nextPick && nextPick.charObj && !state.hasAutoSpokenVisit) {
+      state.hasAutoSpokenVisit = true;
       window.FarmSound.playVoiceClip(intro.clip, intro.text, () => {
         if (!state.solvedThisChar && !state.isDemoLearning && state.targetChar && state.targetChar.char === nextPick.charObj.char && state.mode === newMode) {
           speakDictation(nextPick.charObj);
@@ -1189,6 +1193,7 @@ window.BlindGames = (() => {
     state.nextBalloonRecipient = null;
     state.gachaStars = 0;
     state.gachaSpinning = false;
+    state.hasAutoSpokenVisit = false;
     switchMode(mode, { resetStars: true });
   }
 
