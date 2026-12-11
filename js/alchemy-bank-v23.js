@@ -487,9 +487,9 @@
           { zhuyin: cfg.wrongZy, tempLabel: `試煉刻度 ${65 + (idx % 3) * 10}°C`, color: COLORS[(idx + 2) % COLORS.length] }
         ],
         answerZhuyin: cfg.zy,
-        spokenAnswer1: `答對了！是「${cfg.w1}」的「${cfg.ch}」！接著挑戰多音字雙重挑戰！`,
+        spokenAnswer1: `答對了！是「${cfg.w1}」的「${cfg.ch}」！接著挑戰雙重辨析！`,
         tip: cfg.tip,
-        bonus: {
+        bonus: (cfg.altZy && cfg.altWord) ? {
           title: `🧪 多音字雙重挑戰（＋${gradeKey === 'g4' ? 2 : 1} 💎）`,
           targetZhuyin: cfg.altZy,
           mode: 'poly',
@@ -499,6 +499,24 @@
           answerWord: cfg.altWord,
           distractorReadings: { [cfg.w1]: cfg.zy, [cfg.w2]: cfg.zy },
           spokenAnswer: `答對了！「${cfg.altWord}」就是正確的破音字搭配！`,
+          tip: cfg.tip
+        } : {
+          title: `🧪 字形與讀音辨析（＋${gradeKey === 'g4' ? 2 : 1} 💎）`,
+          targetZhuyin: cfg.zy,
+          mode: 'vocab',
+          questionText: `動動腦！哪一個詞語使用的是「${cfg.ch}（${cfg.zy}）」字？`,
+          spokenQuestion: `字形辨析挑戰！請選出正確使用「${cfg.ch}」字的那一個詞語！`,
+          options: [
+            cfg.w1,
+            ...({
+              '只': ['一隻', '兩隻'],
+              '向': ['大象', '好像'],
+              '發': ['頭髮', '理髮'],
+              '片': ['普遍', '一遍']
+            }[cfg.ch] || [cfg.altWord || cfg.w2, '誤用詞'])
+          ],
+          answerWord: cfg.w1,
+          spokenAnswer: `答對了！「${cfg.w1}」使用的正是「${cfg.ch}」字！`,
           tip: cfg.tip
         }
       });

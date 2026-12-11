@@ -465,7 +465,7 @@ window.PetBattle = (() => {
           <div>
             <h4 class="stage-card-title">${escapeHtml(st.title)}</h4>
             <p class="stage-card-desc">${escapeHtml(st.desc)}（範圍：${escapeHtml(rangeLabel)}）</p>
-            <div class="stage-reward-row">🎲 隨機遭遇怪獸・✨ +${st.expReward} 經驗・💠 +${st.crystalReward}${st.isBoss ? '・🎁 動物驚喜禮' : ''}</div>
+            <div class="stage-reward-row">🎲 隨機遭遇怪獸・✨ +${st.expReward} 經驗・💎 +${st.crystalReward}${st.isBoss ? '・🎁 動物驚喜禮' : ''}</div>
           </div>
         </div>
         <button type="button" class="stage-fight-btn">${bgState.locked ? `<span class="stage-btn-icon" aria-hidden="true">🔒</span><span class="stage-btn-text">需寫完第 ${bgState.gate.lessonNum} 課（差 ${bgState.gate.remaining} 字）</span>` : (rec ? '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">再打隨機怪獸！</span>' : '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">派寵物迎戰隨機怪獸！</span>')}</button>
@@ -542,6 +542,9 @@ window.PetBattle = (() => {
       const rarityMeta = (window.MonsterDex.RARITIES && window.MonsterDex.RARITIES[m.rarity]) || { label: '普通', color: '#64748B', bg: '#F1F5F9' };
       const card = document.createElement('div');
       card.className = `dex-card ${owned ? 'collected' : 'undiscovered'} rarity-${m.rarity.toLowerCase()}`.trim();
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', owned ? `查看怪獸 ${numStr} ${m.name} 詳情` : `查看未遭遇怪獸 ${numStr} 提示`);
       card.innerHTML = `
         <div class="dex-card-top">
           <span class="dex-num">${numStr}</span>
@@ -554,8 +557,66 @@ window.PetBattle = (() => {
           <span class="dex-count-tag">${owned ? `擊敗 ×${rec.count}` : '未遭遇'}</span>
         </div>
       `;
+      const openDexModal = () => showDexDetailModal(m, rec, rarityMeta);
+      card.addEventListener('click', openDexModal);
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          openDexModal();
+        }
+      });
       els.dexGrid.appendChild(card);
     });
+  }
+
+  function showDexDetailModal(m, rec, rarityMeta) {
+    if (!m || !window.MonsterDex) return;
+    let overlay = document.getElementById('battle-dex-detail-modal');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'battle-dex-detail-modal';
+      overlay.className = 'dex-detail-overlay hidden';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.innerHTML = `
+        <div class="dex-detail-card">
+          <button type="button" id="btn-dex-detail-close" class="dex-detail-close-x" aria-label="關閉怪獸詳情">✕</button>
+          <div id="dex-detail-body"></div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const closeModal = () => overlay.classList.add('hidden');
+      const closeBtn = overlay.querySelector('#btn-dex-detail-close');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      overlay.addEventListener('click', (ev) => {
+        if (ev.target === overlay) closeModal();
+      });
+    }
+    const owned = Boolean(rec && rec.count > 0);
+    const numStr = `#${String(m.num).padStart(3, '0')}`;
+    const bodyEl = overlay.querySelector('#dex-detail-body');
+    if (bodyEl) {
+      const hintByRarity = {
+        N: '出沒地點：冒險地圖 第 1～3 關或弱項專攻一般關卡',
+        R: '出沒地點：冒險地圖 第 2～4 關與進階弱項專攻關卡',
+        SR: '出沒地點：高連擊冒險關卡、錯題復仇戰或期末守門戰',
+        SSR: '出沒地點：總驗收大魔王戰或高星等挑戰關卡'
+      };
+      bodyEl.innerHTML = `
+        <div class="dex-detail-top">
+          <span class="dex-num">${numStr}</span>
+          <span class="dex-rarity-tag" style="color:${rarityMeta.color};background:${rarityMeta.bg}">${rarityMeta.label}</span>
+        </div>
+        <div class="dex-detail-art ${owned ? 'collected' : 'undiscovered'}">${window.MonsterDex.renderSvg(m.id, { size: 150 })}</div>
+        <h3 class="dex-detail-name">${owned ? escapeHtml(m.name) : '？？？ （尚未遭遇）'}</h3>
+        <div class="dex-detail-meta">${m.elemEmoji} ${m.elemLabel}系・${escapeHtml(m.speciesLabel || '幻獸')}</div>
+        <div class="dex-detail-status">${owned ? `⚔️ 累計擊敗：${rec.count} 次（已收錄圖鑑）` : '🔍 尚未遇見這隻怪獸'}</div>
+        <p class="dex-detail-desc">${owned
+          ? `${escapeHtml(m.name)}是棲息在魔法島的${m.elemLabel}系「${escapeHtml(m.speciesLabel || '怪獸')}」，只要熟練國語文挑戰就能穩穩壓制牠！`
+          : (hintByRarity[m.rarity] || '多挑戰「冒險地圖」或「弱項專攻」就能遇見牠喔！')}</p>
+      `;
+    }
+    overlay.classList.remove('hidden');
   }
 
   function cleanSpeakText(txt) {
@@ -786,7 +847,7 @@ window.PetBattle = (() => {
     }
     const clearedCnt = STAGES.filter((s) => battleSave.clearedStages && battleSave.clearedStages[s.id]).length;
     if (els.overallStats) {
-      els.overallStats.textContent = `🏆 通關 ${clearedCnt} / ${STAGES.length} 關・📖 圖鑑 ${dexCollected}/${dexTotal}・⚔️ 總勝場 ${battleSave.stats.totalWins}・💠 ${alch.crystals || 0}`;
+      els.overallStats.textContent = `🏆 通關 ${clearedCnt} / ${STAGES.length} 關・📖 圖鑑 ${dexCollected}/${dexTotal}・⚔️ 總勝場 ${battleSave.stats.totalWins}・💎 ${alch.crystals || 0}`;
     }
     if (els.dexCountPill) {
       els.dexCountPill.textContent = `${dexCollected}/${dexTotal}`;
@@ -1201,15 +1262,36 @@ window.PetBattle = (() => {
     }
 
     els.potionBelt.innerHTML = `<span class="potion-belt-label">🧪 戰鬥道具腰帶：</span>`;
-    availPotions.slice(0, 6).forEach((p, idx) => {
+    const HEAL_POTION_IDS = new Set(['love', 'heal', 'dew', 'sun', 'honey', 'leaf', 'clover']);
+    const isHealPotion = (potionId) => {
+      const pid = String(potionId || '');
+      if (HEAL_POTION_IDS.has(pid)) return true;
+      let sum = 0;
+      for (let i = 0; i < pid.length; i += 1) sum += pid.charCodeAt(i);
+      return sum % 2 === 0;
+    };
+    availPotions.slice(0, 6).forEach((p) => {
       const cnt = (alch.collectedPotions[p.id] || 0) - (alch.usedPotions[p.id] || 0);
-      const isHeal = idx % 2 === 0;
+      const isHeal = isHealPotion(p.id);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'battle-potion-btn';
       btn.innerHTML = `<img src="./images/potions/${p.id}.png?v=40" alt=""><span>${p.name} ×${cnt}（${isHeal ? '💚+40HP' : '⚡攻擊×1.8'}）</span>`;
       btn.addEventListener('click', () => {
         window.FarmSound.unlockVoice();
+        if (isHeal && state.petHp >= state.petMaxHp) {
+          showActorDmgPop('pet', '💚 已經滿血囉！', 'heal');
+          if (els.potionBelt) {
+            let note = els.potionBelt.querySelector('.potion-full-hp-note');
+            if (!note) {
+              note = document.createElement('span');
+              note.className = 'potion-full-hp-note';
+              els.potionBelt.appendChild(note);
+            }
+            note.textContent = '（滿血不需補血，省下魔藥！）';
+          }
+          return;
+        }
         const res = window.FarmStorage.consumeBattlePotion(state.bookId, p.id);
         if (!res.ok) return;
         window.FarmSound.ding();
@@ -1551,7 +1633,7 @@ window.PetBattle = (() => {
     window.FarmSound.unlockVoice();
 
     const isRight = Number(pickedIdx) === Number(curQ.answerIndex);
-    const cat = curQ.category || 'vocab';
+    const cat = curQ.subType || CATEGORY_NAMES[curQ.category] || curQ.category || '國語綜合';
     if (!state.catStats[cat]) state.catStats[cat] = { right: 0, total: 0 };
     state.catStats[cat].total += 1;
 
@@ -1640,7 +1722,7 @@ window.PetBattle = (() => {
           if (state.inArena && state.sessionToken === activeToken && state.qIndex === activeQIdx) {
             const spoken = formatExplanationForSpeech(expText);
             if (spoken && window.FarmSound && typeof window.FarmSound.speak === 'function') {
-              window.FarmSound.speak(`答對了！${spoken}`, null, { userInitiated: true });
+              window.FarmSound.speak(`答對了！${spoken}`, null, { userInitiated: false });
             }
           }
         }
@@ -1694,6 +1776,7 @@ window.PetBattle = (() => {
                 if (targetUnit) targetUnit.classList.add('being-eaten');
               }
               setTimeout(() => {
+                if (!state.inArena || state.sessionToken !== activeToken) return;
                 renderBattleHerd();
                 if (window.FarmAppSync && window.FarmAppSync.refreshHeader) window.FarmAppSync.refreshHeader();
                 if (window.FarmAppSync && window.FarmAppSync.refreshTopStepper) window.FarmAppSync.refreshTopStepper();
@@ -1736,8 +1819,10 @@ window.PetBattle = (() => {
     const ratio = state.correctCount / total;
     const stars = won ? (ratio >= 0.9 ? 3 : (ratio >= 0.7 ? 2 : 1)) : 0;
 
-    const expReward = won ? (state.stageSpec.expReward || 45) : Math.max(10, state.correctCount * 4);
-    const crystalReward = won ? (state.stageSpec.crystalReward || 2) : 0;
+    const isInstantReplay = Boolean(state.stageSpec && state.stageSpec.isReplay);
+    const baseExp = won ? (state.stageSpec.expReward || 45) : Math.max(10, state.correctCount * 4);
+    const expReward = isInstantReplay ? Math.max(8, Math.round(baseExp * 0.35)) : baseExp;
+    const crystalReward = (won && !isInstantReplay) ? (state.stageSpec.crystalReward || 2) : 0;
     const rec = window.FarmStorage.recordBattleResult(state.bookId, {
       stageId: state.stageSpec.id,
       won,
@@ -1802,7 +1887,8 @@ window.PetBattle = (() => {
     if (rec.petLevelInfo && rec.petLevelInfo.leveledUp) {
       rewardChips.push(`<span class="result-reward-chip levelup">🆙 升級成 Lv.${rec.petLevelInfo.newLevel}！</span>`);
     }
-    if (crystalReward > 0) rewardChips.push(`<span class="result-reward-chip">💠 魔力水晶 +${crystalReward}</span>`);
+    if (crystalReward > 0) rewardChips.push(`<span class="result-reward-chip">💎 魔力水晶 +${crystalReward}</span>`);
+    else if (isInstantReplay && won) rewardChips.push(`<span class="result-reward-chip">🔁 複習練習完成（本場為熟悉複習）</span>`);
     if (bossGift) rewardChips.push(`<span class="result-reward-chip gift">🎁 獲得樂園禮物：${bossGift.emoji} ${bossGift.name}</span>`);
     if (els.resultRewards) els.resultRewards.innerHTML = rewardChips.join('');
 
@@ -1995,7 +2081,7 @@ window.PetBattle = (() => {
     }
     if (els.btnResultRetry) {
       els.btnResultRetry.addEventListener('click', () => {
-        if (state.stageSpec) startStage(state.stageSpec);
+        if (state.stageSpec) startStage({ ...state.stageSpec, isReplay: true });
       });
     }
     if (els.btnResultLobby) {
@@ -2029,6 +2115,11 @@ window.PetBattle = (() => {
     state.sessionToken += 1;
     state.animToken += 1;
     state.inArena = false;
+    if (window.FarmSound && typeof window.FarmSound.stopSpeak === 'function') {
+      window.FarmSound.stopSpeak();
+    }
+    const dexModal = document.getElementById('battle-dex-detail-modal');
+    if (dexModal) dexModal.classList.add('hidden');
     document.body.classList.remove('battle-arena-active', 'battle-uses-farm-scene');
     document.body.style.removeProperty('--battle-farm-bg');
     delete document.body.dataset.battleBiome;

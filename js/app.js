@@ -571,6 +571,7 @@
     if (els.feedDockCard) els.feedDockCard.classList.remove('guide-highlight');
     if (els.feedGuideArrow) els.feedGuideArrow.classList.add('hidden');
     hideCaption();
+    hideGlobalVoiceCaption();
   }
 
   function showAnimalGuideHighlight() {
@@ -641,12 +642,19 @@
   }
 
   function runGlobalVoiceGuide(userInitiated = true) {
+    const captionBox = document.getElementById('global-voice-caption');
+    const isCaptionVisible = Boolean(captionBox && !captionBox.classList.contains('hidden'));
+    if (userInitiated && isCaptionVisible) {
+      clearVoiceGuide();
+      window.FarmSound.stopSpeak();
+      return;
+    }
     window.FarmSound.unlockVoice();
     clearVoiceGuide();
     const gid = state.guideSessionId;
     const screen = getActiveScreenName();
     let clipKey = 'guide-home';
-    let msg = '歡迎來到魔法寵物養成動物保衛戰！請先在左邊選擇課本版本、學期和年級，再到右邊勾選要練習的課次範圍，接著進入各個關卡冒險喔！';
+    let msg = '歡迎來到魔法寵物養成動物保衛戰！請先在左邊選擇課本版本、學期和年級，再到下方勾選要練習的課次範圍，接著進入各個關卡冒險喔！';
 
     if (screen === 'farm') {
       runEntryVoiceGuide();
@@ -1690,9 +1698,7 @@
   }
 
   function startAdoptDictation(animal, feed) {
-    if (!(els.screens.write && els.screens.write.classList.contains('active'))) {
-      state.writeAutoSpokenForVisit = false;
-    }
+    state.writeAutoSpokenForVisit = false;
     const selectedLessons = getSelectedLessons();
     const fallbackLesson = selectedLessons[0] || getLesson();
     const chosen = drawRandomFromDeck('dictation', state.lastTestedChar);
@@ -1753,6 +1759,10 @@
         ? '答對注音題，由系統隨機送出驚喜飼料'
         : '依勾選課次隨機練習，也能自選不會的生字練習筆順';
     }
+    const feedGoEl = document.querySelector('#feed-dock-card .farm-quest-go');
+    if (feedGoEl) {
+      feedGoEl.textContent = allZy ? '🎯 注音闖關拿飼料 →' : '開始寫筆順 →';
+    }
     if (stockEl) {
       stockEl.classList.toggle('hidden', totalFeedStock <= 0);
       if (totalFeedStock > 0) {
@@ -1772,7 +1782,7 @@
       els.gachaCoinBadge.classList.add('has-coins');
     }
     if (els.btnCareGachaSpin) {
-      els.btnCareGachaSpin.textContent = '🎰 答部首轉扭蛋';
+      els.btnCareGachaSpin.textContent = areAllSelectedZhuyin() ? '🎰 答注音轉扭蛋' : '🎰 答部首轉扭蛋';
       els.btnCareGachaSpin.classList.remove('no-coins');
     }
   }
@@ -2737,7 +2747,9 @@
     } else if (isDictationMode && !forceDemo) {
       els.writePhaseBadge.textContent = `🎧 聽考領養：${animal.name}`;
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
-      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對領養 ${animal.name}`;
+      els.writeInstructionBox.textContent = target.isZhuyin
+        ? `請聽語音或看詞語「${cleanWord || target.word || target.char}」，寫出對應的注音，寫對領養 ${animal.name}`
+        : `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對領養 ${animal.name}`;
       els.hanziTarget.classList.remove('demo-watching');
     } else if (isBlindAdopt && !forceDemo) {
       els.writePhaseBadge.textContent = `🧠 盲寫考驗：${currentSym}`;
@@ -2774,6 +2786,17 @@
       // Skip replaying speech audio when auto-refitting canvas after tablet rotation
     } else if (!shouldAutoSpeak) {
       window.FarmSound.stopSpeak();
+    } else if (isDictationMode && !forceDemo) {
+      state.writeAutoSpokenForVisit = true;
+      const clipKey = getDictationClipKey(target.char, cleanWord);
+      const dictSpeech = target.isZhuyin
+        ? `聽考領養，請寫出，${cleanWord || target.char}，對應的注音符號，${currentSym}！`
+        : `聽考領養，請寫出，${cleanWord || target.char}，的，${target.char}！`;
+      if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
+        window.FarmSound.playVoiceClip(clipKey, dictSpeech);
+      } else {
+        window.FarmSound.speak(dictSpeech);
+      }
     } else if (target.isZhuyin) {
       state.writeAutoSpokenForVisit = true;
       const zhuyinSpeech = stepIdx === 0
@@ -2788,15 +2811,6 @@
         window.FarmSound.playVoiceClip(clipKey, speech);
       } else {
         window.FarmSound.speak(speech);
-      }
-    } else if (isDictationMode && !forceDemo) {
-      state.writeAutoSpokenForVisit = true;
-      const clipKey = getDictationClipKey(target.char, cleanWord);
-      const dictSpeech = `聽考領養，請寫出，${cleanWord || target.char}，的，${target.char}！`;
-      if (clipKey && window.STUDIO_VOICE_CLIPS && window.STUDIO_VOICE_CLIPS.has(clipKey)) {
-        window.FarmSound.playVoiceClip(clipKey, dictSpeech);
-      } else {
-        window.FarmSound.speak(dictSpeech);
       }
     } else if (!isBlindAdopt || forceDemo) {
       state.writeAutoSpokenForVisit = true;
@@ -2853,7 +2867,7 @@
       padding: boardPad,
       charDataLoader: window.HanziTaiwanLoader ? window.HanziTaiwanLoader.load : undefined,
       showCharacter: false,
-      showOutline: isDualFeedWrite ? true : (!isBlindAdopt || forceDemo),
+      showOutline: isDualFeedWrite ? true : (!(isBlindAdopt || isDictationMode) || forceDemo),
       outlineColor: isDualFeedWrite ? '#CFC2AE' : '#E4DACB',
       strokeColor: '#256D5B',
       drawingColor: '#2E8B74',
@@ -2870,7 +2884,7 @@
       }
     });
 
-    if (isDualFeedWrite || (isBlindAdopt && !forceDemo)) {
+    if (isDualFeedWrite || ((isBlindAdopt || isDictationMode) && !forceDemo)) {
       setTimeout(() => {
         if (sessionId !== state.writeSessionId || !state.writer) return;
         startBlindQuiz(sessionId);
@@ -2883,7 +2897,7 @@
       state.writer.animateCharacter({
         onComplete: () => {
           if (sessionId !== state.writeSessionId) return;
-          if (isBlindAdopt && typeof state.writer.hideOutline === 'function') {
+          if ((isBlindAdopt || isDictationMode) && typeof state.writer.hideOutline === 'function') {
             try { state.writer.hideOutline(); } catch (_) {}
           }
           setTimeout(() => {
@@ -2986,6 +3000,7 @@
       state.writingFeed = pickSurpriseFeed(targetLesson) || state.writingFeed;
       state.adoptDictationQueue = [nextObj];
       state.adoptDictationIdx = 0;
+      state.writeAutoSpokenForVisit = false;
       startDemoThenWrite({ keepDictationQueue: true });
     } else {
       startDemoThenWrite();
@@ -3008,15 +3023,18 @@
     const stepSuffix = isMulti ? `（第 ${stepIdx + 1} / ${queue.length} 個符號：${currentSym}）` : '';
 
     state.writer.hideCharacter();
-    if (isBlindAdopt && typeof state.writer.hideOutline === 'function') {
+    const isDictationMode = state.writeMode === 'adopt-dictation';
+    if ((isBlindAdopt || isDictationMode) && typeof state.writer.hideOutline === 'function') {
       try { state.writer.hideOutline(); } catch (_) {}
     }
     els.hanziTarget.classList.remove('demo-watching');
-    const isDictationMode = state.writeMode === 'adopt-dictation';
     if (isDictationMode) {
       els.writePhaseBadge.textContent = '🎧 玩法二・聽考生字領養動物';
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
-      els.writeInstructionBox.textContent = `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對由系統送出驚喜動物！`;
+      const cleanQuizWord = String((target && target.word) || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      els.writeInstructionBox.textContent = target && target.isZhuyin
+        ? `請聽語音或看詞語「${cleanQuizWord || target.char}」，寫出對應的注音，寫對由系統送出驚喜動物！`
+        : `寫出 ${maskWordForDictation(target.char, target.word)}（${target.zhuyin || ''}），寫對由系統送出驚喜動物！`;
     } else if (isDualFeedWrite) {
       els.writePhaseBadge.textContent = `✍️ 玩法一・筆順練習：${currentSym}`;
       els.writeInstructionBox.className = 'demo-notice write-notice-bar';
@@ -3095,6 +3113,7 @@
           els.writeInstructionBox.textContent = `🌟 「${target.char}」寫對了！進入下一題`;
           setTimeout(() => {
             if (sessionId !== state.writeSessionId) return;
+            state.writeAutoSpokenForVisit = false;
             startDemoThenWrite({ keepDictationQueue: true });
           }, 650);
           return;
@@ -4203,6 +4222,13 @@
     let currentGachaTarget = null;
     let gachaQuizSolved = false;
 
+    const ZHUYIN_QUIZ_POOL = [
+      'ㄅ','ㄆ','ㄇ','ㄈ','ㄉ','ㄊ','ㄋ','ㄌ','ㄍ','ㄎ','ㄏ',
+      'ㄐ','ㄑ','ㄒ','ㄓ','ㄔ','ㄕ','ㄖ','ㄗ','ㄘ','ㄙ',
+      'ㄧ','ㄨ','ㄩ','ㄚ','ㄛ','ㄜ','ㄝ','ㄞ','ㄟ','ㄠ','ㄡ',
+      'ㄢ','ㄣ','ㄤ','ㄥ','ㄦ'
+    ];
+
     const pickGachaRadicalChar = () => {
       const pool = getSelectedCharsPool().filter((c) => c && c.char && c.radical && !c.isZhuyin && /^[\u4e00-\u9fff]$/.test(c.char));
       if (pool.length === 0) return null;
@@ -4215,21 +4241,109 @@
       return chosen;
     };
 
+    const pickGachaZhuyinChar = () => {
+      const pool = getSelectedCharsPool().filter((c) => c && c.char && (c.isZhuyin || !/^[\u4e00-\u9fff]$/.test(c.char)));
+      if (pool.length === 0) return null;
+      let candidates = pool;
+      if (candidates.length > 1 && lastGachaChar) {
+        candidates = candidates.filter((c) => c.char !== lastGachaChar);
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      lastGachaChar = chosen.char;
+      return chosen;
+    };
+
     const renderGachaRadicalModal = () => {
       const modal = document.getElementById('modal-gacha-radical');
-      const target = pickGachaRadicalChar();
+      const radicalTarget = pickGachaRadicalChar();
+      const target = radicalTarget || pickGachaZhuyinChar();
       if (!modal || !target) {
         spinCareGachaAction();
         return;
       }
+      const isZhuyinQuiz = !radicalTarget || Boolean(target.isZhuyin);
       currentGachaTarget = target;
       gachaQuizSolved = false;
+      const titleEl = document.getElementById('gacha-radical-title');
+      const promptEl = modal.querySelector('.gacha-radical-prompt');
       const charTile = document.getElementById('gacha-radical-char-tile');
       const wordEl = document.getElementById('gacha-radical-word');
       const zyEl = document.getElementById('gacha-radical-zy');
       const lTag = document.getElementById('gacha-radical-lesson-tag');
       const optsEl = document.getElementById('gacha-radical-options');
       const fbEl = document.getElementById('gacha-radical-feedback');
+      const nextBtn = document.getElementById('btn-gacha-radical-next');
+
+      if (isZhuyinQuiz) {
+        const answerSym = target.zhuyin || target.char;
+        if (titleEl) titleEl.textContent = '🎰 扭蛋機・注音聽選大挑戰';
+        if (promptEl) promptEl.innerHTML = '請選出這個提示詞語對應的「<strong>注音符號</strong>」，答對馬上轉出扭蛋好禮！';
+        if (charTile) charTile.textContent = '？';
+        if (wordEl) wordEl.textContent = `詞語：${target.word || '注音練習'}`;
+        if (zyEl) zyEl.textContent = `提示：${target.radical || '注音符號'}`;
+        if (nextBtn) nextBtn.textContent = '🔄 換一個注音';
+        if (lTag) lTag.textContent = target._lessonNum ? `第 ${target._lessonNum} 課` : `第 ${getLesson().num} 課`;
+        if (fbEl) { fbEl.className = 'quiz-feedback hidden'; fbEl.textContent = ''; }
+
+        const optSet = new Set([answerSym]);
+        if (Array.isArray(target.zhuyinOptions)) {
+          target.zhuyinOptions.forEach((z) => {
+            if (optSet.size < 4 && z) optSet.add(z);
+          });
+        }
+        while (optSet.size < 4) {
+          const pick = ZHUYIN_QUIZ_POOL[Math.floor(Math.random() * ZHUYIN_QUIZ_POOL.length)];
+          optSet.add(pick);
+        }
+        const shuffledOpts = shuffle(Array.from(optSet));
+        if (optsEl) {
+          optsEl.innerHTML = '';
+          shuffledOpts.forEach((symText) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gacha-radical-opt-btn';
+            btn.dataset.zhuyin = symText;
+            btn.textContent = symText;
+            btn.addEventListener('click', () => {
+              if (gachaQuizSolved) return;
+              window.FarmSound.unlockVoice();
+              if (symText === answerSym) {
+                gachaQuizSolved = true;
+                window.FarmSound.success();
+                optsEl.querySelectorAll('.gacha-radical-opt-btn').forEach((b) => {
+                  b.disabled = true;
+                  if (b.dataset.zhuyin === answerSym) b.classList.add('correct');
+                });
+                if (charTile) charTile.textContent = answerSym;
+                if (fbEl) {
+                  fbEl.className = 'quiz-feedback ok';
+                  fbEl.textContent = `🎉 答對了！「${target.word || answerSym}」的注音是「${answerSym}」，馬上轉出扭蛋好禮！`;
+                }
+                setTimeout(() => {
+                  modal.classList.add('hidden');
+                  spinCareGachaAction();
+                }, 520);
+              } else {
+                window.FarmSound.fail();
+                btn.disabled = true;
+                btn.classList.add('wrong');
+                if (fbEl) {
+                  fbEl.className = 'quiz-feedback err';
+                  fbEl.textContent = `💡 「${symText}」不是喔，再聽一次選選看！`;
+                }
+              }
+            });
+            optsEl.appendChild(btn);
+          });
+        }
+        modal.classList.remove('hidden');
+        window.FarmSound.speak(`請選出，${target.word || answerSym}，對應的注音符號是什麼？`);
+        return;
+      }
+
+      if (titleEl) titleEl.textContent = '🎰 扭蛋機・生字部首大挑戰';
+      if (promptEl) promptEl.innerHTML = '請問這個生字的「<strong>部首</strong>」是什麼？答對馬上轉出扭蛋好禮！';
+      if (nextBtn) nextBtn.textContent = '🔄 換一個生字';
       if (charTile) charTile.textContent = target.char;
       if (wordEl) wordEl.textContent = `詞語：${target.word || target.char}`;
       if (zyEl) zyEl.textContent = `注音：${target.zhuyin || '—'}`;
@@ -4295,8 +4409,16 @@
     const gachaNext = document.getElementById('btn-gacha-radical-next');
     const gachaSpeak = document.getElementById('btn-gacha-radical-speak');
     if (gachaClose && gachaModal) {
-      gachaClose.addEventListener('click', () => { gachaModal.classList.add('hidden'); });
-      gachaModal.addEventListener('click', (e) => { if (e.target === gachaModal) gachaModal.classList.add('hidden'); });
+      gachaClose.addEventListener('click', () => {
+        window.FarmSound.stopSpeak();
+        gachaModal.classList.add('hidden');
+      });
+      gachaModal.addEventListener('click', (e) => {
+        if (e.target === gachaModal) {
+          window.FarmSound.stopSpeak();
+          gachaModal.classList.add('hidden');
+        }
+      });
     }
     if (gachaNext) {
       gachaNext.addEventListener('click', () => {
@@ -4309,7 +4431,11 @@
       gachaSpeak.addEventListener('click', () => {
         if (!currentGachaTarget) return;
         window.FarmSound.unlockVoice();
-        window.FarmSound.speak(`${currentGachaTarget.char}，${currentGachaTarget.word || ''}`, null, { userInitiated: true });
+        const isZy = Boolean(currentGachaTarget.isZhuyin || !/^[\u4e00-\u9fff]$/.test(currentGachaTarget.char || ''));
+        const speakText = isZy
+          ? `${currentGachaTarget.word || currentGachaTarget.char}，對應的注音符號是什麼？`
+          : `${currentGachaTarget.char}，${currentGachaTarget.word || ''}`;
+        window.FarmSound.speak(speakText, null, { userInitiated: true });
       });
     }
 
@@ -4495,14 +4621,6 @@
         const lesson = getLesson();
         const surpriseAnimal = pickSurpriseAnimal(lesson);
         if (!surpriseAnimal) return;
-        if (areAllSelectedZhuyin()) {
-          state.writeMode = 'adopt';
-          state.writingFeed = null;
-          state.selectedAnimal = surpriseAnimal;
-          state.selectedChar = pickNextCharacter(lesson);
-          startDemoThenWrite();
-          return;
-        }
         startAdoptDictation(surpriseAnimal, pickSurpriseFeed(lesson));
       });
     }
@@ -5000,9 +5118,15 @@
 
   bindById('btn-home-save', 'click', () => { closeGlobalMenu(); handleManualSave(); });
   bindById('btn-top-save', 'click', () => { closeGlobalMenu(); handleManualSave(); });
-  bindById('btn-save-close', 'click', () => {
+  const closeSaveModal = () => {
+    window.FarmSound.stopSpeak();
     const m = document.getElementById('modal-save-game');
     if (m) m.classList.add('hidden');
+  };
+  bindById('btn-save-close', 'click', closeSaveModal);
+  bindById('btn-save-close-x', 'click', closeSaveModal);
+  bindById('modal-save-game', 'click', (e) => {
+    if (e.target && e.target.id === 'modal-save-game') closeSaveModal();
   });
   bindById('btn-save-export', 'click', handleExportBackup);
   bindById('btn-save-import', 'click', () => {
@@ -5307,11 +5431,66 @@
     window.FarmSound.strokeOk();
     setFarmSubView('care');
   });
+  function openTownFullPreviewModal() {
+    const grade = getGrade();
+    const lessons = [...((grade && grade.lessons) || [])].sort((a, b) => Number(a.num) - Number(b.num));
+    const totalLessons = lessons.length || 12;
+    const gradeNum = (grade && Number(grade.gradeNum)) || Number(state.portalGradeNum) || 4;
+    const town = ANIMAL_TOWNS[gradeNum] || ANIMAL_TOWNS[4];
+    const imgUrl = window.TownJigsaw && typeof window.TownJigsaw.getTownImageUrl === 'function'
+      ? window.TownJigsaw.getTownImageUrl(gradeNum, totalLessons)
+      : `./images/town/iso-mural-g${gradeNum}.jpg?v=97`;
+
+    let modal = document.getElementById('town-full-preview-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'town-full-preview-modal';
+      modal.className = 'modal-backdrop hidden town-full-preview-backdrop';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'town-full-preview-title');
+      modal.innerHTML = `
+        <div class="modal-card town-full-preview-card">
+          <div class="town-full-preview-head">
+            <h2 id="town-full-preview-title" class="town-full-preview-title"></h2>
+            <button type="button" id="btn-town-preview-modal-close" class="profile-close-x-btn" aria-label="關閉完整大圖預覽" title="關閉">✕</button>
+          </div>
+          <div class="town-full-preview-body">
+            <img id="town-full-preview-img" class="town-full-preview-img" src="" alt="城鎮完整全景大圖">
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const closeBtn = modal.querySelector('#btn-town-preview-modal-close');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          window.FarmSound.stopSpeak();
+          modal.classList.add('hidden');
+        });
+      }
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          window.FarmSound.stopSpeak();
+          modal.classList.add('hidden');
+        }
+      });
+    }
+    const titleEl = modal.querySelector('#town-full-preview-title');
+    const imgEl = modal.querySelector('#town-full-preview-img');
+    if (titleEl) {
+      titleEl.textContent = `${town.icon} ${(grade && grade.name) || `${gradeNum}年級`}・${town.name}（完整全景大圖）`;
+    }
+    if (imgEl) {
+      imgEl.src = imgUrl;
+      imgEl.alt = `${town.name}完整全景大圖`;
+    }
+    modal.classList.remove('hidden');
+  }
+
   bindById('btn-town-preview-full', 'click', () => {
     window.FarmSound.unlockVoice();
     window.FarmSound.strokeOk();
-    state.townPreviewFull = !state.townPreviewFull;
-    renderAnimalTownPage();
+    openTownFullPreviewModal();
   });
 
   let lastTabletW = window.innerWidth;

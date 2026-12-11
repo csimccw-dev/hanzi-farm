@@ -610,6 +610,8 @@ window.FarmStorage = (() => {
           chosenLessonNumsByBook,
           lastLessonByGrade,
           lessons,
+          sharedPets: (parsed.sharedPets && typeof parsed.sharedPets === 'object') ? parsed.sharedPets : {},
+          sharedActivePetId: parsed.sharedActivePetId || null,
           alchemy: normalizeAlchemyRoot(parsed.alchemy),
           blindByGrade: normalizeBlindRoot(parsed.blindByGrade),
           battleByBook: normalizeBattleRoot(parsed.battleByBook),
@@ -1495,6 +1497,11 @@ window.FarmStorage = (() => {
     const g = resolveKey(gradeId);
     root.alchemy = normalizeAlchemyRoot(root.alchemy);
     root.alchemy[g] = emptyAlchemyGrade();
+    root.sharedPets = {};
+    syncSharedPetsIntoRoot(root);
+    if (root.sharedActivePetId && !root.sharedPets[root.sharedActivePetId]) {
+      root.sharedActivePetId = Object.keys(root.sharedPets)[0] || null;
+    }
     saveRoot(root);
     return root.alchemy[g];
   }

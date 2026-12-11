@@ -3914,7 +3914,7 @@ body.alchemy-fullscreen .stat-pill {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 5;
+  z-index: 10;
   width: 38px;
   height: 38px;
   border-radius: 999px;
@@ -3927,6 +3927,15 @@ body.alchemy-fullscreen .stat-pill {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+
+.alchemy-complete-card .complete-close-x {
+  position: sticky;
+  top: 0;
+  margin-left: auto;
+  margin-bottom: -38px;
+  float: right;
 }
 
 .complete-close-x:hover {
@@ -5082,6 +5091,9 @@ body.alchemy-fullscreen .stat-pill {
   display: inline-flex;
   align-items: center;
   cursor: default;
+  border: 1.5px dashed #94A3B8;
+  background: rgba(241, 245, 249, 0.88);
+  color: #475569;
   opacity: 0.92;
 }
 
@@ -5368,4 +5380,36 @@ button.wiz-sum-pill.wiz-crystal.wizard-rank-trigger {
   .wizard-rank-ladder {
     grid-template-columns: 1fr;
   }
+}
+
+/* v123: Collapsible anti-spoiler hint details pill */
+.cmp-hint-details {
+  display: block;
+  margin-top: 8px;
+}
+
+.cmp-hint-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1.5px dashed #6366F1;
+  background: rgba(238, 242, 255, 0.92);
+  color: #3730A3;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.cmp-hint-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.cmp-hint-details[open] .cmp-hint-toggle {
+  background: rgba(224, 231, 255, 0.98);
+  border-style: solid;
+  margin-bottom: 6px;
 }

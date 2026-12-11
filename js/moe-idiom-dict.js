@@ -22,6 +22,7 @@
     byWord: Object.create(null),
     allByWord: Object.create(null),
     byId: Object.create(null),
+    mainIds: new Set(),
     byBopomofo: Object.create(null),
     allByBopomofo: Object.create(null),
     charIndex: Object.create(null),
@@ -95,7 +96,10 @@
     if (!isExtra) {
       state.byWord[word] = entry;
       state.allByWord[word] = entry;
-      if (entry.id) state.byId[String(entry.id)] = entry;
+      if (entry.id) {
+        state.byId[String(entry.id)] = entry;
+        state.mainIds.add(String(entry.id));
+      }
       if (b) {
         if (!state.byBopomofo[b]) state.byBopomofo[b] = [];
         state.byBopomofo[b].push(entry);
@@ -128,7 +132,7 @@
   function loadMain() {
     if (state.mainLoaded) return Promise.resolve(state.mainItems);
     if (state.mainPromise) return state.mainPromise;
-    state.mainPromise = fetch('./data/moe-idioms-main.json?v=119')
+    state.mainPromise = fetch('./data/moe-idioms-main.json?v=123')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -139,6 +143,7 @@
         state.byWord = Object.create(null);
         state.allByWord = Object.create(null);
         state.byId = Object.create(null);
+        state.mainIds = new Set();
         state.byBopomofo = Object.create(null);
         state.allByBopomofo = Object.create(null);
         state.charIndex = Object.create(null);
@@ -162,7 +167,7 @@
     if (state.extraPromise) return state.extraPromise;
     state.extraPromise = Promise.all([
       loadMain(),
-      fetch('./data/moe-idioms-extra.json?v=113').then((res) => {
+      fetch('./data/moe-idioms-extra.json?v=123').then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
@@ -214,10 +219,12 @@
     const id = String(moeId || '');
     if (!id) return getProgress();
     const prog = getProgress();
-    if (!prog.mastered.includes(id)) prog.mastered.push(id);
+    // Only record mastery toward the 1,664 main curriculum count for main entries
+    const isMainEntry = !state.mainLoaded || state.mainIds.has(id);
+    if (isMainEntry && !prog.mastered.includes(id)) prog.mastered.push(id);
     if (!hadMistake) {
       prog.wrong = prog.wrong.filter((x) => x !== id);
-    } else if (!prog.wrong.includes(id)) {
+    } else if (isMainEntry && !prog.wrong.includes(id)) {
       prog.wrong.push(id);
     }
     saveProgress(prog);
@@ -227,6 +234,7 @@
   function recordMistake(moeId) {
     const id = String(moeId || '');
     if (!id) return getProgress();
+    if (state.mainLoaded && !state.mainIds.has(id)) return getProgress();
     const prog = getProgress();
     if (!prog.wrong.includes(id)) prog.wrong.push(id);
     saveProgress(prog);
@@ -294,10 +302,18 @@
     };
   }
 
+  function normalizeWordList(val) {
+    if (Array.isArray(val)) return val.map((x) => String(x || '').trim()).filter(Boolean);
+    if (typeof val === 'string' && val.trim()) {
+      return val.split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean);
+    }
+    return [];
+  }
+
   function pickDistractors(entry, count = 3) {
     const forbidden = new Set([entry.w]);
-    if (Array.isArray(entry.syn)) entry.syn.forEach((s) => forbidden.add(s));
-    if (Array.isArray(entry.ref)) entry.ref.forEach((r) => forbidden.add(r));
+    normalizeWordList(entry.syn).forEach((s) => forbidden.add(s));
+    normalizeWordList(entry.ref).forEach((r) => forbidden.add(r));
 
     const is4 = entry.w.length === 4;
     const primaryPool = is4 ? state.quizPool4 : (state.quizPoolOther.length >= count + 2 ? state.quizPoolOther : state.quizPool);
@@ -354,9 +370,9 @@
 
   function cleanCategoryText(rawCat, idiom) {
     return cleanQuizDef(rawCat, idiom)
-      .replace(/^用(?:在|於)/, '用於')
+      .replace(/^用(?:在|於)/, '')
       .replace(/的(?:表述|表達)上$/, '')
-      .replace(/[「」]/g, (m) => m)
+      .replace(/[「」]/g, '')
       .trim();
   }
 
@@ -850,6 +866,9 @@
   }
 
   function closeReader() {
+    if (window.FarmSound && typeof window.FarmSound.stopSpeak === 'function') {
+      window.FarmSound.stopSpeak();
+    }
     const overlay = document.getElementById('moe-dict-modal-overlay');
     if (overlay) overlay.classList.add('hidden');
   }
@@ -857,7 +876,8 @@
   function getFilteredReaderItems() {
     const base = state.reader.scope === 'all' ? state.allItems : state.mainItems;
     const bop = state.reader.bopomofo;
-    const q = state.reader.query.toLowerCase();
+    const qRaw = String(state.reader.query || '').trim();
+    const q = qRaw.toLowerCase();
     const matched = base.filter((it) => {
       if (bop !== 'all' && it.b !== bop) return false;
       if (!q) return true;
@@ -869,6 +889,21 @@
         (it.st && it.st.toLowerCase().includes(q))
       );
     });
+    if (matched.length === 0 && qRaw && typeof window.lookupOptionMeaning === 'function') {
+      const optHit = window.lookupOptionMeaning(qRaw);
+      if (optHit && optHit.meaning) {
+        return [{
+          id: `opt_${optHit.word}`,
+          w: optHit.word,
+          z: optHit.zhuyin || '',
+          d: optHit.meaning,
+          u: optHit.meaning,
+          ex: optHit.example ? [optHit.example] : [],
+          b: optHit.zhuyin ? optHit.zhuyin[0] : '',
+          isOptionFallback: true
+        }];
+      }
+    }
     if (!q) return matched;
     const rank = (it) => {
       const w = (it.w || '').toLowerCase();
@@ -915,7 +950,7 @@
       return;
     }
     const isMastered = masteredSet.has(String(entry.id));
-    const isQuizReady = Boolean(entry.u || entry.d);
+    const isQuizReady = Boolean(!entry.isOptionFallback && (entry.u || entry.d));
 
     const headerWordHtml = (window.ZhuyinRuby && typeof window.ZhuyinRuby.renderExplicit === 'function')
       ? window.ZhuyinRuby.renderExplicit(entry.w, entry.z)
@@ -978,20 +1013,22 @@
       html += '</div>';
     }
 
-    if ((Array.isArray(entry.syn) && entry.syn.length) || (Array.isArray(entry.ant) && entry.ant.length)) {
+    const synList = normalizeWordList(entry.syn);
+    const antList = normalizeWordList(entry.ant);
+    if (synList.length || antList.length) {
       html += '<div class="moe-dict-section">';
       html += '<div class="moe-dict-sec-title">🔁 近義／反義成語（點選可跳轉）</div>';
-      if (Array.isArray(entry.syn) && entry.syn.length) {
+      if (synList.length) {
         html += '<div class="moe-dict-rel-row"><span class="moe-dict-rel-label">近義：</span>';
-        entry.syn.forEach((s) => {
+        synList.forEach((s) => {
           const exists = Boolean(getEntry(s));
           html += `<button type="button" class="moe-dict-rel-chip syn" data-jump-word="${escapeHtml(s)}"${exists ? '' : ' disabled'}>${escapeHtml(s)}</button>`;
         });
         html += '</div>';
       }
-      if (Array.isArray(entry.ant) && entry.ant.length) {
+      if (antList.length) {
         html += '<div class="moe-dict-rel-row"><span class="moe-dict-rel-label">反義：</span>';
-        entry.ant.forEach((a) => {
+        antList.forEach((a) => {
           const exists = Boolean(getEntry(a));
           html += `<button type="button" class="moe-dict-rel-chip ant" data-jump-word="${escapeHtml(a)}"${exists ? '' : ' disabled'}>${escapeHtml(a)}</button>`;
         });
@@ -1009,11 +1046,12 @@
       html += '</div>';
     }
 
-    if (Array.isArray(entry.ref) && entry.ref.length) {
+    const refList = normalizeWordList(entry.ref);
+    if (refList.length) {
       html += '<div class="moe-dict-section">';
       html += '<div class="moe-dict-sec-title">🔗 參考詞語</div>';
       html += '<div class="moe-dict-rel-row">';
-      entry.ref.forEach((r) => {
+      refList.forEach((r) => {
         const exists = Boolean(getEntry(r));
         html += `<button type="button" class="moe-dict-rel-chip ref" data-jump-word="${escapeHtml(r)}"${exists ? '' : ' disabled'}>${escapeHtml(r)}</button>`;
       });
@@ -1044,10 +1082,6 @@
         const target = entry;
         closeReader();
         if (typeof state.reader.onChallenge === 'function') {
-          if (!state.byWord[target.w] && target.w) {
-            // Ensure entry can be challenged via MOE challenge flow
-            state.byWord[target.w] = target;
-          }
           state.reader.onChallenge(target);
         }
       });
@@ -1058,8 +1092,24 @@
         const w = chip.dataset.jumpWord;
         const found = getEntry(w);
         if (!found) return;
+        // Clear active search & switch scope if target is in moeExtra so jump always succeeds
+        state.reader.query = '';
+        const searchInputEl = overlay.querySelector('#moe-dict-search-input');
+        if (searchInputEl) searchInputEl.value = '';
+        if (state.reader.bopomofo !== 'all' && found.b !== state.reader.bopomofo) {
+          state.reader.bopomofo = 'all';
+        }
+        if (!state.byWord[found.w] && state.reader.scope !== 'all') {
+          state.reader.scope = 'all';
+          overlay.querySelectorAll('.moe-dict-scope-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.moeScope === 'all');
+          });
+        }
+        state.reader.explicitWord = true;
         state.reader.selectedWord = found.w;
         renderReaderContent();
+        const detailCol = overlay.querySelector('.moe-dict-detail-col');
+        if (detailCol) detailCol.scrollTop = 0;
       });
     });
   }
@@ -1096,7 +1146,9 @@
 
     if (listEl) {
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="moe-dict-empty">找不到符合「${escapeHtml(state.reader.query)}」的成語，試著切換「延伸查閱詞條」或更換關鍵字！</div>`;
+        listEl.innerHTML = state.reader.scope === 'all'
+          ? `<div class="moe-dict-empty">找不到符合「${escapeHtml(state.reader.query)}」的成語，試著縮短關鍵字或切換「全部」注音檢索喔！</div>`
+          : `<div class="moe-dict-empty">常用題庫找不到符合「${escapeHtml(state.reader.query)}」的成語，試著切換上方「延伸查閱詞條」或更換關鍵字！</div>`;
       } else {
         const slice = filtered.slice(0, state.reader.limit);
         const cardsHtml = slice.map((it) => {
@@ -1122,7 +1174,7 @@
           btn.addEventListener('click', () => {
             state.reader.explicitWord = false;
             state.reader.selectedWord = btn.dataset.word || '';
-            const nextEntry = getEntry(state.reader.selectedWord);
+            const nextEntry = filtered.find((x) => x.w === state.reader.selectedWord) || getEntry(state.reader.selectedWord);
             listEl.querySelectorAll('.moe-dict-item').forEach((b) => b.classList.toggle('active', b === btn));
             renderReaderDetail(overlay, nextEntry, masteredSet);
           });
@@ -1190,6 +1242,14 @@
       }
     } else {
       renderReaderContent();
+    }
+    if (!state.extraLoaded) {
+      loadExtra().then(() => {
+        const ov = document.getElementById('moe-dict-modal-overlay');
+        if (ov && !ov.classList.contains('hidden')) {
+          renderReaderContent();
+        }
+      }).catch(() => {});
     }
   }
 

@@ -11,11 +11,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=117">
-  <link rel="stylesheet" href="./css/alchemy.css?v=122">
-  <link rel="stylesheet" href="./css/battle.css?v=114">
+  <link rel="stylesheet" href="./css/styles.css?v=123">
+  <link rel="stylesheet" href="./css/alchemy.css?v=123">
+  <link rel="stylesheet" href="./css/battle.css?v=123">
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
-  <link rel="stylesheet" href="./css/glass-ui.css?v=113">
+  <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
 <body class="passcode-locked">
@@ -394,6 +394,7 @@
       <div class="screen-nav write-nav">
         <button type="button" class="back-btn" data-back="farm">← 回動物樂園</button>
         <span class="step-badge" id="write-phase-badge">👀 階段一：請先看系統示範筆順</span>
+        <button type="button" class="write-nav-close-x" data-back="farm" aria-label="關閉並返回動物樂園">✕</button>
       </div>
 
       <div class="write-layout">
@@ -484,6 +485,7 @@
       <div class="screen-nav">
         <button type="button" class="back-btn" data-back="farm">← 回照顧動物區</button>
         <span id="shop-step-badge" class="step-badge">🛒 買飼料考驗：答對「部首」和「注音」就能免費獲得！</span>
+        <button type="button" class="write-nav-close-x" data-back="farm" aria-label="關閉並返回照顧動物區">✕</button>
       </div>
 
       <div id="shop-catalog-view" class="shop-catalog-view hidden">
@@ -1475,6 +1477,7 @@
   <!-- ================= SAVE & BACKUP MODAL ================= -->
   <div id="modal-save-game" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
     <div class="modal-card save-modal-card">
+      <button type="button" id="btn-save-close-x" class="save-close-x" aria-label="關閉存檔視窗">✕</button>
       <div class="modal-head-badge">💾</div>
       <h2 id="save-modal-title" class="save-modal-title">存檔成功！</h2>
       <p id="save-modal-status" class="save-modal-status">已儲存進度！</p>
@@ -1587,35 +1590,35 @@
   <script src="./js/alchemy-data.js?v=119"></script>
   <script src="./js/alchemy-expand-g4.js?v=106"></script>
   <script src="./js/alchemy-expand-g2.js?v=106"></script>
-  <script src="./js/idiom-data.js?v=119"></script>
-  <script src="./js/alchemy-bank-v23.js?v=119"></script>
+  <script src="./js/idiom-data.js?v=123"></script>
+  <script src="./js/alchemy-bank-v23.js?v=123"></script>
   <script src="./js/alchemy-g2-l7-v28.js?v=119"></script>
   <script src="./js/alchemy-idiom-variants-v33.js?v=119"></script>
-  <script src="./js/alchemy-compare-v29.js?v=119"></script>
-  <script src="./js/alchemy-fusion-v31.js?v=119"></script>
-  <script src="./js/curriculum-loader.js?v=121"></script>
+  <script src="./js/alchemy-compare-v29.js?v=123"></script>
+  <script src="./js/alchemy-fusion-v31.js?v=123"></script>
+  <script src="./js/curriculum-loader.js?v=123"></script>
   <script src="./js/alchemy-svg.js?v=105"></script>
   <script src="./js/animals-svg.js?v=95"></script>
   <script src="./js/animals-svg-extra.js?v=40"></script>
   <script src="./js/network.js?v=40"></script>
-  <script src="./js/studio-voices-manifest.js?v=69"></script>
-  <script src="./js/sound.js?v=69"></script>
-  <script src="./js/storage.js?v=122"></script>
+  <script src="./js/studio-voices-manifest.js?v=123"></script>
+  <script src="./js/sound.js?v=123"></script>
+  <script src="./js/storage.js?v=123"></script>
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
-  <script src="./js/blind-games.js?v=117"></script>
-  <script src="./js/zhuyin-ruby.js?v=115"></script>
+  <script src="./js/blind-games.js?v=123"></script>
+  <script src="./js/zhuyin-ruby.js?v=123"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/moe-idiom-dict.js?v=119"></script>
-  <script src="./js/option-meanings.js?v=121"></script>
-  <script src="./js/alchemy.js?v=122"></script>
-  <script src="./js/battle.js?v=114"></script>
+  <script src="./js/moe-idiom-dict.js?v=123"></script>
+  <script src="./js/option-meanings.js?v=123"></script>
+  <script src="./js/alchemy.js?v=123"></script>
+  <script src="./js/battle.js?v=123"></script>
   <script src="./js/zhuyin-word-quiz.js?v=119"></script>
   <script src="./js/vocab-study.js?v=72"></script>
   <script src="./js/living-scene.js?v=122"></script>
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=117"></script>
+  <script src="./js/app.js?v=123"></script>
   <script src="./js/passcode-gate.js?v=96"></script>
 </body>
 </html>

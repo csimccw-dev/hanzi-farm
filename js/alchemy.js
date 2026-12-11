@@ -683,9 +683,11 @@ window.AlchemyGame = (() => {
           : `恭喜達成！已完成本課全部 ${status.total} 題${isWord ? '詞語' : '成語'}挑戰！`;
       }
       if (subEl) {
-        subEl.textContent = wrongCount > 0
-          ? `你已經完成本課所有題目並獲得寵物夥伴，還可以順便把答錯的題目再練一次喔！`
-          : `所有題目全部破關！魔法寵物已經順利孵化並加入你的夥伴名單囉！`;
+        subEl.textContent = fromReview
+          ? '剛剛答錯的題目已經全部重練過一遍並訂正成功囉！'
+          : (wrongCount > 0
+            ? `你已經完成本課所有題目並獲得寵物夥伴，還可以順便把答錯的題目再練一次喔！`
+            : `所有題目全部破關！魔法寵物已經順利孵化並加入你的夥伴名單囉！`);
       }
       if (petBoxEl && pet && SVG()) {
         const petEvo = SVG().getPetEvolutionByGrade(pet.id, state.gradeId);
@@ -701,9 +703,11 @@ window.AlchemyGame = (() => {
         petBoxEl.classList.add('hidden');
       }
       if (summaryEl) {
-        summaryEl.textContent = wrongCount > 0
-          ? `📝 錯題統計：本課尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加深印象！`
-          : '🏆 零失誤滿分通關！每一題都穩穩答對！';
+        summaryEl.textContent = fromReview
+          ? '✅ 本輪錯題已經全部訂正完成，記得隨時再回來複習喔！'
+          : (wrongCount > 0
+            ? `📝 錯題統計：本課尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加深印象！`
+            : '🏆 零失誤滿分通關！每一題都穩穩答對！');
       }
       if (btnWrong) {
         btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
@@ -723,12 +727,16 @@ window.AlchemyGame = (() => {
           : `已完成變形魔藥（共 ${status.total} 題）！`;
       }
       if (subEl) {
-        subEl.textContent = `${lessonLabel} 的變形魔藥與多音字詞語全部調配成功，功能魔藥已經收入百寶袋！`;
+        subEl.textContent = fromReview
+          ? '本輪錯題的字音與詞語辨析都順利訂正完成了！'
+          : `${lessonLabel} 的變形魔藥與多音字詞語全部調配成功，功能魔藥已經收入百寶袋！`;
       }
       if (summaryEl) {
-        summaryEl.textContent = wrongCount > 0
-          ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
-          : '🏆 零失誤全部通關！所有字音與詞語辨析都掌握囉！';
+        summaryEl.textContent = fromReview
+          ? '✅ 本輪魔藥錯題已經全部訂正完成，繼續保持喔！'
+          : (wrongCount > 0
+            ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
+            : '🏆 零失誤全部通關！所有字音與詞語辨析都掌握囉！');
       }
       if (btnWrong) {
         btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
@@ -748,12 +756,16 @@ window.AlchemyGame = (() => {
           : `已完成神秘礦石（共 ${status.total} 題）！`;
       }
       if (subEl) {
-        subEl.textContent = `${lessonLabel} 的神秘礦石與同音／形近字全部鍛造完成，傳奇寶石已經閃亮登場！`;
+        subEl.textContent = fromReview
+          ? '本輪錯題的同音字與形近字辨析都順利訂正完成了！'
+          : `${lessonLabel} 的神秘礦石與同音／形近字全部鍛造完成，傳奇寶石已經閃亮登場！`;
       }
       if (summaryEl) {
-        summaryEl.textContent = wrongCount > 0
-          ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
-          : '🏆 零失誤全部通關！所有同音字與形近字都能一眼分辨！';
+        summaryEl.textContent = fromReview
+          ? '✅ 本輪礦石錯題已經全部訂正完成，記牢每個部首差別囉！'
+          : (wrongCount > 0
+            ? `📝 錯題統計：尚有 ${wrongCount} 題曾答錯，建議點下方「錯題再答一次」加強練習！`
+            : '🏆 零失誤全部通關！所有同音字與形近字都能一眼分辨！');
       }
       if (btnWrong) {
         btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 題）` : '🔄 全部題目再練一次';
@@ -780,12 +792,16 @@ window.AlchemyGame = (() => {
           : `已完成魔法元素挑戰（共 ${status.total} 組・${status.totalWords} 題）！`;
       }
       if (subEl) {
-        subEl.textContent = `${lessonLabel} 的核心部件字族全部融合成功，魔力與元素技能已收入魔法技能書！`;
+        subEl.textContent = fromReview
+          ? '本輪錯題的核心部件與詞義都順利訂正完成了！'
+          : `${lessonLabel} 的核心部件字族全部融合成功，魔力與元素技能已收入魔法技能書！`;
       }
       if (summaryEl) {
-        summaryEl.textContent = wrongCount > 0
-          ? `📝 錯題統計：尚有 ${wrongCount} 組曾選錯部首，建議點下方「錯題再答一次」加強練習！`
-          : '🏆 零失誤全部通關！所有同部件字族結構與詞義都掌握囉！';
+        summaryEl.textContent = fromReview
+          ? '✅ 本輪元素錯題已經全部訂正完成，對部件組合更熟練囉！'
+          : (wrongCount > 0
+            ? `📝 錯題統計：尚有 ${wrongCount} 組曾選錯部首，建議點下方「錯題再答一次」加強練習！`
+            : '🏆 零失誤全部通關！所有同部件字族結構與詞義都掌握囉！');
       }
       if (btnWrong) {
         btnWrong.textContent = wrongCount > 0 ? `🔥 錯題再答一次（${wrongCount} 組）` : '🔄 全部元素再練一次';
@@ -1129,14 +1145,19 @@ window.AlchemyGame = (() => {
   }
 
   function updateStageProgressPills(save) {
-    const idProg = getLessonSolvedCount('idiom', state.lessonNum, save);
-    const p = getLessonSolvedCount('potion', state.lessonNum, save);
-    const o = getLessonSolvedCount('ore', state.lessonNum, save);
-    const f = getLessonSolvedCount('fusion', state.lessonNum, save);
-    if (els.idiomPill) els.idiomPill.textContent = `📜 第${state.lessonNum}課・已破 ${idProg.done} / ${idProg.total} 題`;
-    if (els.potionPill) els.potionPill.textContent = `🧪 第${state.lessonNum}課・已練 ${p.done} / ${p.total} 瓶`;
-    if (els.orePill) els.orePill.textContent = `🏺 第${state.lessonNum}課・已煉 ${o.done} / ${o.total} 顆`;
-    if (els.fusionPill) els.fusionPill.textContent = `🔮 第${state.lessonNum}課・已合 ${f.done} / ${f.total} 字`;
+    const lnId = (state.currentItem.idiom && Number(state.currentItem.idiom.lessonNum)) || state.lessonNum;
+    const lnPot = (state.currentItem.potion && Number(state.currentItem.potion.lessonNum)) || state.lessonNum;
+    const lnOre = (state.currentItem.ore && Number(state.currentItem.ore.lessonNum)) || state.lessonNum;
+    const fusEntry = state.currentItem.fusion;
+    const lnFus = (fusEntry && (Number(fusEntry.lessonNum) || (fusEntry.tasks && fusEntry.tasks[0] && Number(fusEntry.tasks[0].lessonNum)))) || state.lessonNum;
+    const idProg = getLessonSolvedCount('idiom', lnId, save);
+    const p = getLessonSolvedCount('potion', lnPot, save);
+    const o = getLessonSolvedCount('ore', lnOre, save);
+    const f = getLessonSolvedCount('fusion', lnFus, save);
+    if (els.idiomPill) els.idiomPill.textContent = `📜 第${lnId}課・已破 ${idProg.done} / ${idProg.total} 題`;
+    if (els.potionPill) els.potionPill.textContent = `🧪 第${lnPot}課・已練 ${p.done} / ${p.total} 瓶`;
+    if (els.orePill) els.orePill.textContent = `🏺 第${lnOre}課・已煉 ${o.done} / ${o.total} 顆`;
+    if (els.fusionPill) els.fusionPill.textContent = `🔮 第${lnFus}課・已合 ${f.done} / ${f.total} 字`;
   }
 
   function updateCrystalBadges() {
@@ -1228,8 +1249,8 @@ window.AlchemyGame = (() => {
 
   function triggerPetFeedback(msg, leveledUp) {
     if (leveledUp) {
-      if (window.FarmSound && typeof window.FarmSound.playSuccessSound === 'function') {
-        window.FarmSound.playSuccessSound();
+      if (window.FarmSound && typeof window.FarmSound.success === 'function') {
+        window.FarmSound.success();
       } else if (window.FarmSound && typeof window.FarmSound.strokeOk === 'function') {
         window.FarmSound.strokeOk();
       }
@@ -1237,7 +1258,10 @@ window.AlchemyGame = (() => {
       const newPets = evaluateMilestonePets(freshSave);
       if (newPets && newPets.length > 0) {
         renderHub();
-        msg = `${msg} 🌟 解鎖新夥伴：${newPets.map((p) => p.name).join('、')}！`;
+        msg = `${msg} 🌟 解鎖新夥伴：${newPets.map((p) => {
+          const evo = SVG() ? SVG().getPetEvolutionByGrade(p.id, state.gradeId) : null;
+          return (evo && evo.current && evo.current.name) || p.name;
+        }).join('、')}！`;
       }
     } else if (window.FarmSound && typeof window.FarmSound.strokeOk === 'function') {
       window.FarmSound.strokeOk();
@@ -1996,7 +2020,7 @@ window.AlchemyGame = (() => {
     const rubyCls = getRubyClass();
     const maskTarget = item.targetChar || item.char;
     els.potionLessonTag.textContent = item.lesson;
-    els.potionSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title, { maskChars: maskTarget ? [maskTarget] : [] })}</span><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle, { maskChars: maskTarget ? [maskTarget] : [] })}</div>`;
+    els.potionSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title, { maskChars: maskTarget ? [maskTarget] : [] })}</span>${item.subtitle ? `<details class="cmp-hint-details"><summary class="cmp-hint-toggle">💡 點我看本頁辨析小提示（先自己想一想再看喔！）</summary><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle, { maskChars: maskTarget ? [maskTarget] : [] })}</div></details>` : ''}`;
     setBubble(els.potionBubble, `同頁總共有 ${item.items.length} 個詞語，把每個詞語的正確注音都選出來吧！`);
     if (els.potionStep1Arena) els.potionStep1Arena.classList.add('hidden');
     els.potionBonusPanel.classList.add('hidden');
@@ -2292,7 +2316,7 @@ window.AlchemyGame = (() => {
   function loadOreWordMeanings() {
     if (state.oreWordMeanings) return Promise.resolve(state.oreWordMeanings);
     if (state.oreWordPromise) return state.oreWordPromise;
-    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=119')
+    state.oreWordPromise = fetch('./data/ore-word-meanings.json?v=123')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -2308,16 +2332,23 @@ window.AlchemyGame = (() => {
     return state.oreWordPromise;
   }
 
-  function extractOreHintFallback(hint) {
+  function extractOreHintFallback(hint, word = '') {
     const raw = String(hint || '').trim();
     if (!raw) return '';
+    const cleanW = String(word || '').trim();
+    const isUsableDef = (seg) => {
+      const bare = String(seg || '').replace(/[。！？、，\s]+$/g, '').trim();
+      if (!bare || bare === cleanW || bare.length < 4) return false;
+      if (/^(?:用的是|使用的是)「/.test(bare)) return false;
+      return true;
+    };
     const m = raw.match(/（[^：:（）]+[:：]([^（）]+)）/);
-    if (m && m[1]) {
+    if (m && m[1] && isUsableDef(m[1])) {
       const seg = m[1].trim();
       return /[。！？]$/.test(seg) ? seg : `${seg}。`;
     }
-    const paren = raw.match(/（([^（）]{2,40})）/);
-    if (paren && paren[1]) {
+    const paren = raw.match(/（([^（）]{4,40})）/);
+    if (paren && paren[1] && isUsableDef(paren[1])) {
       const seg = paren[1].trim();
       return /[。！？]$/.test(seg) ? seg : `${seg}。`;
     }
@@ -2334,7 +2365,7 @@ window.AlchemyGame = (() => {
       const hit = window.lookupOptionMeaning(key, getIdiomData());
       if (hit && hit.meaning) return hit.meaning;
     }
-    return fallbackHint ? extractOreHintFallback(fallbackHint) : '';
+    return fallbackHint ? extractOreHintFallback(fallbackHint, key) : '';
   }
 
   function renderOreCompareStage(item, myToken) {
@@ -2356,7 +2387,7 @@ window.AlchemyGame = (() => {
       ? `🧩 相同部件：【${item.sharedPart}】`
       : (item.zhuyinTag || '🔍 同音／形近字同頁對照');
     els.oreZhuyinTag.textContent = String(rawZyTag).replace(/教育部《國語小字典》\s*/g, '');
-    els.oreSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title)}</span><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle)}</div>`;
+    els.oreSentence.innerHTML = `<span class="cmp-hero-title ${rubyCls}">${rubyHtml(item.title)}</span>${item.subtitle ? `<details class="cmp-hint-details"><summary class="cmp-hint-toggle">💡 點我看本頁字義辨析小提示（先動腦選看看！）</summary><div class="cmp-hero-sub ${rubyCls}">${rubyHtml(item.subtitle)}</div></details>` : ''}`;
     setBubble(els.oreBubble, `把畫面上的 ${item.items.length} 個造詞一次看清楚，選出正確的國字吧！`);
     if (els.oreStep1Arena) els.oreStep1Arena.classList.add('hidden');
     els.oreStep2Panel.classList.add('hidden');
@@ -2720,7 +2751,7 @@ window.AlchemyGame = (() => {
     renderFusionTabs(circle.id);
     updateCrystalBadges();
     els.fusionLessonTag.textContent = tasks[0] ? tasks[0].lesson : `第${state.lessonNum}課`;
-    els.fusionMissionText.innerHTML = `<span class="cmp-hero-title">🔮 同部件融合陣：核心【${escapeHtml(displayStem)}】家族（${totalItems} 字同頁挑戰）</span><div class="cmp-hero-sub">${escapeHtml(circle.subtitle || '')}</div>`;
+    els.fusionMissionText.innerHTML = `<span class="cmp-hero-title">🔮 同部件融合陣：核心【${escapeHtml(displayStem)}】家族（${totalItems} 字同頁挑戰）</span>${circle.subtitle ? `<details class="cmp-hint-details"><summary class="cmp-hint-toggle">💡 點我看本頁融合小提示（先想想再偷看喔！）</summary><div class="cmp-hero-sub">${escapeHtml(circle.subtitle)}</div></details>` : ''}`;
     setBubble(els.fusionBubble, `這 ${totalItems} 個字都有相同的核心部件「${displayStem}」，看準上下左右位置，替每個詞語選出正確的構字部件吧！`);
 
     if (els.fusionStep1Arena) els.fusionStep1Arena.classList.add('hidden');
@@ -2770,6 +2801,9 @@ window.AlchemyGame = (() => {
         ? `${t.resultWord || t.resultChar}，意思是：${t.clue}`
         : (t.resultWord || t.resultChar);
       const lowGrade = isLowGradeBook();
+      const maskedClue = t.resultChar && t.clue
+        ? String(t.clue).split(t.resultChar).join('＿')
+        : (t.clue || '');
       card.innerHTML = `
         <div class="fusion-mini-eq layout-${escapeHtml(layoutInfo.layout)}" data-layout="${escapeHtml(layoutInfo.layout)}">
           <div class="mini-rad-slot">${escapeHtml(layoutInfo.radPlaceholder)}</div>
@@ -2783,11 +2817,12 @@ window.AlchemyGame = (() => {
         <div class="compare-choice-row ${choiceRowClass}">
           ${shuffledRunes.map((r) => `<button type="button" class="compare-choice-btn rune-btn" data-rad="${escapeHtml(r.radical)}"><span class="mini-rune-ico">${escapeHtml(r.icon)}</span><span>${escapeHtml(r.radical)}</span></button>`).join('')}
         </div>
-        <div class="fusion-clue-desc ${getRubyClass()}"><span class="fusion-clue-label">💡 詞義：</span><span class="fusion-clue-body">${rubyHtml(t.clue)}</span></div>
+        <div class="fusion-clue-desc ${getRubyClass()}"><span class="fusion-clue-label">💡 詞義：</span><span class="fusion-clue-body">${rubyHtml(maskedClue)}</span></div>
       `;
 
       const radSlot = card.querySelector('.mini-rad-slot');
       const blankEl = card.querySelector('.cmp-char-blank');
+      const clueBodyEl = card.querySelector('.fusion-clue-body');
       const btns = card.querySelectorAll('.compare-choice-btn');
       const speakWordBtn = card.querySelector('.fusion-word-speak-btn');
 
@@ -2820,6 +2855,9 @@ window.AlchemyGame = (() => {
             if (blankEl) {
               blankEl.textContent = t.resultChar;
               blankEl.classList.add('filled');
+            }
+            if (clueBodyEl && t.clue) {
+              clueBodyEl.innerHTML = rubyHtml(t.clue);
             }
             const eqBox = card.querySelector('.fusion-mini-eq');
             if (eqBox) {
@@ -3107,8 +3145,11 @@ window.AlchemyGame = (() => {
       }
     }
     if (els.idiomStorySynRow && els.idiomStorySynList) {
-      const syns = Array.isArray(enriched.synonyms) ? enriched.synonyms : [];
-      const ants = Array.isArray(enriched.antonyms) ? enriched.antonyms : [];
+      const normRelList = (val) => Array.isArray(val)
+        ? val.map((x) => String(x || '').trim()).filter(Boolean)
+        : (typeof val === 'string' && val.trim() ? val.split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean) : []);
+      const syns = normRelList(enriched.synonyms);
+      const ants = normRelList(enriched.antonyms);
       let inlineTipEl = els.idiomStorySynRow.querySelector('.idiom-rel-inline-tip');
       if (inlineTipEl) inlineTipEl.remove();
       if (syns.length || ants.length) {
@@ -3299,35 +3340,55 @@ window.AlchemyGame = (() => {
       els.idiomPetPreviewLabel.textContent = '本課通關寵物獎勵';
     }
     if (!els.idiomPetPreview || !SVG()) return;
-    const pet = SVG().getLessonPet(state.lessonNum, state.gradeId);
-    const owned = Boolean(save.pets && save.pets[pet.id]);
-    const idProg = getLessonSolvedCount('idiom', state.lessonNum, save);
+    const activeLn = (state.currentItem.idiom && Number(state.currentItem.idiom.lessonNum)) || state.lessonNum;
+    const pet = SVG().getLessonPet(activeLn, state.gradeId);
+    const petEvo = SVG().getPetEvolutionByGrade(pet.id, state.gradeId);
+    const petDisplayName = (petEvo && petEvo.current && petEvo.current.name) || pet.name;
+    const idProg = getLessonSolvedCount('idiom', activeLn, save);
     const idGoal = idProg.total;
-    const petRule = owned
+    const lessonCompleted = idGoal > 0 && idProg.done >= idGoal;
+    const owned = Boolean(save.pets && save.pets[pet.id]);
+    const petRule = lessonCompleted
       ? pet.desc
-      : `學完本課全部 ${idGoal} ${isGrade1Book() ? '個生活詞語' : '個成語'}即可收服（目前 ${idProg.done}/${idProg.total} 題）`;
+      : (owned
+        ? `🌟 已跨年級結伴！完成本課全部 ${idGoal} ${isGrade1Book() ? '個生活詞語' : '個成語'}（${idProg.done}/${idGoal}）再拿完整獎勵！`
+        : `學完本課全部 ${idGoal} ${isGrade1Book() ? '個生活詞語' : '個成語'}即可收服（目前 ${idProg.done}/${idProg.total} 題）`);
     els.idiomPetPreview.innerHTML = `
       <div class="idiom-pet-preview-img">${SVG().renderPetSVG(pet.id, !owned, state.gradeId)}</div>
-      <div class="idiom-pet-preview-name">${owned ? `✨ ${pet.name}（已收服）` : `🥚 ${pet.name}`}</div>
+      <div class="idiom-pet-preview-name">${owned ? `✨ ${petDisplayName}（${lessonCompleted ? '已收服' : '跨年級夥伴'}）` : `🥚 ${petDisplayName}`}</div>
       <div class="idiom-pet-preview-rule">${petRule}</div>
     `;
   }
 
   function renderIdiomStage() {
     const dict = window.MoeIdiomDict;
-    if (dict && !dict.isMainLoaded()) {
-      const preload = dict.loadMain();
-      if (state.idiomSubMode === 'moe') {
-        state.stageToken += 1;
-        const waitToken = state.stageToken;
-        if (els.idiomQuestionText) els.idiomQuestionText.textContent = '⏳ 正在載入成語題庫（共 1,664 條成語）…';
-        if (els.idiomOptionsGrid) els.idiomOptionsGrid.innerHTML = '';
+    if (dict) {
+      if (!dict.isMainLoaded()) {
+        const preload = dict.loadMain();
+        if (state.idiomSubMode === 'moe') {
+          state.stageToken += 1;
+          const waitToken = state.stageToken;
+          if (els.idiomQuestionText) els.idiomQuestionText.textContent = '⏳ 正在載入成語題庫（共 1,664 條成語）…';
+          if (els.idiomOptionsGrid) els.idiomOptionsGrid.innerHTML = '';
+          preload.then(() => {
+            if (state.currentView === 'idiom' && state.idiomSubMode === 'moe' && state.stageToken === waitToken) {
+              renderIdiomStage();
+            }
+          });
+          return;
+        }
         preload.then(() => {
-          if (state.currentView === 'idiom' && state.idiomSubMode === 'moe' && state.stageToken === waitToken) {
-            renderIdiomStage();
+          if (state.currentView === 'idiom' && state.idiomResolved && state.currentItem.idiom && !state.currentItem.idiom.isMoeDict) {
+            populateIdiomExtraRows(state.currentItem.idiom);
           }
-        });
-        return;
+        }).catch(() => {});
+      }
+      if (!dict.isExtraLoaded() && typeof dict.loadExtra === 'function') {
+        dict.loadExtra().then(() => {
+          if (state.currentView === 'idiom' && state.idiomResolved && state.currentItem.idiom) {
+            populateIdiomExtraRows(state.currentItem.idiom);
+          }
+        }).catch(() => {});
       }
     }
 
@@ -3449,7 +3510,9 @@ window.AlchemyGame = (() => {
         : pickedVar.variant.badge;
     }
     if (els.idiomCharBadge) {
-      els.idiomCharBadge.textContent = isMoeMode ? `字首：【${item.char}】` : `本課生字：【${item.char}】`;
+      els.idiomCharBadge.textContent = isMoeMode
+        ? `字首：【${item.char}】`
+        : (isWord ? '📖 生活詞語挑戰' : `本課生字：【${item.char}】`);
     }
     const rubyCls = getRubyClass();
     els.idiomQuestionText.classList.remove('has-zy-ruby', 'has-zy-hard');
@@ -4073,6 +4136,9 @@ window.AlchemyGame = (() => {
   }
 
   function closeWizardRankModal() {
+    if (window.FarmSound && typeof window.FarmSound.stopSpeak === 'function') {
+      window.FarmSound.stopSpeak();
+    }
     const overlay = document.getElementById('wizard-rank-overlay');
     if (overlay) overlay.classList.add('hidden');
   }
@@ -4656,6 +4722,9 @@ window.AlchemyGame = (() => {
     }
     if (closeXBtn) {
       closeXBtn.onclick = () => {
+        if (window.FarmSound && typeof window.FarmSound.stopSpeak === 'function') {
+          window.FarmSound.stopSpeak();
+        }
         overlay.classList.add('hidden');
       };
     }

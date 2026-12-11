@@ -1003,6 +1003,7 @@ window.BlindGames = (() => {
         state.autoTimer = setTimeout(() => {
           if (mySession !== state.sessionId || state.mode !== 'gacha') return;
           const nextPick = pickNextBlindChar(lesson, { avoidChar: target.char });
+          state.hasAutoSpokenVisit = false;
           startCharBoard(nextPick, { autoSpeak: true });
         }, 1250);
       } else {
@@ -1260,6 +1261,7 @@ window.BlindGames = (() => {
         window.FarmSound.strokeOk();
         const curChar = state.targetChar ? state.targetChar.char : null;
         const nextPick = pickNextBlindChar(state.lesson, { avoidChar: curChar, tickMakeup: true });
+        state.hasAutoSpokenVisit = false;
         startCharBoard(nextPick, { autoSpeak: true });
       });
     }
@@ -1272,6 +1274,7 @@ window.BlindGames = (() => {
           enqueueMakeupChar(state.lesson, curChar, 1);
         }
         const nextPick = pickNextBlindChar(state.lesson, { avoidChar: curChar, tickMakeup: true });
+        state.hasAutoSpokenVisit = false;
         startCharBoard(nextPick, { autoSpeak: true });
       });
     }
@@ -1281,6 +1284,7 @@ window.BlindGames = (() => {
         window.FarmSound.strokeOk();
         const curChar = state.targetChar ? state.targetChar.char : null;
         const nextPick = pickNextBlindChar(state.lesson, { avoidChar: curChar, tickMakeup: true });
+        state.hasAutoSpokenVisit = false;
         startCharBoard(nextPick, { autoSpeak: true });
       });
     }

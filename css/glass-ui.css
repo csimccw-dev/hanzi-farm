@@ -502,7 +502,9 @@ body.farm-themed .farm-town-hub-btn {
 }
 
 .battle-tab-btn:not(.active) {
-  background: rgba(15, 23, 42, 0.44) !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  border-color: rgba(254, 240, 138, 0.58) !important;
+  color: #FFFFFF !important;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
@@ -537,7 +539,7 @@ body.farm-themed .farm-town-hub-btn {
 }
 
 .battle-stage-card[data-stage-id="stage-review"] {
-  background: linear-gradient(145deg, rgba(255, 251, 235, 0.64) 0%, rgba(253, 230, 138, 0.46) 55%, rgba(252, 231, 243, 0.60) 100%) !important;
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.84) 0%, rgba(253, 230, 138, 0.78) 55%, rgba(252, 231, 243, 0.82) 100%) !important;
 }
 
 .dex-card {
