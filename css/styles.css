@@ -8375,6 +8375,7 @@ body.writing-focus-mode .global-voice-caption {
   color: #FFFFFF;
   font-size: 0.72rem;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .town-pano-title {

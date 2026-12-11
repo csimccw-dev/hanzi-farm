@@ -1749,7 +1749,7 @@
       tagEl.textContent = allZy ? '✏️ 玩法一・注音練習' : '✏️ 玩法一・筆順練習（可選字／隨機）';
     }
     if (headingEl) {
-      headingEl.textContent = '學習筆順領取飼料';
+      headingEl.textContent = allZy ? '練習注音領取飼料' : '學習筆順領取飼料';
     }
     if (progEl) {
       progEl.textContent = `${scopeLabel}・已寫 ${doneChars} / ${totalChars} 字`;
@@ -1758,6 +1758,14 @@
       els.feedTrayHint.textContent = allZy
         ? '答對注音題，由系統隨機送出驚喜飼料'
         : '依勾選課次隨機練習，也能自選不會的生字練習筆順';
+    }
+    const gachaSubEl = document.querySelector('#gacha-station-card .gacha-station-sub');
+    if (gachaSubEl) {
+      gachaSubEl.textContent = allZy ? '答對注音轉扭蛋，收集點心與動物裝飾' : '答對部首轉扭蛋，收集點心與動物裝飾';
+    }
+    const animalDockSubEl = document.getElementById('animal-dock-sub');
+    if (animalDockSubEl) {
+      animalDockSubEl.textContent = allZy ? '聽讀音寫對注音符號，答對由系統隨機送出動物進樂園' : '聽聲音寫對生字，答對由系統隨機送出動物進樂園';
     }
     const feedGoEl = document.querySelector('#feed-dock-card .farm-quest-go');
     if (feedGoEl) {
@@ -2529,7 +2537,9 @@
       els.writeCharWord.innerHTML = renderDictationWordHtml(target.char, target.word);
       if (els.writeDictationClue) {
         els.writeDictationClue.classList.remove('hidden');
-        els.writeDictationClue.innerHTML = `<span class="dictation-zy-label">注音</span><strong class="dictation-zy-val">${escapeHtmlText(target.zhuyin || '—')}</strong>`;
+        els.writeDictationClue.innerHTML = target.isZhuyin
+          ? `<span class="dictation-zy-label">聽音寫注音</span><strong class="dictation-zy-val">？</strong>`
+          : `<span class="dictation-zy-label">注音</span><strong class="dictation-zy-val">${escapeHtmlText(target.zhuyin || '—')}</strong>`;
       }
     } else {
       els.writeCharWord.textContent = target.isZhuyin
@@ -4276,10 +4286,11 @@
 
       if (isZhuyinQuiz) {
         const answerSym = target.zhuyin || target.char;
+        const cleanGachaWord = String(target.word || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
         if (titleEl) titleEl.textContent = '🎰 扭蛋機・注音聽選大挑戰';
         if (promptEl) promptEl.innerHTML = '請選出這個提示詞語對應的「<strong>注音符號</strong>」，答對馬上轉出扭蛋好禮！';
         if (charTile) charTile.textContent = '？';
-        if (wordEl) wordEl.textContent = `詞語：${target.word || '注音練習'}`;
+        if (wordEl) wordEl.textContent = `詞語：${cleanGachaWord || '注音練習'}`;
         if (zyEl) zyEl.textContent = `提示：${target.radical || '注音符號'}`;
         if (nextBtn) nextBtn.textContent = '🔄 換一個注音';
         if (lTag) lTag.textContent = target._lessonNum ? `第 ${target._lessonNum} 課` : `第 ${getLesson().num} 課`;
@@ -4317,7 +4328,7 @@
                 if (charTile) charTile.textContent = answerSym;
                 if (fbEl) {
                   fbEl.className = 'quiz-feedback ok';
-                  fbEl.textContent = `🎉 答對了！「${target.word || answerSym}」的注音是「${answerSym}」，馬上轉出扭蛋好禮！`;
+                  fbEl.textContent = `🎉 答對了！「${cleanGachaWord || answerSym}」的注音是「${answerSym}」，馬上轉出扭蛋好禮！`;
                 }
                 setTimeout(() => {
                   modal.classList.add('hidden');
@@ -4337,7 +4348,7 @@
           });
         }
         modal.classList.remove('hidden');
-        window.FarmSound.speak(`請選出，${target.word || answerSym}，對應的注音符號是什麼？`);
+        window.FarmSound.speak(`請選出，${cleanGachaWord || answerSym}，對應的注音符號是什麼？`);
         return;
       }
 
@@ -5217,8 +5228,11 @@
     const ownedInfo = (window.FarmStorage && typeof window.FarmStorage.getAllOwnedPets === 'function')
       ? window.FarmStorage.getAllOwnedPets()
       : { pets: {}, activePetId: null };
+    const alchNow = (window.FarmStorage && typeof window.FarmStorage.getAlchemyState === 'function')
+      ? window.FarmStorage.getAlchemyState(state.currentGradeId)
+      : null;
     const ownedMap = ownedInfo.pets || {};
-    const activeId = ownedInfo.activePetId || null;
+    const activeId = (alchNow && alchNow.activePetId) || ownedInfo.activePetId || null;
     const ownedCnt = allPets.filter((p) => Boolean(ownedMap[p.id])).length;
 
     if (progPill) {

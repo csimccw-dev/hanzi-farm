@@ -1002,9 +1002,7 @@
 
         // Guarantee valid same-page compare item with >=2 distinct answers
         if (pairItems.length >= 2 && new Set(pairItems.map((it) => it.answer)).size >= 2) {
-          const descA = wordsA.join('、');
-          const descB = wordsB.join('、');
-          const zyA = item.zhuyin || (window.ZhuyinRuby && window.ZhuyinRuby.getZhuyin(chA)) || '';
+          const zyA = (window.ZhuyinRuby && window.ZhuyinRuby.getZhuyin(chA)) || item.zhuyin || '';
           const zyB = (window.ZhuyinRuby && window.ZhuyinRuby.getZhuyin(chB)) || item.zhuyin || '';
           generated.push({
             id: `cmp_o_${gradeKey}_l${ln}_${chA}_${chB}`,
@@ -1014,13 +1012,13 @@
             compareMode: 'form',
             compareKey: `${chA}／${chB}`,
             title: `比一比字形：「${chA}」vs「${chB}」（${pairItems.length} 詞同頁挑戰）`,
-            subtitle: item.knowledge || `把讀音相近的「${chA}」和「${chB}」擺在同一頁，比較它們的部首與造詞差異！`,
+            subtitle: item.knowledge || `把讀音或字形相近的「${chA}」和「${chB}」擺在同一頁，比較它們的部首與字義差異！`,
             spokenKey: 'alchemy/compare-form-q.mp3',
             spokenPrompt: `比一比字形大挑戰！請幫畫面上的「${chA}」與「${chB}」造詞全部選對國字！`,
             zhuyinTag: `🔍 同音／形近對照：${zyA}`,
             pairMeta: [
-              { char: chA, zhuyin: zyA, radical: '目標本字', desc: descA },
-              { char: chB, zhuyin: zyB, radical: radB, desc: descB }
+              { char: chA, zhuyin: zyA, radical: '字形對照', desc: '' },
+              { char: chB, zhuyin: zyB, radical: radB, desc: '' }
             ],
             choices: [chA, chB],
             items: pairItems,

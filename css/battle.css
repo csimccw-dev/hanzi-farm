@@ -813,15 +813,19 @@ body.battle-arena-active .battle-arena-shell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 5px;
+  flex-wrap: nowrap;
   margin-bottom: 5px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .combatant-name-row strong {
   color: #FEF9C3;
   font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .combat-lv-pill,
@@ -830,6 +834,8 @@ body.battle-arena-active .battle-arena-shell {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
   background: #EDE9FE;
   color: #5B21B6;
 }

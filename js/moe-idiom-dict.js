@@ -66,6 +66,8 @@
 
   function cleanQuizDef(rawText, idiom) {
     let t = String(rawText || '')
+      .replace(/([。！？；])＆/g, '$1')
+      .replace(/＆/g, '；')
       .replace(/「[^」]*」之「[^」]*」，典源作「[^」]*」。?/g, '')
       .replace(/「[^」]*」(?:通|義同)「[^」]*」。?/g, '')
       .replace(/語(?:或)?[本出][^。！？]*。?/g, '')
@@ -132,7 +134,7 @@
   function loadMain() {
     if (state.mainLoaded) return Promise.resolve(state.mainItems);
     if (state.mainPromise) return state.mainPromise;
-    state.mainPromise = fetch('./data/moe-idioms-main.json?v=123')
+    state.mainPromise = fetch('./data/moe-idioms-main.json?v=124')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -167,7 +169,7 @@
     if (state.extraPromise) return state.extraPromise;
     state.extraPromise = Promise.all([
       loadMain(),
-      fetch('./data/moe-idioms-extra.json?v=123').then((res) => {
+      fetch('./data/moe-idioms-extra.json?v=124').then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
@@ -376,16 +378,22 @@
       .trim();
   }
 
+  function stripLeadVerb(txt) {
+    return String(txt || '').replace(/^(?:用來|用以)?(?:比喻|形容|比擬|指|謂|說明|表示)+/, '').trim() || String(txt || '').trim();
+  }
+
   function buildQuizItem(entry) {
     if (!entry || !entry.w) return null;
     const idiom = entry.w;
     const rawMeaning = entry.u || entry.d || '';
     const cleanDef = cleanQuizDef(rawMeaning, idiom) || cleanQuizDef(entry.d, idiom) || '符合題意描述的成語';
+    const descPhrase = stripLeadVerb(cleanDef);
     const altDef = cleanQuizDef(entry.d, idiom);
+    const altPhrase = stripLeadVerb(altDef);
     const distractors = pickDistractors(entry, 3);
     const options = shuffleArr([idiom, ...distractors]);
     const exList = Array.isArray(entry.ex) ? entry.ex.filter((e) => e && e.includes(idiom)) : [];
-    const safeExample = exList[0] || `在日常生活中，我們可以用「${idiom}」來表達「${cleanDef}」。`;
+    const safeExample = exList[0] || `在日常生活中，我們可以用「${idiom}」來表達「${descPhrase}」。`;
     const blank = '（　　　　）';
 
     const baseQuestion = `「${cleanDef}」，請問這是指哪一個成語？`;
@@ -452,8 +460,8 @@
         pushVariant({
           key: 'synonym',
           badge: '🔁 近義成語聯想',
-          question: `與${synDisplay}意思相近，用來形容「${cleanDef}」，是指哪一個成語？`,
-          spokenQuestion: `與${synSpoken}意思相近，用來形容${cleanDef}，請問是指哪一個成語呢？`,
+          question: `與${synDisplay}意思相近，用來形容「${descPhrase}」，是指哪一個成語？`,
+          spokenQuestion: `與${synSpoken}意思相近，用來形容${descPhrase}，請問是指哪一個成語呢？`,
           exampleFull: exList[0] || safeExample,
           useOriginalClip: false
         });
@@ -466,8 +474,8 @@
         pushVariant({
           key: 'antonym',
           badge: '⚡ 反義對照挑戰',
-          question: `與「${antPick}」意思相反，用來形容「${cleanDef}」，是指哪一個成語？`,
-          spokenQuestion: `與${antPick}意思相反，用來形容${cleanDef}，請問是指哪一個成語呢？`,
+          question: `與「${antPick}」意思相反，用來形容「${descPhrase}」，是指哪一個成語？`,
+          spokenQuestion: `與${antPick}意思相反，用來形容${descPhrase}，請問是指哪一個成語呢？`,
           exampleFull: exList[1] || safeExample,
           useOriginalClip: false
         });
@@ -480,8 +488,8 @@
         pushVariant({
           key: 'usage_cat',
           badge: '🏷️ 寫作情境配對',
-          question: `寫作運用：如果想表現「${catClean}」，形容「${cleanDef}」，最適合選用哪一個成語？`,
-          spokenQuestion: `寫作運用：如果想表現${catClean}，形容${cleanDef}，最適合選用哪一個成語呢？`,
+          question: `寫作運用：如果想表現「${catClean}」，用來表達「${descPhrase}」，最適合選用哪一個成語？`,
+          spokenQuestion: `寫作運用：如果想表現${catClean}，用來表達${descPhrase}，最適合選用哪一個成語呢？`,
           exampleFull: exList[0] || safeExample,
           useOriginalClip: false
         });
@@ -492,14 +500,14 @@
       pushVariant({
         key: 'origin_clue',
         badge: '📜 典源出處線索',
-        question: `典故源自${entry.src}，用來比喻「${cleanDef}」，是指哪一個成語？`,
-        spokenQuestion: `典故源自${entry.src}，用來比喻${cleanDef}，請問是指哪一個成語呢？`,
+        question: `典故源自${entry.src}，用來形容「${descPhrase}」，是指哪一個成語？`,
+        spokenQuestion: `典故源自${entry.src}，用來形容${descPhrase}，請問是指哪一個成語呢？`,
         exampleFull: safeExample,
         useOriginalClip: false
       });
     }
 
-    if (variants.length < 3 && altDef && altDef !== cleanDef && altDef.length >= 6) {
+    if (variants.length < 3 && altPhrase && altPhrase !== descPhrase && altPhrase.length >= 6) {
       pushVariant({
         key: 'full_def',
         badge: '📖 本義延伸辨識',
@@ -598,13 +606,52 @@
     };
   }
 
+  function splitSentencesQuoteSafe(blk) {
+    const out = [];
+    let buf = '';
+    let qDepth = 0;
+    let pDepth = 0;
+    const chars = Array.from(String(blk || ''));
+    for (let i = 0; i < chars.length; i += 1) {
+      const ch = chars[i];
+      buf += ch;
+      if (ch === '「' || ch === '『') qDepth += 1;
+      else if (ch === '」' || ch === '』') qDepth = Math.max(0, qDepth - 1);
+      else if (ch === '（' || ch === '(') pDepth += 1;
+      else if (ch === '）' || ch === ')') pDepth = Math.max(0, pDepth - 1);
+
+      const isTerm = ch === '。' || ch === '！' || ch === '？';
+      if (isTerm && qDepth === 0 && pDepth === 0) {
+        // Consume any closing quote/paren or consecutive punctuation immediately following
+        while (i + 1 < chars.length && /[。！？；」』）》)]/.test(chars[i + 1])) {
+          i += 1;
+          buf += chars[i];
+        }
+        // Attach short comment right after a closing quote (e.g. "「...。」說的正是此事。")
+        const rest = chars.slice(i + 1).join('');
+        const shortTail = rest.match(/^[^「『。！？]{1,12}[。！？]/);
+        if (buf.endsWith('」') || buf.endsWith('』')) {
+          if (shortTail) {
+            const tailLen = Array.from(shortTail[0]).length;
+            buf += shortTail[0];
+            i += tailLen;
+          }
+        }
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
   function splitStoryIntoPages(rawText) {
     const clean = String(rawText || '').replace(/\r\n?/g, '\n').trim();
     if (!clean) return [];
     const blocks = clean.split(/\n+/).map((x) => x.trim()).filter(Boolean);
     const paras = [];
     blocks.forEach((blk) => {
-      const sentences = blk.match(/[^。！？]+[。！？]+(?:」|』|》|）)?/g);
+      const sentences = splitSentencesQuoteSafe(blk);
       if (!sentences || sentences.length <= 2) {
         paras.push(blk);
         return;
@@ -619,7 +666,7 @@
       for (; idx < sentences.length; idx += 1) {
         const s = sentences[idx].trim();
         if (!s) continue;
-        if (cur && (cnt >= 2 || (cur.length + s.length > 92 && cur.length >= 42))) {
+        if (cur && (cnt >= 2 || (cur.length + s.length > 98 && cur.length >= 42))) {
           paras.push(cur.trim());
           cur = s;
           cnt = 1;
@@ -668,7 +715,7 @@
       const visibleParas = expandAll ? pages.flat() : (pages[pageIdx] || []);
       const bodyHtml = `<div class="story-pages-body">${visibleParas.map((p) => `<p class="story-para">${renderPara(p)}</p>`).join('')}</div>`;
       const pagerHtml = expandAll
-        ? `<div class="story-pager-bar"><span class="story-page-info">共 ${pages.length} 段頁（已展開）</span><button type="button" class="story-pager-btn is-toggle" data-story-act="toggle">📄 分頁閱讀</button></div>`
+        ? `<div class="story-pager-bar"><span class="story-page-info">共 ${pages.length} 頁（已展開）</span><button type="button" class="story-pager-btn is-toggle" data-story-act="toggle">📄 分頁閱讀</button></div>`
         : `<div class="story-pager-bar">` +
             `<button type="button" class="story-pager-btn" data-story-act="prev"${pageIdx <= 0 ? ' disabled' : ''}>◀ 上一頁</button>` +
             `<span class="story-page-info">第 ${pageIdx + 1} / ${pages.length} 頁</span>` +
@@ -976,17 +1023,22 @@
       </div>
     `;
 
-    if (entry.u || entry.cat || entry.d) {
+      if (entry.u || entry.cat || entry.d) {
+      const uClean = String(entry.u || '').trim();
+      let dClean = String(entry.d || '').trim();
+      if (uClean && dClean.startsWith(uClean)) {
+        dClean = dClean.slice(uClean.length).replace(/^[\s，。、；：]+/, '').trim();
+      }
       html += '<div class="moe-dict-section">';
       html += '<div class="moe-dict-sec-title">💡 釋義與用法</div>';
       if (entry.cat) {
         html += `<div class="moe-dict-cat-pill">${escapeHtml(entry.cat)}</div>`;
       }
-      if (entry.u) {
-        html += `<p class="moe-dict-text"><strong>語義重點：</strong>${rubyFormat(entry.u)}</p>`;
+      if (uClean) {
+        html += `<p class="moe-dict-text"><strong>語義重點：</strong>${rubyFormat(uClean)}</p>`;
       }
-      if (entry.d) {
-        html += `<p class="moe-dict-text">${rubyFormat(entry.d)}</p>`;
+      if (dClean && dClean !== uClean) {
+        html += `<p class="moe-dict-text">${rubyFormat(dClean)}</p>`;
       }
       html += '</div>';
     }

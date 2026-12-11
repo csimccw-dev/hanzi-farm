@@ -500,10 +500,15 @@ window.PetBattle = (() => {
 
     if (els.dexFilters) {
       const elements = Object.values(window.MonsterDex.ELEMENTS || {});
+      const rarities = Object.entries(window.MonsterDex.RARITIES || {}).map(([rk, rv]) => ({
+        key: `rarity:${rk}`,
+        label: `${rk} ${rv.label || ''}`.trim()
+      }));
       const filters = [
         { key: 'all', label: `全部 (${total})` },
         { key: 'collected', label: `已收錄 (${collectedCount})` },
         { key: 'undiscovered', label: `未收錄 (${total - collectedCount})` },
+        ...rarities,
         ...elements.map((el) => ({ key: el.id, label: `${el.emoji} ${el.label}` }))
       ];
       els.dexFilters.innerHTML = '';
@@ -525,6 +530,9 @@ window.PetBattle = (() => {
       const owned = Boolean(dexMap[m.id] && dexMap[m.id].count > 0);
       if (state.dexFilter === 'collected') return owned;
       if (state.dexFilter === 'undiscovered') return !owned;
+      if (state.dexFilter && state.dexFilter.startsWith('rarity:')) {
+        return m.rarity === state.dexFilter.slice(7);
+      }
       if (state.dexFilter !== 'all') return m.element === state.dexFilter;
       return true;
     });
@@ -838,8 +846,12 @@ window.PetBattle = (() => {
     const unlockedIds = Object.keys(alch.pets || {});
     const SVG = window.AlchemySVG;
 
-    if (unlockedIds.length > 0 && (!state.petId || !alch.pets[state.petId])) {
-      state.petId = alch.activePetId && alch.pets[alch.activePetId] ? alch.activePetId : unlockedIds[0];
+    if (unlockedIds.length > 0) {
+      if (alch.activePetId && alch.pets[alch.activePetId]) {
+        state.petId = alch.activePetId;
+      } else if (!state.petId || !alch.pets[state.petId]) {
+        state.petId = unlockedIds[0];
+      }
     }
 
     if (els.bookPill) {
@@ -1816,7 +1828,10 @@ window.PetBattle = (() => {
     cacheEls();
     setView('result');
     const total = Math.max(1, state.questions.length);
-    const ratio = state.correctCount / total;
+    const answered = Math.min(total, Math.max(1, state.qIndex + 1));
+    const earlyKo = won && state.monsterHp <= 0 && answered < total;
+    const denom = earlyKo ? answered : total;
+    const ratio = state.correctCount / denom;
     const stars = won ? (ratio >= 0.9 ? 3 : (ratio >= 0.7 ? 2 : 1)) : 0;
 
     const isInstantReplay = Boolean(state.stageSpec && state.stageSpec.isReplay);
@@ -1854,7 +1869,9 @@ window.PetBattle = (() => {
       els.resultTitle.textContent = won ? `🎉 打敗怪物！闖關成功！` : '💦 體力耗盡啦！回去多練習再戰！';
     }
     if (els.resultSubtitle) {
-      els.resultSubtitle.textContent = `${state.stageSpec.title}・答對 ${state.correctCount} / ${total} 題（最高 ${state.maxCombo} 連擊）`;
+      els.resultSubtitle.textContent = earlyKo
+        ? `${state.stageSpec.title}・提前擊倒怪獸！答對 ${state.correctCount} / ${answered} 題（本關共 ${total} 題，最高 ${state.maxCombo} 連擊）`
+        : `${state.stageSpec.title}・答對 ${state.correctCount} / ${total} 題（最高 ${state.maxCombo} 連擊）`;
     }
 
     if (els.resultMonsterCard) {

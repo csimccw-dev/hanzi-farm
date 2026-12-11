@@ -550,7 +550,71 @@ window.VocabStudy = (() => {
   let moeExternalIndex = null;
   let moeExternalPromise = null;
 
+  const INAPPROPRIATE_LOW_GRADE_IDIOMS = new Set([
+    '兩頭做大', '不安於室', '敗化傷風', '得錢賣放', '買上告下', '燈紅酒綠',
+    '主情造意', '堆花燒酒', '不服燒埋', '做我不著', '偷偷伴伴', '伴食中書',
+    '白色人種', '押解罪犯', '蘇三起解'
+  ]);
+  let oreWordMeaningsCache = null;
+  let oreWordMeaningsPromise = null;
+
+  function loadLocalOreWordMeanings() {
+    if (oreWordMeaningsCache) return Promise.resolve(oreWordMeaningsCache);
+    if (oreWordMeaningsPromise) return oreWordMeaningsPromise;
+    if (typeof fetch !== 'function') return Promise.resolve({});
+    oreWordMeaningsPromise = fetch('./data/ore-word-meanings.json?v=124')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((json) => {
+        oreWordMeaningsCache = (json && typeof json === 'object') ? json : {};
+        if (uiState && uiState.isOpen) {
+          renderModalContent();
+        }
+        return oreWordMeaningsCache;
+      })
+      .catch(() => ({}));
+    return oreWordMeaningsPromise;
+  }
+
+  function lookupLocalWordMeaning(word) {
+    const k = String(word || '').trim();
+    if (!k) return '';
+    if (CURATED_WORD_MEANINGS[k]) return CURATED_WORD_MEANINGS[k];
+    if (oreWordMeaningsCache && oreWordMeaningsCache[k]) return oreWordMeaningsCache[k];
+    if (typeof window.lookupOptionMeaning === 'function') {
+      const hit = window.lookupOptionMeaning(k);
+      if (hit && hit.meaning) return hit.meaning;
+    }
+    if (window.MoeIdiomDict && typeof window.MoeIdiomDict.getEntry === 'function') {
+      const mEntry = window.MoeIdiomDict.getEntry(k);
+      if (mEntry && (mEntry.u || mEntry.d)) return mEntry.u || mEntry.d;
+    }
+    return '';
+  }
+
+  function lookupLocalIdiomInfo(idiomText) {
+    const k = String(idiomText || '').trim();
+    if (!k) return null;
+    if (window.MoeIdiomDict && typeof window.MoeIdiomDict.getEntry === 'function') {
+      const mEntry = window.MoeIdiomDict.getEntry(k);
+      if (mEntry && (mEntry.u || mEntry.d)) {
+        return { meaning: mEntry.u || mEntry.d, zhuyin: mEntry.z || '' };
+      }
+    }
+    if (typeof window.lookupOptionMeaning === 'function') {
+      const hit = window.lookupOptionMeaning(k);
+      if (hit && hit.meaning) return { meaning: hit.meaning, zhuyin: hit.zhuyin || '' };
+    }
+    if (oreWordMeaningsCache && oreWordMeaningsCache[k]) {
+      return { meaning: oreWordMeaningsCache[k], zhuyin: '' };
+    }
+    return null;
+  }
+
   function loadMoeExternalIndex() {
+    loadLocalOreWordMeanings();
+    if (window.MoeIdiomDict && typeof window.MoeIdiomDict.loadMain === 'function') {
+      window.MoeIdiomDict.loadMain().catch(() => {});
+    }
     if (moeExternalIndex) return Promise.resolve(moeExternalIndex);
     if (moeExternalPromise) return moeExternalPromise;
     if (typeof fetch !== 'function') return Promise.resolve(null);
@@ -719,9 +783,10 @@ window.VocabStudy = (() => {
 
     let wordMeaning = curated ? curated.wordMeaning : '';
     let needsAsyncWordLookup = false;
+    const localMean = !wordMeaning && word ? lookupLocalWordMeaning(word) : '';
     if (!wordMeaning && word) {
-      if (CURATED_WORD_MEANINGS[word]) {
-        wordMeaning = `【${word}】${CURATED_WORD_MEANINGS[word]}`;
+      if (localMean) {
+        wordMeaning = `【${word}】${localMean}`;
       } else {
         wordMeaning = `「${ch}」組成的常見詞語「${word}」（正比對國語辭典釋義…）。`;
         needsAsyncWordLookup = true;
@@ -730,15 +795,28 @@ window.VocabStudy = (() => {
 
     const extraWords = curated && Array.isArray(curated.extraWords) ? curated.extraWords : [];
     const idxMap = buildIdiomIndex();
+    const gNum = gradeMeta ? Number(gradeMeta.gradeNum) : 2;
+    const isSafeForGrade = (phrase) => {
+      if (!phrase || INAPPROPRIATE_LOW_GRADE_IDIOMS.has(phrase)) return false;
+      if (gNum <= 2 && moeExternalIndex && moeExternalIndex.idioms && Array.isArray(moeExternalIndex.idioms[ch])) {
+        const isFromExtOnly = moeExternalIndex.idioms[ch].includes(phrase)
+          && !ELEMENTARY_IDIOM_BANK.some((e) => e.idiom === phrase);
+        if (isFromExtOnly && !(window.MoeIdiomDict && typeof window.MoeIdiomDict.getEntry === 'function' && window.MoeIdiomDict.getEntry(phrase))) {
+          return false;
+        }
+      }
+      return true;
+    };
 
     const idioms = [];
     const pushUniqueIdiom = (item) => {
-      if (!item || !item.idiom || item.idiom === '爭先搶後') return;
+      if (!item || !item.idiom || item.idiom === '爭先搶後' || !isSafeForGrade(item.idiom)) return;
       if (!idioms.some((x) => x.idiom === item.idiom) && idioms.length < 3) {
+        const localInfo = !item.meaning ? lookupLocalIdiomInfo(item.idiom) : null;
         idioms.push({
           idiom: item.idiom,
-          zhuyin: item.zhuyin || '',
-          meaning: item.meaning || ''
+          zhuyin: item.zhuyin || (localInfo && localInfo.zhuyin) || '',
+          meaning: item.meaning || (localInfo && localInfo.meaning) || ''
         });
       }
     };
@@ -1089,25 +1167,48 @@ window.VocabStudy = (() => {
 
       refs.cardList.appendChild(card);
 
-      // Optional non-curated word lookup via Taiwan Moedict API (never fires for curated lessons)
+      // Check local definitions first, fallback to Moedict API, and clear loading text cleanly on miss
       if (detail.needsAsyncWordLookup && detail.word && detail.word !== detail.char) {
-        fetchMoedictMeaning(detail.word).then((moeRes) => {
-          if (token !== uiState.renderToken || !moeRes || !moeRes.def) return;
-          const meaningEl = card.querySelector('[data-role="word-meaning"]');
-          if (meaningEl) {
-            const newText = `【${detail.word}】${moeRes.def}`;
-            detail.wordMeaning = newText;
-            meaningEl.innerHTML = renderRichText(newText, detail.char, uiState.useRuby);
-          }
-        });
+        const localHit = lookupLocalWordMeaning(detail.word);
+        const meaningEl = card.querySelector('[data-role="word-meaning"]');
+        if (localHit && meaningEl) {
+          const newText = `【${detail.word}】${localHit}`;
+          detail.wordMeaning = newText;
+          meaningEl.innerHTML = renderRichText(newText, detail.char, uiState.useRuby);
+        } else {
+          fetchMoedictMeaning(detail.word).then((moeRes) => {
+            if (token !== uiState.renderToken) return;
+            const mNode = card.querySelector('[data-role="word-meaning"]');
+            if (!mNode) return;
+            if (moeRes && moeRes.def) {
+              const newText = `【${detail.word}】${moeRes.def}`;
+              detail.wordMeaning = newText;
+              mNode.innerHTML = renderRichText(newText, detail.char, uiState.useRuby);
+            } else {
+              const fallbackText = `「${detail.char}」組成的常見生活詞語「${detail.word}」。`;
+              detail.wordMeaning = fallbackText;
+              mNode.innerHTML = renderRichText(fallbackText, detail.char, uiState.useRuby);
+            }
+          });
+        }
       }
       if (Array.isArray(detail.idioms)) {
         detail.idioms.forEach((it, iIdx) => {
           if (it.meaning) return;
+          const mEl = card.querySelector(`[data-role="idiom-meaning-${iIdx}"]`);
+          const zEl = card.querySelector(`[data-role="idiom-zy-${iIdx}"]`);
+          const localInfo = lookupLocalIdiomInfo(it.idiom);
+          if (localInfo && localInfo.meaning) {
+            it.meaning = localInfo.meaning;
+            if (mEl) mEl.innerHTML = renderRichText(localInfo.meaning, detail.char, uiState.useRuby);
+            if (zEl && localInfo.zhuyin && !it.zhuyin) {
+              it.zhuyin = localInfo.zhuyin;
+              zEl.textContent = `（${localInfo.zhuyin}）`;
+            }
+            return;
+          }
           fetchMoedictMeaning(it.idiom).then((moeRes) => {
             if (token !== uiState.renderToken) return;
-            const mEl = card.querySelector(`[data-role="idiom-meaning-${iIdx}"]`);
-            const zEl = card.querySelector(`[data-role="idiom-zy-${iIdx}"]`);
             if (moeRes && moeRes.def) {
               it.meaning = moeRes.def;
               if (mEl) mEl.innerHTML = renderRichText(moeRes.def, detail.char, uiState.useRuby);
@@ -1116,7 +1217,7 @@ window.VocabStudy = (() => {
                 zEl.textContent = `（${moeRes.bopomofo}）`;
               }
             } else if (mEl) {
-              mEl.textContent = `教育部《國語辭典》收錄標準成語「${it.idiom}」。`;
+              mEl.textContent = `與「${detail.char}」相關的常用詞語「${it.idiom}」。`;
             }
           });
         });

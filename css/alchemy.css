@@ -2255,13 +2255,14 @@ body.alchemy-fullscreen .stat-pill {
 
 .pet-mgmt-badge {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 900;
-  color: #FDE68A;
-  background: rgba(139, 92, 246, 0.45);
-  border: 1.5px solid rgba(253, 224, 71, 0.45);
-  padding: 2px 10px;
+  color: #FEF3C7;
+  background: rgba(88, 28, 135, 0.92);
+  border: 1.5px solid rgba(253, 224, 71, 0.68);
+  padding: 3px 12px;
   border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
 }
 
 .pet-mgmt-title {
@@ -3639,8 +3640,9 @@ body.alchemy-fullscreen .stat-pill {
 }
 
 .drawer-stage-pill {
-  font-size: 0.96rem;
-  padding: 7px 10px;
+  font-size: 0.84rem;
+  padding: 7px 8px;
+  white-space: nowrap;
 }
 
 .drawer-speak-btn {
@@ -5038,7 +5040,7 @@ body.alchemy-fullscreen .stat-pill {
   margin: 0;
   line-height: 2.02;
   text-align: left;
-  text-indent: 2em;
+  text-indent: 0;
 }
 
 .story-pager-bar {
