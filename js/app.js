@@ -841,7 +841,7 @@
     if (els.topLessonPill) {
       els.topLessonPill.classList.toggle('hidden', activeScreen === 'grade');
       const scopeText = gate.scopeLabel || `第 ${gate.lessonNum} 課`;
-      els.topLessonPill.innerHTML = `${scopeText}・${gate.done}/${gate.total} 字 <span class="lesson-view-tag">(查看教學)</span>`;
+      els.topLessonPill.innerHTML = `${scopeText}・${gate.done}/${gate.total} 字 <span class="lesson-view-tag">(教學)</span>`;
     }
     if (els.brandPrefix && lesson) {
       els.brandPrefix.dataset.lessonId = lesson.id;
@@ -5293,7 +5293,7 @@
             <img src="${evo.current.img}" loading="lazy" alt="${displayName}">
           </div>
           <div class="pet-dex-info">
-            <h3 class="pet-dex-name">${displayName} <small style="font-size:0.75rem;color:#64748B;">(${p.element}系)</small></h3>
+            <h3 class="pet-dex-name">${displayName} <small style="font-size:0.96rem;color:#475569;">(${p.element}系)</small></h3>
             <p class="pet-dex-desc">${p.desc || ''}</p>
             <div class="pet-dex-rule">🎯 獲得方式：${p.unlockRule || '參加魔法寵物養成試煉'}</div>
           </div>
@@ -5301,7 +5301,7 @@
         <div class="pet-evo-track">${evoHtml}</div>
         <div class="pet-dex-card-actions">
           ${owned ? `<button type="button" class="pet-dex-action-btn ${isActive ? 'active-pet' : ''}" data-dex-equip="${p.id}">${isActive ? '⭐ 目前出戰夥伴' : '⭐ 設為出戰夥伴'}</button>` : ''}
-          <button type="button" class="pet-dex-action-btn primary" data-dex-go-grade="${previewGrade}">🚀 前往 ${previewGrade} 年級收集／養成</button>
+          <button type="button" class="pet-dex-action-btn primary" data-dex-go-grade="${previewGrade}">🚀 去 ${previewGrade} 年級養成</button>
         </div>
       `;
 

@@ -1327,7 +1327,7 @@ window.AlchemyGame = (() => {
     if (mode === 'potion') {
       const availPotions = potionsList.filter((p) => (collectedPotions[p.id] || 0) - (usedPotions[p.id] || 0) > 0);
       if (availPotions.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;font-size:0.78rem;color:#E2E8F0;text-align:center;padding:6px;">尚無庫存魔藥，去「變形魔藥溫度調控」調配吧！</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;font-size:1rem;color:#E2E8F0;text-align:center;padding:8px;">尚無魔藥，先去調配魔藥吧！</div>';
         return;
       }
       availPotions.forEach((p) => {
@@ -1356,7 +1356,7 @@ window.AlchemyGame = (() => {
       const ownedGems = gemsList.filter((g) => (gemsMap[g.id] || 0) > 0);
       const usedGems = save.usedGems || {};
       if (ownedGems.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;font-size:0.78rem;color:#E2E8F0;text-align:center;padding:6px;">尚未鍛造寶石，去「真假幻影礦石辨識」收集吧！</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;font-size:1rem;color:#E2E8F0;text-align:center;padding:8px;">尚無寶石，先去鍛造寶石吧！</div>';
         return;
       }
       ownedGems.forEach((g) => {
@@ -1406,7 +1406,7 @@ window.AlchemyGame = (() => {
       const ownedSpells = spellsList.filter((s) => (collectedSpells[s.id] || 0) > 0);
       const usedSpells = save.usedSpells || {};
       if (ownedSpells.length === 0) {
-        grid.innerHTML = '<div style="grid-column:1/-1;font-size:0.78rem;color:#E2E8F0;text-align:center;padding:6px;">尚未習得元素魔法，去「魔法元素融合陣」修煉吧！</div>';
+        grid.innerHTML = '<div style="grid-column:1/-1;font-size:1rem;color:#E2E8F0;text-align:center;padding:8px;">尚未習得元素魔法，先去融合元素吧！</div>';
         return;
       }
       ownedSpells.forEach((s) => {

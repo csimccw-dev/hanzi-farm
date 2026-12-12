@@ -797,7 +797,7 @@ window.PetBattle = (() => {
     if (els.herdCount) els.herdCount.textContent = String(adopted.length);
     if (els.herdBanner) {
       els.herdBanner.innerHTML = adopted.length > 0
-        ? `🐾 守護 <strong>${adopted.length}</strong> 隻動物（答錯少 1 隻）`
+        ? `🐾 守護 <strong>${adopted.length}</strong> 隻（答錯 -1）`
         : '🐾 保護夥伴打倒怪獸！';
     }
 
@@ -941,8 +941,8 @@ window.PetBattle = (() => {
             <img src="${petImg}" alt="${escapeHtml(displayName)}">
           </div>
           <div class="trio-pet-name">${escapeHtml(displayName)}</div>
-          <div class="trio-pet-stats">${isUnlocked ? `❤️ ${stats.maxHp} ・ ⚔️ ${stats.atk}` : '點選立即免費加入並出戰'}</div>
-          <div class="trio-select-cta">${isActive ? '⚔️ 準備迎戰！' : (isUnlocked ? '👆 點選派牠出戰' : '✨ 召喚並派牠出戰')}</div>
+          <div class="trio-pet-stats">${isUnlocked ? `❤️ ${stats.maxHp} ・ ⚔️ ${stats.atk}` : '點選免費加入'}</div>
+          <div class="trio-select-cta">${isActive ? '⚔️ 出戰中！' : (isUnlocked ? '👆 派牠出戰' : '✨ 召喚出戰')}</div>
         `;
         card.addEventListener('click', () => {
           window.FarmSound.unlockVoice();

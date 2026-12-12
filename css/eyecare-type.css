@@ -1,0 +1,808 @@
+/* ============================================================================
+   V125 EYE-CARE TYPOGRAPHY & SPACIOUS CLEAN LAYOUT
+   Governs all viewports (Desktop >= 960px, Tablet 600-1366px, Phone < 600px).
+   Minimum readable floor: >= 0.95rem (15.2px) on Desktop/Tablet UI chrome,
+   >= 1rem (16px) on body/descriptions/buttons, >= 1.18rem on prompts & stories,
+   larger Zhuyin <rt class="zy-rt">, and wider drawers/grids to avoid cramping.
+   ============================================================================ */
+
+/* ==================== 1. ZHUYIN RUBY CLARITY ==================== */
+ruby.zy-ruby rt,
+ruby.zy-ruby rt.zy-rt {
+  font-size: max(12.5px, 0.40em);
+  line-height: 0.94;
+}
+
+ruby.zy-ruby rt.zy-rt[data-len="1"] {
+  font-size: max(13.5px, 0.45em);
+  min-width: 1.46em;
+}
+
+ruby.zy-ruby rt.zy-rt[data-len="2"] {
+  font-size: max(12.5px, 0.40em);
+  min-width: 1.66em;
+}
+
+ruby.zy-ruby rt.zy-rt[data-len="3"] {
+  font-size: max(11.5px, 0.35em);
+  min-width: 1.92em;
+}
+
+.compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="1"] {
+  font-size: max(15px, 0.45em);
+}
+
+.compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="2"] {
+  font-size: max(14px, 0.40em);
+}
+
+.compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="3"] {
+  font-size: max(13px, 0.35em);
+}
+
+.has-zy-ruby {
+  line-height: 1.92 !important;
+}
+
+/* ==================== 2. TOP BAR & GLOBAL UTILITY MENU (ALL WIDTHS) ==================== */
+.nav-current-tag {
+  display: none !important;
+}
+
+.top-bar,
+body.writing-focus-mode .top-bar {
+  flex-wrap: wrap !important;
+  justify-content: space-between;
+  align-items: center !important;
+  padding: 10px 14px !important;
+  gap: 10px !important;
+}
+
+.contextual-nav-icons {
+  flex: 1 1 560px;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+
+.contextual-nav-icons .nav-icon-btn,
+body.writing-focus-mode .contextual-nav-icons .nav-icon-btn {
+  min-height: 54px;
+  padding: 7px 12px !important;
+  gap: 8px !important;
+  border-radius: 14px;
+}
+
+.contextual-nav-icons .nav-icon-img,
+body.writing-focus-mode .contextual-nav-icons .nav-icon-img {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.contextual-nav-icons .nav-icon-text strong,
+body.writing-focus-mode .contextual-nav-icons .nav-icon-text strong {
+  font-size: 1.08rem !important;
+  line-height: 1.2;
+}
+
+.contextual-nav-icons .nav-icon-sub,
+.contextual-nav-icons .nav-icon-badge {
+  font-size: 0.95rem !important;
+  line-height: 1.2;
+}
+
+.top-utility-tools {
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.top-lesson-pill,
+.top-utility-tools .top-lesson-pill,
+.voice-guide-pill-btn,
+.top-utility-tools .voice-guide-pill-btn,
+body.writing-focus-mode .voice-guide-pill-btn,
+body.writing-focus-mode .top-utility-tools .voice-guide-pill-btn {
+  font-size: 1rem !important;
+  padding: 7px 14px !important;
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.top-lesson-pill .lesson-view-tag,
+.top-utility-tools .top-lesson-pill .lesson-view-tag {
+  font-size: 0.94rem !important;
+}
+
+.top-profile-btn,
+.top-save-btn,
+.top-exit-btn,
+.voice-toggle-pill,
+body.writing-focus-mode .voice-toggle-pill,
+.top-profile-caret,
+.profile-pill-switch,
+.profile-pill-btn,
+.global-menu-title,
+.global-menu-item,
+.global-menu-item-text small,
+.brand-prefix {
+  font-size: 0.98rem !important;
+}
+
+/* ==================== 3. HOME PORTAL & PASSCODE GATE ==================== */
+.passcode-gate-sub {
+  font-size: 1.04rem !important;
+}
+
+.passcode-gate-msg {
+  font-size: 1rem !important;
+}
+
+.portal-step-label,
+.portal-modes-pill {
+  font-size: 1.06rem !important;
+}
+
+.portal-modes-sub,
+.portal-locked-hint p {
+  font-size: 0.98rem !important;
+}
+
+.portal-pub-btn,
+.portal-sem-btn {
+  font-size: 1.06rem !important;
+  min-height: 48px;
+}
+
+.portal-grade-btn {
+  min-height: 56px;
+}
+
+.portal-grade-btn strong {
+  font-size: 1.12rem !important;
+}
+
+.portal-grade-btn span {
+  font-size: 0.95rem !important;
+  line-height: 1.25;
+}
+
+.portal-preset-btn,
+.portal-lesson-progress-pill,
+.portal-range-label,
+.portal-range-select,
+.portal-lesson-check-btn {
+  font-size: 0.98rem !important;
+}
+
+.portal-lesson-checks {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.portal-lesson-check-btn {
+  min-height: 40px;
+  padding: 6px 4px !important;
+}
+
+.portal-mode-title-row h3,
+.portal-mode-icon-body h3 {
+  font-size: 1.28rem !important;
+}
+
+.portal-mode-icon-body p,
+body.grade-themed .portal-mode-icon-body p {
+  font-size: 1rem !important;
+  line-height: 1.45 !important;
+}
+
+.portal-mode-badge,
+.portal-parent-bypass-btn {
+  font-size: 0.96rem !important;
+}
+
+.book-toc-details,
+.toc-term-head,
+.toc-lesson-chip,
+.zhuyin-primer-badge,
+.zhuyin-clear-btn,
+.book-stage-desc,
+.grade-hero-pill,
+body.grade-themed .grade-hero-sub,
+.grade-badge,
+.grade-card-desc,
+.grade-progress-pill,
+.grade-switch-btn,
+.grade-bgm-btn {
+  font-size: 0.98rem !important;
+}
+
+/* ==================== 4. ANIMAL FARM, GACHA, TOWN MAP & STEPPERS ==================== */
+.farm-banner,
+.farm-puzzle-toggle-btn,
+.farm-town-hub-btn,
+#farm-town-puzzle-pill,
+.farm-caption,
+.farm-hub-top-btn,
+.farm-puzzle-cluster-hint {
+  font-size: 1.02rem !important;
+}
+
+.banner-sub,
+.banner-voice-btn,
+.scenic-sign,
+.voice-caption,
+.guide-btn,
+.guide-callout-pill,
+.stat-pill,
+.primary-cta.btn-sm,
+.ghost-btn,
+.step-nav-btn,
+.step-nav-btn .step-num,
+.adventure-stepper .step-badge,
+.flow-gate-progress-text,
+.flow-gate-parent-btn,
+.alchemy-gate-banner,
+.gate-banner-copy span,
+.gate-banner-btn,
+.alchemy-go-farm-btn {
+  font-size: 0.98rem !important;
+}
+
+.farm-quest-tag,
+.farm-quest-prog,
+.farm-quest-stock,
+.farm-quest-go,
+.gacha-station-sub,
+.gacha-shelf-title,
+.gacha-shelf-hint,
+.gacha-tray-empty,
+.gacha-coin-badge,
+.gacha-result-banner,
+.gacha-machine-badge,
+.gacha-capsule-badge {
+  font-size: 1rem !important;
+}
+
+.farm-quest-card p {
+  font-size: 1.02rem !important;
+  line-height: 1.45;
+}
+
+.dock-sub,
+.dock-name,
+.feed-dock-name,
+.dock-roster-name,
+.dock-roster-more,
+.dock-roster-chip,
+.dock-roster-badge,
+.feed-count-badge,
+.feed-buy-mini-btn,
+.dock-feed-req,
+.feed-batch-progress,
+.feed-batch-chip,
+.batch-chars-label,
+.sprite-tag,
+.sprite-bubble,
+.pano-zones-overlay.is-iso-mural .pano-animal-compact .sprite-tag,
+.balloon-item-btn,
+.balloon-item-meta,
+.balloon-gift-chip,
+.balloon-filter-btn,
+.balloon-empty-cta,
+.balloon-stat-pill,
+.decor-worn-chip,
+.decor-unequip-btn,
+.decor-unequip-mode-btn,
+.dock-quick-balloon-btn,
+.farm-gift-tooltip,
+.hub-stat-pill,
+.zone-pill,
+.hub-quick-chip,
+.zone-stat-chip,
+.zone-topbar-title span,
+.game-card-stat,
+.trophy-count-badge,
+.games-gacha-slot {
+  font-size: 0.96rem !important;
+  line-height: 1.3;
+}
+
+/* Town Map & Jigsaw Panoramas (replace micro 0.52-0.72rem) */
+.pano-zone-badge,
+.pano-zone-zoom,
+.pano-zone-foot,
+.pano-zones-overlay.is-grid-mural .pano-zone-badge,
+.pano-zones-overlay.is-grid-mural .pano-zone-foot,
+.town-pano-row-label,
+.town-pano-status,
+.town-pano-foot,
+.jigsaw-cell-badge,
+.jigsaw-cell-zoom,
+.jigsaw-cell-status,
+.jigsaw-cell-foot,
+.town-stat-pill,
+.town-page-badge,
+.town-page-sub,
+.town-preview-btn,
+.town-back-btn {
+  font-size: 0.96rem !important;
+  line-height: 1.25;
+}
+
+.pano-zone-badge,
+.pano-zone-foot,
+.town-pano-status,
+.town-pano-foot,
+.jigsaw-cell-badge,
+.jigsaw-cell-status,
+.jigsaw-cell-foot {
+  padding: 3px 8px;
+}
+
+/* ==================== 5. WRITING, SHOP & BLIND DICTATION ==================== */
+.back-btn,
+.step-badge,
+body.writing-focus-mode .step-badge,
+.preview-label,
+.write-panel-tag,
+body.writing-focus-mode .write-panel-tag,
+.clue-title,
+.progress-label,
+.write-notice-bar,
+.write-speak-btn,
+.replay-demo-btn,
+.write-peek-demo-btn,
+.board-tip,
+.mastered-star,
+.banner-food,
+.pick-word,
+.dictation-answer-badge,
+.stroke-picker-scope,
+.stroke-picker-mini-btn,
+.stroke-lesson-divider,
+.header-lesson-select {
+  font-size: 1rem !important;
+}
+
+.shop-item-desc,
+.shop-item-owned,
+.shop-speak-btn,
+.question-pill,
+.blind-switch-pill,
+.blind-tier-pill,
+.blind-stage-sub,
+.blind-roster-chip,
+.blind-pure-pill,
+.blind-clue-label,
+.blind-feedback-bar,
+.blind-makeup-badge,
+.blind-makeup-counter,
+.blind-action-row .primary-cta {
+  font-size: 1rem !important;
+  line-height: 1.45;
+}
+
+/* ==================== 6. MODALS: VOCAB STUDY, PROFILE, SAVE, PET DEX & GACHA ==================== */
+.vocab-modal-progress,
+.vocab-ruby-toggle-btn,
+.vocab-close-btn,
+.vocab-filter-tab,
+.vocab-jump-chip,
+.vocab-lesson-tab,
+.vocab-status-pill,
+.vocab-speak-card-btn,
+.vocab-meta-pill,
+.vocab-section-title,
+.vocab-idiom-zy,
+.vocab-idiom-note,
+.vocab-extra-chip,
+.vocab-meaning-text {
+  font-size: 1rem !important;
+}
+
+.vocab-word-meaning,
+.vocab-idiom-def,
+.vocab-char-card p {
+  font-size: 1.08rem !important;
+  line-height: 1.65;
+}
+
+.profile-section-head,
+.profile-create-btn,
+.profile-active-tag,
+.profile-roster-time,
+.profile-switch-btn,
+.profile-delete-btn,
+.save-modal-time,
+.save-modal-summary,
+.save-backup-hint,
+.exit-goodbye-card p,
+.gacha-radical-zy {
+  font-size: 0.98rem !important;
+}
+
+/* Pet Dex Modal: wider 2x3 evolution stage rows instead of 6 cramped columns */
+.pet-dex-subtitle,
+.pet-dex-grade-tab,
+.pet-dex-desc,
+.pet-dex-action-btn {
+  font-size: 1rem !important;
+  line-height: 1.45;
+}
+
+.pet-dex-grade-pill,
+.pet-dex-owned-pill,
+.pet-dex-rule,
+.pet-evo-name {
+  font-size: 0.96rem !important;
+}
+
+.pet-dex-name {
+  font-size: 1.24rem !important;
+}
+
+.pet-evo-track {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.pet-evo-step {
+  padding: 7px 6px !important;
+}
+
+.pet-evo-lv {
+  font-size: 0.92rem !important;
+}
+
+.pet-dex-action-btn {
+  padding: 9px 14px !important;
+}
+
+/* ==================== 7. ALCHEMY HUB, STAGES, DICTIONARY & PET HOUSE ==================== */
+@media (min-width: 1025px) {
+  .alchemy-rpg-stage {
+    grid-template-columns: 244px minmax(0, 1fr) !important;
+  }
+}
+
+.alchemy-nav-btn,
+.alchemy-pets-top-btn,
+.alchemy-term-tab,
+.hub-battle-cta,
+.alchemy-banner-badge,
+.wizard-title-badge,
+.wizard-titles-strip,
+.wiz-sum-pill,
+.hub-pet-dex-cta,
+.hub-pet-house-cta,
+.quest-card-tag,
+.quest-card-prog,
+.quest-mode-card p,
+.quest-card-go,
+.top-pop-header,
+.top-pop-term-divider,
+.top-pop-item,
+.top-pop-prog,
+.cabinet-tab-btn,
+.cabinet-detail-bar,
+.shelf-summary {
+  font-size: 1rem !important;
+}
+
+.drawer-back-hub-btn,
+.drawer-title,
+.drawer-crystal,
+.drawer-stage-pill,
+.drawer-speak-btn,
+.drawer-moe-dict-btn,
+.drawer-gems-label,
+.drawer-gem-qty,
+.gem-slot-name,
+.gem-slot-count,
+.idiom-submode-btn,
+.idiom-moe-filter-label,
+.idiom-moe-select,
+.idiom-moe-review-btn,
+.idiom-pet-preview-name,
+.idiom-pet-preview-rule {
+  font-size: 0.98rem !important;
+  line-height: 1.35;
+}
+
+.quest-mode-badge,
+.scroll-meta,
+.ore-zhuyin-tag,
+.ore-sub,
+.award-gem-sub,
+.idiom-variant-pill,
+.idiom-char-pill,
+.mistake-review-pill,
+.quest-speak-btn,
+.alchemy-speak-mini,
+.bonus-badge,
+.compare-card-badge,
+.pair-meta-top,
+.compare-pair-banner.cols-3 .pair-meta-top,
+.pair-meta-desc,
+.compare-pair-banner.cols-3 .pair-meta-desc,
+.fusion-layout-hint,
+.fusion-clue-desc,
+.fusion-mini-layout-tag,
+.mini-rad-slot,
+.alchemy-quick-btn,
+.alchemy-lesson-check-chip,
+.alch-chk-box,
+.cauldron-status-pill,
+.alchemist-speech-bubble,
+.cmp-hint-toggle,
+.idiom-moe-collector-note,
+.idiom-moe-credit,
+.idiom-rel-chip,
+.fusion-fx-pop,
+.fusion-gift-pill,
+.fusion-gift-sub,
+.fusion-gift-char-pill {
+  font-size: 0.98rem !important;
+  line-height: 1.45;
+}
+
+.scroll-sentence,
+.bonus-question,
+.fusion-note-sentence,
+.idiom-story-row,
+.idiom-other-opt-detail,
+.ore-solved-meaning,
+.idiom-story-speak-btn,
+.idiom-story-moe-btn,
+.idiom-other-detail-speak,
+.story-pager-btn,
+.story-page-info {
+  font-size: 1.1rem !important;
+  line-height: 1.65;
+}
+
+/* MOE Idiom Dictionary */
+.moe-dict-sub,
+.moe-dict-ext-link,
+.moe-dict-bop-btn,
+.moe-dict-bop-btn small,
+.moe-dict-item-bop,
+.moe-dict-item-def,
+.moe-dict-more-btn,
+.moe-dict-mastered-tag,
+.moe-dict-cat-pill,
+.moe-dict-src-pill,
+.moe-dict-rel-chip,
+.moe-dict-action-btn,
+.moe-dict-footer {
+  font-size: 0.98rem !important;
+  line-height: 1.45;
+}
+
+.moe-dict-item-word {
+  font-size: 1.22rem !important;
+}
+
+.moe-dict-text,
+.moe-dict-ex-list li,
+.moe-dict-story-text {
+  font-size: 1.15rem !important;
+  line-height: 1.85;
+}
+
+/* Pet House & Pet Action Tray: 3 cols on roster + wider workbench cards */
+.pet-page-roster {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.pet-wb-grid {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.pet-evo-strip,
+.pet-evo-chain {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.pet-mgmt-badge,
+.pet-page-status,
+.pet-stat-chip,
+.pet-touch-btn,
+.pet-page-fx,
+.pet-open-page-btn,
+.pet-page-roster-head,
+.pet-roster-count-pill,
+.pet-roster-name,
+.pet-roster-lv,
+.pet-lv-pill,
+.pet-stage-tag,
+.pet-exp-text,
+.pet-gear-strip,
+.pet-raise-btn,
+.pet-tray-head,
+.pet-tray-close,
+.pet-tray-name,
+.pet-tray-sub,
+.pet-empty-sub,
+.pet-wb-tab,
+.pet-wb-name,
+.pet-wb-desc,
+.pet-wb-stock,
+.pet-wb-btn,
+.pet-evo-chain-head,
+.pet-evo-grade,
+.pet-evo-sname,
+.pet-evo-badge {
+  font-size: 0.96rem !important;
+  line-height: 1.35;
+}
+
+/* Wizard Rank Upgrade Modal */
+.rank-up-chip,
+.wizard-rank-card .fusion-gift-sub,
+.wizard-rank-desc,
+.wizard-rank-meter-row,
+.wizard-rank-feedback,
+.wizard-rank-step,
+.wizard-rank-step-tag {
+  font-size: 0.98rem !important;
+}
+
+/* ==================== 8. BATTLE LOBBY, MONSTER DEX & ARENA ==================== */
+.battle-dex-grid {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+.battle-nav-btn,
+.battle-squad-eyebrow,
+.battle-book-pill,
+.battle-overall-stats,
+.battle-pet-dex-cta,
+.battle-upgrade-cta,
+.trio-elem-pill,
+.trio-status-pill,
+.trio-pet-stats,
+.trio-select-cta,
+.battle-extra-pet-label,
+.squad-starter-desc,
+.squad-lv-pill,
+.squad-stat-chip,
+.battle-pet-chip,
+.battle-tab-btn,
+.battle-dex-pill,
+.battle-wrong-pill,
+.battle-term-sub,
+.stage-type-badge,
+.stage-stars-tag,
+.stage-card-desc,
+.stage-reward-row,
+.weakspot-body p,
+.revenge-item-chip,
+.revenge-cat-pill,
+.battle-gate-copy span,
+.battle-gate-cta,
+.battle-range-summary,
+.range-preset-btn,
+.range-select-label,
+.battle-range-select,
+.range-tip-pill,
+.battle-lesson-check-chip {
+  font-size: 0.98rem !important;
+  line-height: 1.38;
+}
+
+.battle-dex-progress-text,
+.dex-filter-btn,
+.dex-card-top,
+.dex-rarity-tag,
+.dex-rarity-pill,
+.dex-meta-row,
+.result-dex-new-tag,
+.result-dex-meta,
+.dex-detail-meta,
+.dex-detail-status,
+.dex-detail-desc,
+.result-reward-chip,
+.breakdown-row,
+.eaten-alert-desc {
+  font-size: 0.96rem !important;
+  line-height: 1.4;
+}
+
+.dex-name {
+  font-size: 1.08rem !important;
+}
+
+.battle-stage-tag,
+.battle-q-progress,
+.battle-combo-badge,
+.combatant-name-row,
+.monster-type-pill,
+.combat-lv-pill,
+.hp-text,
+.pet-buff-tag,
+.battle-herd-banner,
+.herd-animal-char,
+.eaten-animal-chip,
+.battle-potion-belt,
+.battle-potion-btn,
+.passage-badge,
+.q-type-pill,
+.q-lesson-pill,
+.tutor-badge {
+  font-size: 0.98rem !important;
+}
+
+.battle-q-prompt {
+  font-size: 1.28rem !important;
+  line-height: 1.72;
+}
+
+.passage-body {
+  font-size: 1.16rem !important;
+  line-height: 1.85;
+}
+
+.battle-opt-btn {
+  font-size: 1.12rem !important;
+}
+
+.tutor-exp-text {
+  font-size: 1.1rem !important;
+  line-height: 1.75;
+}
+
+/* ==================== 9. NARROW PHONES (< 600px) GUARD ==================== */
+@media (max-width: 599px) {
+  .contextual-nav-icons .nav-icon-text strong,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-text strong {
+    font-size: 1rem !important;
+  }
+
+  .contextual-nav-icons .nav-icon-sub,
+  .contextual-nav-icons .nav-icon-badge,
+  .top-lesson-pill .lesson-view-tag,
+  .portal-grade-btn span,
+  .portal-preset-btn,
+  .portal-lesson-check-btn,
+  .dex-card-top,
+  .dex-meta-row,
+  .dex-rarity-pill,
+  .trio-elem-pill,
+  .trio-status-pill,
+  .hp-text,
+  .battle-herd-banner,
+  .herd-animal-char,
+  .pet-evo-lv,
+  .pet-roster-name,
+  .pet-roster-lv,
+  .pet-evo-grade,
+  .pet-evo-sname,
+  .pet-evo-badge,
+  .pano-zone-badge,
+  .pano-zone-foot,
+  .town-pano-status,
+  .town-pano-foot,
+  .jigsaw-cell-badge,
+  .jigsaw-cell-foot {
+    font-size: 0.9rem !important;
+  }
+
+  .portal-lesson-checks {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .pet-evo-track,
+  .pet-page-roster,
+  .pet-evo-strip,
+  .pet-evo-chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .battle-dex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)) !important;
+  }
+}

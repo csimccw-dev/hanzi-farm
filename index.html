@@ -11,11 +11,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=124">
-  <link rel="stylesheet" href="./css/alchemy.css?v=124">
-  <link rel="stylesheet" href="./css/battle.css?v=124">
+  <link rel="stylesheet" href="./css/styles.css?v=125">
+  <link rel="stylesheet" href="./css/alchemy.css?v=125">
+  <link rel="stylesheet" href="./css/battle.css?v=125">
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
+  <link rel="stylesheet" href="./css/eyecare-type.css?v=125">
   <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
 </head>
 <body class="passcode-locked">
@@ -66,7 +67,7 @@
           <img class="nav-icon-img" src="./images/grade/icon-home.png?v=55" alt="首頁">
           <span class="nav-icon-text">
             <strong>首頁</strong>
-            <small class="nav-icon-sub">換年級版本及課次</small>
+            <small class="nav-icon-sub">換課本</small>
           </span>
         </button>
         <button type="button" id="nav-icon-farm" class="nav-icon-btn nav-farm" data-nav-dest="farm" title="前往動物樂園">
@@ -92,7 +93,7 @@
         </button>
       </nav>
       <div class="top-utility-tools">
-        <button type="button" id="top-lesson-pill" class="top-lesson-pill" title="點選查看本課生字、注音、部首、造詞與延伸成語">第 7 課・0/18 字 <span class="lesson-view-tag">(查看教學)</span></button>
+        <button type="button" id="top-lesson-pill" class="top-lesson-pill" title="點選查看本課生字、注音、部首、造詞與延伸成語">第 7 課・0/18 字 <span class="lesson-view-tag">(教學)</span></button>
         <button type="button" id="btn-voice-guide" class="voice-guide-pill-btn" title="聽本頁操作語音引導">🗣️ 語音引導</button>
         <button type="button" id="btn-top-menu" class="corner-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="開啟角色與設定選單" title="角色、朗讀、音樂、存檔與離開">
           <img id="top-menu-avatar" class="corner-menu-avatar" src="./images/avatars/avatar-neutral-1.png?v=72" alt="選單">
@@ -184,9 +185,9 @@
                 <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">第 1 課</span>
               </div>
               <div id="portal-lesson-presets" class="portal-lesson-presets" role="group" aria-label="快速課次範圍">
-                <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 (1～6 課)</button>
-                <button type="button" class="portal-preset-btn" data-portal-preset="final">📕 期末 (7～12 課)</button>
-                <button type="button" class="portal-preset-btn" data-portal-preset="all">✨ 全部課次</button>
+                <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 1~6</button>
+                <button type="button" class="portal-preset-btn" data-portal-preset="final">📕 期末 7~12</button>
+                <button type="button" class="portal-preset-btn" data-portal-preset="all">✨ 全部</button>
               </div>
               <div id="portal-range-row" class="portal-range-row">
                 <label class="portal-range-label">從
@@ -217,7 +218,7 @@
                     <h3>動物樂園</h3>
                     <span id="portal-farm-status" class="portal-mode-badge unlocked">✅ 開始</span>
                   </div>
-                  <p>寫筆順拼城鎮，聽考領養動物，答部首轉扭蛋</p>
+                  <p>寫筆順、聽考養動物、轉扭蛋</p>
                 </div>
                 <span class="portal-mode-arrow">→</span>
               </button>
@@ -231,7 +232,7 @@
                     <h3>魔法寵物養成</h3>
                     <span id="portal-alchemy-lock" class="portal-mode-badge unlocked">✅ 開始</span>
                   </div>
-                  <p>魔藥、寶石、元素與成語養成戰寵</p>
+                  <p>魔藥、寶石、元素與成語孵蛋</p>
                 </div>
                 <span class="portal-mode-arrow">→</span>
               </button>
@@ -245,7 +246,7 @@
                     <h3>保衛樂園打怪</h3>
                     <span id="portal-battle-lock" class="portal-mode-badge unlocked">✅ 開始</span>
                   </div>
-                  <p>出戰打敗 100 種怪獸、收集圖鑑</p>
+                  <p>帶寵物打敗 100 種怪獸</p>
                 </div>
                 <span class="portal-mode-arrow">→</span>
               </button>
@@ -259,7 +260,7 @@
                     <h3>魔法寵物蒐集圖鑑</h3>
                     <span id="portal-petdex-badge" class="portal-mode-badge unlocked">📖 0/10 隻</span>
                   </div>
-                  <p>1～6 年級專屬夥伴・進化路線・自由收集</p>
+                  <p>12 隻夥伴・1～6 年級進化</p>
                 </div>
                 <span class="portal-mode-arrow">→</span>
               </button>
@@ -306,7 +307,7 @@
                     <span class="farm-quest-prog" id="farm-prog-feed">第 1 課・0 / 15 字</span>
                   </div>
                   <h3 id="feed-dock-heading">學習筆順領取飼料</h3>
-                  <p id="feed-tray-hint">跟著筆順寫對生字，答對由系統隨機送出驚喜飼料</p>
+                  <p id="feed-tray-hint">跟著筆順寫對生字，送驚喜飼料</p>
                   <div class="farm-quest-footer">
                     <span class="farm-quest-go">開始寫筆順 →</span>
                     <span class="farm-quest-stock hidden" id="farm-feed-stock-pill">🎒 已有 0 份飼料（點上方動物直接餵）</span>
@@ -321,7 +322,7 @@
                     <span class="farm-quest-prog" id="farm-prog-adopt">第 1 課・已養 0 隻</span>
                   </div>
                   <h3 id="animal-dock-heading">聽考生字領養動物</h3>
-                  <p id="animal-dock-sub">聽聲音寫對生字，答對由系統隨機送出動物進樂園</p>
+                  <p id="animal-dock-sub">聽聲音寫生字，領養動物進樂園</p>
                   <div class="dock-roster-strip" id="animal-roster-strip" aria-label="本課可遇見動物"></div>
                   <div class="farm-quest-footer">
                     <span class="farm-quest-go">開始聽考領養 →</span>
@@ -336,7 +337,7 @@
                 <span class="farm-quest-tag gacha-quest-tag">🎁 玩法三・歡樂扭蛋機</span>
                 <span id="gacha-coin-badge" class="gacha-coin-badge has-coins hidden"></span>
               </div>
-              <p class="gacha-station-sub">答對部首轉扭蛋，收集點心與動物裝飾</p>
+              <p class="gacha-station-sub">答部首轉扭蛋，拿點心與裝飾</p>
 
               <div id="gacha-machine-stage" class="gacha-machine-stage">
                 <img id="gacha-machine-img" class="gacha-machine-img" src="./images/farm/gacha-machine-cutout.png?v=85" alt="歡樂扭蛋機">
@@ -374,7 +375,7 @@
             <div class="town-page-title-block">
               <span class="town-page-badge">🗺️ 動物城鎮地圖</span>
               <h2 id="town-page-title" class="town-page-title">我的動物城鎮拼圖大地圖</h2>
-              <p id="town-page-subtitle" class="town-page-sub">寫生字、領養動物就能把每一課的佈景拼圖一片片拼進這張大地圖裡，點任意拼圖可跳去照顧動物！</p>
+              <p id="town-page-subtitle" class="town-page-sub">寫生字、養動物點亮拼圖，點拼圖可直接進入！</p>
             </div>
             <div class="town-header-actions">
               <button type="button" id="btn-town-preview-full" class="town-preview-btn">👁️ 預覽完整大圖</button>
@@ -699,7 +700,7 @@
                   <button type="button" id="alchemy-wizard-title" class="wizard-title-badge wizard-rank-trigger" title="點擊用 💎 鑽石晉升魔法師稱號！">🌱 見習魔法學徒</button>
                 </div>
                 <h2 class="spellbook-title">🐾 魔法寵物養成冒險大廳</h2>
-                <div id="alchemy-titles-strip" class="wizard-titles-strip">完成成語冒險即可收服魔法寵物</div>
+                <div id="alchemy-titles-strip" class="wizard-titles-strip">完成成語挑戰收服魔法寵物</div>
               </div>
             </div>
 
@@ -1147,7 +1148,7 @@
           <button type="button" id="btn-wizard-rank-close" class="complete-close-x" aria-label="關閉稱號晉升視窗">✕</button>
           <div class="fusion-gift-pill">💎 魔法師稱號晉升殿堂</div>
           <h3 id="wizard-rank-modal-title" class="fusion-gift-title">用 💎 鑽石晉升你的魔法稱號！</h3>
-          <p class="fusion-gift-sub">寫生字、鍊魔藥、打怪與孵蛋都能獲得 💎 鑽石，存夠鑽石就能不斷晉升高階稱號！</p>
+          <p class="fusion-gift-sub">存夠 💎 鑽石即可晉升更高階稱號！</p>
           <div class="wizard-rank-hero">
             <div id="wizard-rank-current-badge" class="wizard-rank-current-badge">🌱 見習魔法學徒</div>
             <div id="wizard-rank-current-desc" class="wizard-rank-desc"></div>
@@ -1183,8 +1184,8 @@
                 <span id="battle-overall-stats" class="battle-overall-stats">🏆 通關 0/4・⚔️ 勝場 0</span>
               </div>
               <div class="battle-squad-actions-row">
-                <button type="button" id="btn-battle-open-pet-dex" class="battle-pet-dex-cta">🐾 1～6年級寵物圖鑑</button>
-                <button type="button" id="btn-battle-go-alchemy" class="battle-upgrade-cta">🧪 回魔法寵物養成喝魔藥・穿戴寶石</button>
+                <button type="button" id="btn-battle-open-pet-dex" class="battle-pet-dex-cta">🐾 寵物圖鑑</button>
+                <button type="button" id="btn-battle-go-alchemy" class="battle-upgrade-cta">🧪 餵魔藥・配寶石</button>
               </div>
             </div>
           </div>
@@ -1229,7 +1230,7 @@
 
         <!-- Tab 3: 6 Weak-Spot Monster Categories -->
         <div id="battle-panel-monsters" class="battle-tab-panel hidden">
-          <div class="battle-monsters-intro">選擇題型專攻練習，打贏同樣收錄圖鑑</div>
+          <div class="battle-monsters-intro">選題型專攻，打贏一樣收錄圖鑑</div>
           <div id="battle-weakspot-grid" class="battle-weakspot-grid"></div>
         </div>
 
@@ -1278,7 +1279,7 @@
           </div>
 
           <div class="battle-vfx-stage">
-            <div id="battle-herd-banner" class="battle-herd-banner">🐾 守護 <strong id="battle-herd-count">0</strong> 隻動物（答錯少 1 隻）</div>
+            <div id="battle-herd-banner" class="battle-herd-banner">🐾 守護 <strong id="battle-herd-count">0</strong> 隻（答錯 -1）</div>
             <div id="battle-fx-layer" class="battle-fx-layer hidden">⚔️</div>
             <div id="battle-projectile" class="battle-projectile hidden"><span class="proj-tail"></span><span class="proj-core"></span></div>
             <div id="battle-damage-float" class="battle-damage-float hidden"></div>
@@ -1528,12 +1529,12 @@
     <div class="modal-card pet-dex-modal-card">
       <div class="vocab-modal-head">
         <div class="vocab-modal-title-wrap">
-          <h2 id="pet-dex-modal-title" class="vocab-modal-title">🐾 魔法寵物蒐集圖鑑（12 課 12 隻・1～6 年級進化全收錄）</h2>
+          <h2 id="pet-dex-modal-title" class="vocab-modal-title">🐾 魔法寵物圖鑑</h2>
           <span id="pet-dex-progress-pill" class="vocab-modal-progress">✨ 已收集 0 / 12 隻</span>
         </div>
         <button type="button" id="btn-pet-dex-close" class="profile-close-x-btn" aria-label="關閉魔法寵物蒐集圖鑑" title="關閉">✕</button>
       </div>
-      <p class="pet-dex-subtitle">每課收服一隻專屬魔法寵物，共有 12 隻夥伴！切換 1～6 年級課本即可見證牠們像寶可夢一樣連環進化成不同外型！</p>
+      <p class="pet-dex-subtitle">每課收服 1 隻專屬寵物（共 12 隻），切換 1～6 年級見證連環進化！</p>
       <div id="pet-dex-grade-tabs" class="pet-dex-grade-tabs" role="tablist" aria-label="依年級篩選魔法寵物">
         <button type="button" class="pet-dex-grade-tab active" data-pet-grade="all">✨ 全部 (1～6年級)</button>
         <button type="button" class="pet-dex-grade-tab" data-pet-grade="1">🌱 一年級</button>
@@ -1610,15 +1611,15 @@
   <script src="./js/monster-dex.js?v=60"></script>
   <script src="./js/moe-idiom-dict.js?v=124"></script>
   <script src="./js/option-meanings.js?v=123"></script>
-  <script src="./js/alchemy.js?v=124"></script>
-  <script src="./js/battle.js?v=124"></script>
+  <script src="./js/alchemy.js?v=125"></script>
+  <script src="./js/battle.js?v=125"></script>
   <script src="./js/zhuyin-word-quiz.js?v=119"></script>
   <script src="./js/vocab-study.js?v=124"></script>
   <script src="./js/living-scene.js?v=122"></script>
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=124"></script>
+  <script src="./js/app.js?v=125"></script>
   <script src="./js/passcode-gate.js?v=96"></script>
 </body>
 </html>
