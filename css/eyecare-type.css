@@ -1,100 +1,186 @@
 /* ============================================================================
-   V126 TRUE KIDS-TEXTBOOK EYE-CARE TYPOGRAPHY & REDESIGNED SPACIOUS LAYOUTS
-   Root scale:
-     - Desktop & Tablet (>= 600px): 1rem = 18px
-     - Narrow Phone (< 600px):      1rem = 16px
-   Target rendered sizes on Tablet / Desktop:
-     - Floor for ANY badge / pill / label: >= 1.05rem (~19px)
-     - Buttons / tabs / descriptions:         1.12rem - 1.24rem (~20px - 22.3px)
-     - Nav titles & headings:                 1.28rem - 1.70rem (~23px - 30.6px)
-     - Prompts, passages, stories, options:   1.36rem - 1.65rem (~24.5px - 30px)
-     - Compare words & char runes:            1.65rem - 2.10rem (~30px - 38px)
+   V127 TABLET (21px ROOT) & PHONE (18px ROOT) LARGE KIDS-TEXTBOOK TYPOGRAPHY
+   AND ZERO-BLANK-SPACE HOME PORTAL REDESIGN
    ============================================================================ */
 
-/* ==================== 0. ROOT SCALE & GLOBAL SHELL ==================== */
+/* ==================== 0. ROOT FONT SCALE & GLOBAL ANTI-OVERFLOW ==================== */
 @media (min-width: 600px) {
   html {
-    font-size: 18px !important;
+    font-size: 21px !important;
   }
 }
 
 @media (max-width: 599px) {
   html {
-    font-size: 16px !important;
+    font-size: 18px !important;
   }
 }
 
 body {
   font-size: 1.12rem;
-  line-height: 1.65;
+  line-height: 1.68;
+}
+
+button,
+select,
+input {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.battle-q-prompt,
+.passage-body,
+.scroll-sentence,
+.bonus-question,
+.tutor-exp-text,
+.vocab-meaning-text,
+.vocab-word-meaning,
+.vocab-idiom-desc,
+.vocab-idiom-def,
+.vocab-char-card p,
+.moe-dict-text,
+.moe-dict-ex-list li,
+.moe-dict-story-text,
+.idiom-story-row,
+.idiom-other-opt-detail,
+.fusion-note-sentence,
+.pair-meta-desc,
+.pet-dex-desc,
+.portal-mode-icon-body p,
+.alchemy-feedback,
+.quiz-feedback,
+.revenge-prompt-preview,
+.dictation-answer-meta {
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .app-shell,
 .battle-shell,
 .battle-arena-shell {
-  max-width: min(98vw, 1340px) !important;
+  max-width: min(99vw, 1380px) !important;
+  padding-left: max(10px, env(safe-area-inset-left)) !important;
+  padding-right: max(10px, env(safe-area-inset-right)) !important;
+}
+
+.grade-landing {
+  max-width: min(99vw, 1380px) !important;
+  width: 100% !important;
+  padding: 4px 4px 18px !important;
+}
+
+.curriculum-portal-card,
+.curriculum-portal-card.portal-split-layout {
+  max-width: 100% !important;
+  width: 100% !important;
 }
 
 .vocab-modal-card,
 .pet-dex-modal-card,
 .moe-dict-modal {
-  width: min(97vw, 1300px) !important;
-  max-width: 1300px !important;
+  width: min(98vw, 1340px) !important;
+  max-width: 1340px !important;
 }
 
 .moe-dict-modal {
-  height: min(94dvh, 920px) !important;
+  height: min(95dvh, 940px) !important;
 }
 
 .passcode-gate-card {
+  max-width: min(94vw, 460px);
   max-height: 94dvh;
   overflow-y: auto;
+  padding: 14px 16px !important;
 }
 
 .passcode-gate-pets img {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
+}
+
+.pin-key-btn {
+  min-height: 50px;
+  font-size: 1.35rem;
 }
 
 /* ==================== 1. EXTRA-CLEAR ZHUYIN RUBY ==================== */
 ruby.zy-ruby rt,
 ruby.zy-ruby rt.zy-rt {
-  font-size: max(15.5px, 0.44em) !important;
+  font-size: max(17px, 0.44em) !important;
   line-height: 0.96;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="1"] {
-  font-size: max(16.5px, 0.48em) !important;
-  min-width: 1.52em;
+  font-size: max(18px, 0.48em) !important;
+  min-width: 1.54em;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="2"] {
-  font-size: max(15.5px, 0.44em) !important;
-  min-width: 1.72em;
+  font-size: max(17px, 0.44em) !important;
+  min-width: 1.74em;
 }
 
 ruby.zy-ruby rt.zy-rt[data-len="3"] {
-  font-size: max(14.5px, 0.39em) !important;
-  min-width: 2.02em;
+  font-size: max(15.5px, 0.39em) !important;
+  min-width: 2.04em;
 }
 
 .compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="1"] {
-  font-size: max(18.5px, 0.48em) !important;
+  font-size: max(21px, 0.48em) !important;
 }
 
 .compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="2"] {
-  font-size: max(17.5px, 0.44em) !important;
+  font-size: max(19.5px, 0.44em) !important;
 }
 
 .compare-word-text.has-zy-ruby ruby.zy-ruby rt.zy-rt[data-len="3"] {
-  font-size: max(16px, 0.39em) !important;
+  font-size: max(18px, 0.39em) !important;
 }
 
 .has-zy-ruby {
-  line-height: 2.08 !important;
+  line-height: 2.12 !important;
 }
 
-/* ==================== 2. TOP BAR (SPACIOUS 2-ROW LAYOUT) ==================== */
+/* ==================== 2. MAJOR HEADINGS & FEEDBACK BOOST ==================== */
+.grade-hero-title {
+  font-size: clamp(1.65rem, 3.2vw, 2.35rem) !important;
+  margin: 4px 0 !important;
+}
+
+.spellbook-title,
+.pet-mgmt-title,
+.battle-squad-deck-title,
+.battle-term-head h3,
+.town-page-title,
+.vocab-modal-title,
+.modal-card h2,
+.moe-dict-detail-word {
+  font-size: 1.48rem !important;
+  line-height: 1.35;
+}
+
+.moe-dict-detail-word {
+  font-size: 1.75rem !important;
+}
+
+.trio-pet-name,
+.stage-card-title,
+.weakspot-title,
+.moe-dict-sec-title {
+  font-size: 1.32rem !important;
+  line-height: 1.35;
+}
+
+.modal-card p,
+.alchemy-feedback,
+.quiz-feedback,
+.revenge-prompt-preview,
+.dictation-answer-meta {
+  font-size: 1.24rem !important;
+  line-height: 1.65;
+}
+
+/* ==================== 3. TOP BAR (SPACIOUS 2-ROW LAYOUT) ==================== */
 .nav-current-tag {
   display: none !important;
 }
@@ -117,17 +203,18 @@ body.writing-focus-mode .top-bar {
   min-width: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 959px) {
   .contextual-nav-icons {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
   }
 }
 
 .contextual-nav-icons .nav-icon-btn,
 body.writing-focus-mode .contextual-nav-icons .nav-icon-btn {
-  min-height: 66px !important;
+  min-height: 64px !important;
   max-height: none !important;
-  padding: 8px 12px !important;
+  padding: 8px 10px !important;
   gap: 10px !important;
   justify-content: center;
   border-radius: 14px;
@@ -135,20 +222,34 @@ body.writing-focus-mode .contextual-nav-icons .nav-icon-btn {
 
 .contextual-nav-icons .nav-icon-img,
 body.writing-focus-mode .contextual-nav-icons .nav-icon-img {
-  width: 42px !important;
-  height: 42px !important;
+  width: 40px !important;
+  height: 40px !important;
   flex-shrink: 0;
+}
+
+@media (max-width: 959px) {
+  .contextual-nav-icons .nav-icon-btn,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-btn {
+    padding: 7px 8px !important;
+    gap: 8px !important;
+  }
+
+  .contextual-nav-icons .nav-icon-img,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-img {
+    width: 36px !important;
+    height: 36px !important;
+  }
 }
 
 .contextual-nav-icons .nav-icon-text strong,
 body.writing-focus-mode .contextual-nav-icons .nav-icon-text strong {
   font-size: 1.26rem !important;
-  line-height: 1.2;
+  line-height: 1.22;
 }
 
 .contextual-nav-icons .nav-icon-sub,
 .contextual-nav-icons .nav-icon-badge {
-  font-size: 1.04rem !important;
+  font-size: 1.05rem !important;
   line-height: 1.22;
 }
 
@@ -191,7 +292,7 @@ body.writing-focus-mode .voice-toggle-pill,
   font-size: 1.12rem !important;
 }
 
-/* ==================== 3. HOME PORTAL & PASSCODE GATE ==================== */
+/* ==================== 4. ZERO-BLANK-SPACE HOME PORTAL ==================== */
 .passcode-gate-sub {
   font-size: 1.16rem !important;
 }
@@ -200,20 +301,97 @@ body.writing-focus-mode .voice-toggle-pill,
   font-size: 1.12rem !important;
 }
 
-@media (max-width: 1180px) {
+@media (min-width: 960px) {
   .portal-split-layout,
   .curriculum-portal-card.portal-split-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr) !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+  }
+
+  .portal-left-panel,
+  body.grade-themed .portal-left-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    height: 100%;
+  }
+
+  .portal-right-modes,
+  body.grade-themed .portal-right-modes {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    height: 100%;
+  }
+
+  .portal-mode-icons-list {
+    flex: 1 1 auto !important;
+    display: grid !important;
     grid-template-columns: 1fr !important;
-    gap: 16px !important;
+    grid-auto-rows: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .portal-mode-icon-card,
+  body.grade-themed .portal-mode-icon-card {
+    height: 100% !important;
+    min-height: 0;
+    align-items: center !important;
+    padding: 12px 14px !important;
+    gap: 12px !important;
   }
 }
 
-@media (max-width: 1180px) and (min-width: 680px) {
-  .portal-mode-icons-list {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+@media (max-width: 959px) {
+  .portal-split-layout,
+  .curriculum-portal-card.portal-split-layout {
+    grid-template-columns: 1fr !important;
     gap: 14px !important;
   }
+
+  .portal-mode-icons-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .portal-mode-icon-card,
+  body.grade-themed .portal-mode-icon-card {
+    height: auto !important;
+    padding: 14px !important;
+    gap: 12px !important;
+  }
+}
+
+.portal-step-box,
+.portal-lesson-picker {
+  padding: 10px 12px !important;
+  gap: 8px !important;
+}
+
+.portal-pill-row {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.portal-lesson-presets {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.portal-range-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
 }
 
 .portal-step-label,
@@ -223,23 +401,24 @@ body.writing-focus-mode .voice-toggle-pill,
 
 .portal-modes-sub,
 .portal-locked-hint p {
-  font-size: 1.1rem !important;
+  font-size: 1.12rem !important;
 }
 
 .portal-pub-btn,
 .portal-sem-btn {
   font-size: 1.2rem !important;
   min-height: 54px !important;
+  padding: 8px 6px !important;
 }
 
 .portal-grade-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+  gap: 8px !important;
 }
 
 .portal-grade-btn {
   min-height: 68px !important;
-  padding: 10px 8px !important;
+  padding: 10px 6px !important;
 }
 
 .portal-grade-btn strong {
@@ -247,23 +426,17 @@ body.writing-focus-mode .voice-toggle-pill,
 }
 
 .portal-grade-btn span {
-  font-size: 1.04rem !important;
+  font-size: 1.05rem !important;
   line-height: 1.25;
 }
 
 .portal-lesson-checks {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-}
-
-@media (max-width: 820px) {
-  .portal-lesson-checks {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
+  gap: 7px !important;
 }
 
 .portal-lesson-check-btn {
-  font-size: 1.12rem !important;
+  font-size: 1.14rem !important;
   min-height: 48px !important;
   padding: 8px 6px !important;
 }
@@ -288,7 +461,7 @@ body.writing-focus-mode .voice-toggle-pill,
 
 .portal-mode-icon-body p,
 body.grade-themed .portal-mode-icon-body p {
-  font-size: 1.14rem !important;
+  font-size: 1.16rem !important;
   line-height: 1.48 !important;
 }
 
@@ -313,7 +486,7 @@ body.grade-themed .grade-hero-sub,
   font-size: 1.1rem !important;
 }
 
-/* ==================== 4. ANIMAL FARM, GACHA, TOWN MAP & STEPPERS ==================== */
+/* ==================== 5. ANIMAL FARM, GACHA, TOWN MAP & STEPPERS ==================== */
 @media (max-width: 1100px) {
   .care-workbench-grid {
     grid-template-columns: 1fr !important;
@@ -357,7 +530,7 @@ body.grade-themed .grade-hero-sub,
 }
 
 .farm-quest-card p {
-  font-size: 1.16rem !important;
+  font-size: 1.18rem !important;
   line-height: 1.5;
 }
 
@@ -416,7 +589,6 @@ body.grade-themed .grade-hero-sub,
   line-height: 1.35;
 }
 
-/* Town Map & Jigsaw Panoramas */
 .pano-zone-badge,
 .pano-zone-zoom,
 .pano-zone-foot,
@@ -448,7 +620,7 @@ body.grade-themed .grade-hero-sub,
   padding: 4px 10px;
 }
 
-/* ==================== 5. WRITING, SHOP & BLIND DICTATION ==================== */
+/* ==================== 6. WRITING, SHOP & BLIND DICTATION ==================== */
 .back-btn,
 .step-badge,
 body.writing-focus-mode .step-badge,
@@ -493,18 +665,18 @@ body.writing-focus-mode .write-panel-tag,
 }
 
 .question-title {
-  font-size: 1.45rem !important;
+  font-size: 1.48rem !important;
   line-height: 1.55;
 }
 
 .option-btn,
 .gacha-radical-opt-btn {
-  font-size: 1.35rem !important;
-  min-height: 64px !important;
+  font-size: 1.38rem !important;
+  min-height: 68px !important;
   padding: 12px 16px !important;
 }
 
-/* ==================== 6. MODALS: VOCAB STUDY, PROFILE, SAVE, PET DEX & GACHA ==================== */
+/* ==================== 7. MODALS: VOCAB STUDY, PROFILE, SAVE, PET DEX & GACHA ==================== */
 .vocab-modal-progress,
 .vocab-ruby-toggle-btn,
 .vocab-close-btn,
@@ -523,7 +695,7 @@ body.writing-focus-mode .write-panel-tag,
 
 .vocab-word-headline,
 .vocab-idiom-headline {
-  font-size: 1.35rem !important;
+  font-size: 1.38rem !important;
 }
 
 .vocab-meaning-text,
@@ -531,8 +703,8 @@ body.writing-focus-mode .write-panel-tag,
 .vocab-idiom-desc,
 .vocab-idiom-def,
 .vocab-char-card p {
-  font-size: 1.26rem !important;
-  line-height: 1.85 !important;
+  font-size: 1.3rem !important;
+  line-height: 1.88 !important;
 }
 
 .profile-section-head,
@@ -546,7 +718,7 @@ body.writing-focus-mode .write-panel-tag,
 .save-backup-hint,
 .exit-goodbye-card p,
 .gacha-radical-zy {
-  font-size: 1.1rem !important;
+  font-size: 1.12rem !important;
 }
 
 /* Pet Dex Modal */
@@ -562,7 +734,7 @@ body.writing-focus-mode .write-panel-tag,
 }
 
 .pet-dex-name {
-  font-size: 1.42rem !important;
+  font-size: 1.45rem !important;
 }
 
 .pet-dex-subtitle,
@@ -597,7 +769,7 @@ body.writing-focus-mode .write-panel-tag,
   padding: 11px 16px !important;
 }
 
-/* ==================== 7. ALCHEMY HUB, STAGES, DICTIONARY & PET HOUSE ==================== */
+/* ==================== 8. ALCHEMY HUB, STAGES, DICTIONARY & PET HOUSE ==================== */
 @media (min-width: 1241px) {
   .alchemy-rpg-stage {
     grid-template-columns: 290px minmax(0, 1fr) !important;
@@ -644,7 +816,7 @@ body.writing-focus-mode .write-panel-tag,
 }
 
 .quest-mode-card h3 {
-  font-size: 1.5rem !important;
+  font-size: 1.52rem !important;
 }
 
 .alchemy-nav-btn,
@@ -668,7 +840,7 @@ body.writing-focus-mode .write-panel-tag,
 .cabinet-tab-btn,
 .cabinet-detail-bar,
 .shelf-summary {
-  font-size: 1.12rem !important;
+  font-size: 1.14rem !important;
   line-height: 1.4;
 }
 
@@ -688,7 +860,7 @@ body.writing-focus-mode .write-panel-tag,
 .idiom-moe-review-btn,
 .idiom-pet-preview-name,
 .idiom-pet-preview-rule {
-  font-size: 1.1rem !important;
+  font-size: 1.12rem !important;
   line-height: 1.38;
 }
 
@@ -731,13 +903,13 @@ body.writing-focus-mode .write-panel-tag,
 .idiom-other-detail-speak,
 .story-pager-btn,
 .story-page-info {
-  font-size: 1.12rem !important;
+  font-size: 1.14rem !important;
   line-height: 1.48;
 }
 
 .pair-meta-top,
 .compare-pair-banner.cols-3 .pair-meta-top {
-  font-size: 1.22rem !important;
+  font-size: 1.24rem !important;
 }
 
 .compare-grid {
@@ -753,26 +925,26 @@ body.writing-focus-mode .write-panel-tag,
 }
 
 .compare-word-text {
-  font-size: 1.85rem !important;
+  font-size: 1.88rem !important;
   line-height: 1.5 !important;
 }
 
 .compare-choice-btn {
-  font-size: 1.32rem !important;
-  min-height: 58px !important;
+  font-size: 1.38rem !important;
+  min-height: 62px !important;
   padding: 10px 14px !important;
 }
 
 .compare-choice-btn.char-btn,
 .compare-choice-btn.rune-btn {
-  font-size: 1.65rem !important;
-  min-height: 64px !important;
+  font-size: 1.75rem !important;
+  min-height: 68px !important;
 }
 
 .scroll-sentence,
 .bonus-question {
-  font-size: 1.48rem !important;
-  line-height: 1.8 !important;
+  font-size: 1.52rem !important;
+  line-height: 1.82 !important;
 }
 
 .idiom-options-grid,
@@ -791,25 +963,25 @@ body.writing-focus-mode .write-panel-tag,
 
 .idiom-choice-btn,
 .bonus-option-btn {
-  font-size: 1.42rem !important;
-  min-height: 76px !important;
+  font-size: 1.46rem !important;
+  min-height: 78px !important;
   padding: 14px 18px !important;
 }
 
 .idiom-story-word {
-  font-size: 1.85rem !important;
+  font-size: 1.9rem !important;
 }
 
 .idiom-story-zhuyin {
-  font-size: 1.18rem !important;
+  font-size: 1.22rem !important;
 }
 
 .fusion-note-sentence,
 .idiom-story-row,
 .idiom-other-opt-detail,
 .ore-solved-meaning {
-  font-size: 1.28rem !important;
-  line-height: 1.95 !important;
+  font-size: 1.32rem !important;
+  line-height: 1.98 !important;
 }
 
 /* MOE Idiom Dictionary */
@@ -838,18 +1010,18 @@ body.writing-focus-mode .write-panel-tag,
 .moe-dict-rel-chip,
 .moe-dict-action-btn,
 .moe-dict-footer {
-  font-size: 1.12rem !important;
-  line-height: 1.48;
+  font-size: 1.14rem !important;
+  line-height: 1.5;
 }
 
 .moe-dict-item-word {
-  font-size: 1.42rem !important;
+  font-size: 1.46rem !important;
 }
 
 .moe-dict-text,
 .moe-dict-ex-list li,
 .moe-dict-story-text {
-  font-size: 1.34rem !important;
+  font-size: 1.38rem !important;
   line-height: 2.05 !important;
 }
 
@@ -909,7 +1081,7 @@ body.writing-focus-mode .write-panel-tag,
 .pet-evo-grade,
 .pet-evo-sname,
 .pet-evo-badge {
-  font-size: 1.08rem !important;
+  font-size: 1.1rem !important;
   line-height: 1.38;
 }
 
@@ -927,16 +1099,16 @@ body.writing-focus-mode .write-panel-tag,
 .wizard-rank-feedback,
 .wizard-rank-step,
 .wizard-rank-step-tag {
-  font-size: 1.12rem !important;
+  font-size: 1.14rem !important;
 }
 
-/* ==================== 8. BATTLE LOBBY, MONSTER DEX & ARENA ==================== */
+/* ==================== 9. BATTLE LOBBY, MONSTER DEX & ARENA ==================== */
 .battle-pet-trio {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 14px !important;
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 1080px) {
   .battle-pet-trio {
     grid-template-columns: 1fr !important;
   }
@@ -994,13 +1166,13 @@ body.writing-focus-mode .write-panel-tag,
 .battle-range-select,
 .range-tip-pill,
 .battle-lesson-check-chip {
-  font-size: 1.12rem !important;
-  line-height: 1.42;
+  font-size: 1.14rem !important;
+  line-height: 1.44;
 }
 
 .stage-fight-btn {
-  font-size: 1.24rem !important;
-  min-height: 52px;
+  font-size: 1.26rem !important;
+  min-height: 54px;
 }
 
 .battle-dex-progress-text,
@@ -1017,17 +1189,17 @@ body.writing-focus-mode .write-panel-tag,
 .result-reward-chip,
 .breakdown-row,
 .eaten-alert-desc {
-  font-size: 1.08rem !important;
+  font-size: 1.1rem !important;
   line-height: 1.42;
 }
 
 .dex-name {
-  font-size: 1.24rem !important;
+  font-size: 1.26rem !important;
 }
 
 /* Arena */
 .actor-hud {
-  min-width: 240px;
+  min-width: 220px;
   max-width: 380px;
 }
 
@@ -1048,16 +1220,16 @@ body.writing-focus-mode .write-panel-tag,
 .q-type-pill,
 .q-lesson-pill,
 .tutor-badge {
-  font-size: 1.12rem !important;
+  font-size: 1.14rem !important;
 }
 
 .battle-q-prompt {
-  font-size: 1.5rem !important;
-  line-height: 1.8 !important;
+  font-size: 1.54rem !important;
+  line-height: 1.82 !important;
 }
 
 .passage-body {
-  font-size: 1.36rem !important;
+  font-size: 1.4rem !important;
   line-height: 2 !important;
 }
 
@@ -1073,21 +1245,27 @@ body.writing-focus-mode .write-panel-tag,
 }
 
 .battle-opt-btn {
-  font-size: 1.36rem !important;
-  min-height: 76px !important;
+  font-size: 1.4rem !important;
+  min-height: 78px !important;
   padding: 16px 20px !important;
 }
 
 .tutor-exp-text {
-  font-size: 1.3rem !important;
-  line-height: 1.95 !important;
+  font-size: 1.34rem !important;
+  line-height: 1.98 !important;
 }
 
-/* ==================== 9. NARROW PHONES (< 600px) GUARD ==================== */
+/* ==================== 10. PHONE (< 600px) & ULTRA-NARROW GUARDS ==================== */
 @media (max-width: 599px) {
+  .contextual-nav-icons .nav-icon-img,
+  body.writing-focus-mode .contextual-nav-icons .nav-icon-img {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
   .contextual-nav-icons .nav-icon-text strong,
   body.writing-focus-mode .contextual-nav-icons .nav-icon-text strong {
-    font-size: 1.12rem !important;
+    font-size: 1.14rem !important;
   }
 
   .contextual-nav-icons .nav-icon-sub,
@@ -1116,7 +1294,7 @@ body.writing-focus-mode .write-panel-tag,
   .town-pano-foot,
   .jigsaw-cell-badge,
   .jigsaw-cell-foot {
-    font-size: 1.02rem !important;
+    font-size: 1.04rem !important;
   }
 
   .portal-grade-grid {
@@ -1135,6 +1313,30 @@ body.writing-focus-mode .write-panel-tag,
   }
 
   .battle-dex-grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+  }
+
+  .actor-hud {
+    min-width: 0 !important;
+    max-width: 48% !important;
+    width: 48%;
+  }
+}
+
+@media (max-width: 500px) {
+  .portal-mode-arrow {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .contextual-nav-icons .nav-icon-sub {
+    display: none !important;
+  }
+}
+
+@media (max-width: 460px) {
+  .portal-range-row {
+    grid-template-columns: 1fr !important;
   }
 }
