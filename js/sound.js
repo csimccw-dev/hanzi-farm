@@ -649,8 +649,29 @@ window.FarmSound = (() => {
     }
   }
 
+  function getNativeBridge() {
+    try {
+      return (typeof window !== 'undefined' && window.HanziFarmNative) ? window.HanziFarmNative : null;
+    } catch {
+      return null;
+    }
+  }
+  let nativeSpeechOnEnd = null;
+  let nativeSpeechToken = 0;
+  if (typeof document !== 'undefined') {
+    document.addEventListener('hanzi-native-tts-done', () => {
+      if (typeof nativeSpeechOnEnd === 'function') {
+        const cb = nativeSpeechOnEnd;
+        nativeSpeechOnEnd = null;
+        cb();
+      }
+    });
+  }
+
   function stopSpeak() {
     activeSpeakToken += 1;
+    nativeSpeechToken += 1;
+    nativeSpeechOnEnd = null;
     clearSpeakTimers();
     activeUtterances.clear();
     voiceAudio.onended = null;
@@ -659,6 +680,10 @@ window.FarmSound = (() => {
       voiceAudio.pause();
     } catch {
       // Ignore
+    }
+    const nb = getNativeBridge();
+    if (nb && typeof nb.cancelSpeech === 'function') {
+      try { nb.cancelSpeech(); } catch {}
     }
     if (typeof window.speechSynthesis !== 'undefined') {
       try {
@@ -676,7 +701,7 @@ window.FarmSound = (() => {
   }
 
   function playWebAudioTtsFallback(cleanText, myToken, done, onFail) {
-    if (!cleanText || isPageHidden || (window.NetworkGuard && window.NetworkGuard.isOffline())) {
+    if (getNativeBridge() || !cleanText || isPageHidden || (window.NetworkGuard && window.NetworkGuard.isOffline())) {
       if (typeof onFail === 'function') onFail();
       return;
     }
@@ -782,6 +807,37 @@ window.FarmSound = (() => {
         speakFallbackTimer = setTimeout(done, 450);
       }
       return;
+    }
+
+    const nb = getNativeBridge();
+    if (nb && typeof nb.speak === 'function') {
+      isSpeechActive = true;
+      refreshBgmDuck();
+      nativeSpeechToken = myToken;
+      nativeSpeechOnEnd = done;
+      let started = false;
+      try {
+        started = Boolean(nb.speak(cleanText, false));
+      } catch {
+        started = false;
+      }
+      if (started) {
+        lastSpeechDebug = {
+          text: cleanText,
+          voice: 'android-native-tts',
+          local: true,
+          status: 'native-tts'
+        };
+        speakFallbackTimer = setTimeout(() => {
+          if (nativeSpeechToken === myToken && typeof nativeSpeechOnEnd === 'function') {
+            const cb = nativeSpeechOnEnd;
+            nativeSpeechOnEnd = null;
+            cb();
+          }
+        }, Math.max(2400, cleanText.length * 420));
+        return;
+      }
+      nativeSpeechOnEnd = null;
     }
 
     if (typeof window.speechSynthesis === 'undefined') {
@@ -1129,6 +1185,16 @@ window.FarmSound = (() => {
     }
 
     const normKey = normalizeClipKey(clipKey);
+    const nb = getNativeBridge();
+    if (nb && typeof nb.hasAlchemyAudio === 'function' && !nb.hasAlchemyAudio() && normKey.startsWith('alchemy/')) {
+      if (fallbackText) {
+        speak(fallbackText, onEnd, opts);
+      } else if (typeof onEnd === 'function') {
+        speakFallbackTimer = setTimeout(onEnd, 200);
+      }
+      return;
+    }
+
     const studioSet = getStudioVoiceSet();
     const availableSet = getAvailableVoiceSet();
     const hasRecordedMp3 = Boolean(
@@ -1280,3 +1346,19 @@ window.FarmSound = (() => {
     wrong: () => tone(220, 0.18, 'square', 0, 0.08)
   };
 })();
+
+window.HanziFarmLifecycle = {
+  onAppBackground: () => {
+    try { if (window.FarmSound) window.FarmSound.pauseForBackground(); } catch {}
+  },
+  onAppForeground: () => {
+    try { if (window.FarmSound) window.FarmSound.resumeFromBackground(); } catch {}
+  },
+  onNativeSpeechDone: () => {
+    try {
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('hanzi-native-tts-done'));
+      }
+    } catch {}
+  }
+};

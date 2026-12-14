@@ -5527,6 +5527,122 @@
   window.addEventListener('resize', onTabletViewportChange);
   window.addEventListener('orientationchange', onTabletViewportChange);
 
+  bindById('btn-top-privacy', 'click', () => {
+    if (typeof closeGlobalMenu === 'function') closeGlobalMenu();
+    const m = document.getElementById('modal-privacy-info');
+    if (m) m.classList.remove('hidden');
+  });
+  const closePrivacyModal = () => {
+    const m = document.getElementById('modal-privacy-info');
+    if (m) m.classList.add('hidden');
+  };
+  bindById('btn-privacy-close-x', 'click', closePrivacyModal);
+  bindById('btn-privacy-close-ok', 'click', closePrivacyModal);
+  bindById('modal-privacy-info', 'click', (e) => {
+    if (e.target && e.target.id === 'modal-privacy-info') closePrivacyModal();
+  });
+
+  function handleAndroidBack() {
+    const gm = document.getElementById('global-menu-popover');
+    if (gm && !gm.classList.contains('hidden')) {
+      if (typeof closeGlobalMenu === 'function') closeGlobalMenu();
+      else gm.classList.add('hidden');
+      return true;
+    }
+
+    const dexDetail = document.querySelector('.dex-detail-overlay');
+    if (dexDetail && !dexDetail.classList.contains('hidden')) {
+      const btn = dexDetail.querySelector('.dex-detail-close-x');
+      if (btn) btn.click();
+      else dexDetail.remove();
+      return true;
+    }
+
+    const modalChecks = [
+      ['town-full-preview-modal', 'btn-town-preview-modal-close'],
+      ['moe-dict-modal-overlay', 'btn-moe-dict-close'],
+      ['wizard-rank-overlay', 'btn-wizard-rank-close'],
+      ['alchemy-complete-overlay', 'btn-complete-close'],
+      ['fusion-gift-overlay', 'btn-fusion-gift-x'],
+      ['modal-privacy-info', 'btn-privacy-close-x'],
+      ['modal-pet-dex', 'btn-pet-dex-close'],
+      ['modal-lesson-vocab', 'btn-vocab-close'],
+      ['modal-gacha-radical', 'btn-gacha-radical-close'],
+      ['modal-profiles', 'btn-profile-close'],
+      ['modal-save-game', 'btn-save-close-x'],
+      ['modal-exit-game', 'btn-exit-cancel'],
+      ['modal-flow-gate', 'btn-flow-gate-close'],
+      ['modal-select-lesson-alert', 'btn-select-lesson-alert-ok'],
+      ['modal-fail', 'btn-retry-write'],
+      ['modal-adopted', 'btn-go-farm-after-adopt']
+    ];
+    for (let i = 0; i < modalChecks.length; i += 1) {
+      const [mid, bid] = modalChecks[i];
+      const el = document.getElementById(mid);
+      if (el && !el.classList.contains('hidden')) {
+        const b = bid ? document.getElementById(bid) : null;
+        if (b) b.click();
+        else el.classList.add('hidden');
+        return true;
+      }
+    }
+
+    const active = typeof getActiveScreenName === 'function' ? getActiveScreenName() : 'grade';
+    if (active === 'write' || active === 'shop' || active === 'blind') {
+      window.FarmSound.stopSpeak();
+      showScreen('farm');
+      renderFarm();
+      return true;
+    }
+    if (active === 'farm') {
+      if (state.farmSubView === 'town') {
+        setFarmSubView('care');
+        return true;
+      }
+      window.FarmSound.stopSpeak();
+      showScreen('grade');
+      renderGradeSelect();
+      return true;
+    }
+    if (active === 'alchemy') {
+      const hub = document.getElementById('alchemy-hub');
+      if (hub && hub.classList.contains('hidden')) {
+        const backBtn = document.querySelector('#screen-alchemy .alchemy-stage:not(.hidden) [data-alchemy-back="hub"], #screen-alchemy .alchemy-stage:not(.hidden) #btn-pet-page-back');
+        if (backBtn) {
+          backBtn.click();
+          return true;
+        }
+      }
+      window.FarmSound.stopSpeak();
+      showScreen('grade');
+      renderGradeSelect();
+      return true;
+    }
+    if (active === 'battle') {
+      const arena = document.getElementById('battle-view-arena');
+      if (arena && !arena.classList.contains('hidden')) {
+        const ret = document.getElementById('btn-battle-retreat');
+        if (ret) ret.click();
+        return true;
+      }
+      const resView = document.getElementById('battle-view-result');
+      if (resView && !resView.classList.contains('hidden')) {
+        const lob = document.getElementById('btn-battle-result-lobby');
+        if (lob) lob.click();
+        return true;
+      }
+      window.FarmSound.stopSpeak();
+      showScreen('grade');
+      renderGradeSelect();
+      return true;
+    }
+    return false;
+  }
+
+  window.HanziFarmApp = {
+    handleAndroidBack
+  };
+
   renderProfilePills();
   renderGradeSelect();
   showScreen('grade');

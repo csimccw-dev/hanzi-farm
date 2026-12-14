@@ -80,7 +80,13 @@
   const menuLockBtn = document.getElementById('btn-top-lock');
   const globalMenu = document.getElementById('global-menu-popover');
 
+  function isAndroidApp() {
+    return Boolean(window.HanziFarmNative) ||
+      (window.location && window.location.hostname === 'appassets.androidplatform.net');
+  }
+
   function safeSessionGet() {
+    if (isAndroidApp()) return true;
     try { return window.sessionStorage.getItem(SESSION_KEY) === '1'; } catch (_) { return false; }
   }
   function safeSessionSet() {
@@ -211,17 +217,25 @@
     }
   });
 
-  if (menuLockBtn) {
-    menuLockBtn.addEventListener('click', () => {
-      if (globalMenu) globalMenu.classList.add('hidden');
-      lock();
-    });
-  }
-
-  if (safeSessionGet()) {
+  if (isAndroidApp()) {
+    if (menuLockBtn) {
+      menuLockBtn.classList.add('hidden');
+      menuLockBtn.style.display = 'none';
+    }
     unlock();
   } else {
-    lock();
+    if (menuLockBtn) {
+      menuLockBtn.addEventListener('click', () => {
+        if (globalMenu) globalMenu.classList.add('hidden');
+        lock();
+      });
+    }
+
+    if (safeSessionGet()) {
+      unlock();
+    } else {
+      lock();
+    }
   }
 
   window.PasscodeGate = {

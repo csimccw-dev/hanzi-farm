@@ -1,0 +1,106 @@
+import java.util.Properties
+
+plugins {
+    id 'com.android.application'
+}
+
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'com.hanzifarm.magicpet'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.hanzifarm.magicpet"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    assetPacks = [":asset_audio"]
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Sync base web game & small audio clips into :app (keeps base module well under 200 MB Play limit)
+tasks.register('syncWebBaseAssets', Sync) {
+    def webRoot = rootProject.projectDir.parentFile
+    from(webRoot) {
+        include 'index.html'
+        include 'privacy.html'
+        include 'manifest.json'
+        include 'css/**'
+        include 'js/**'
+        include 'data/**'
+        include 'images/**'
+        include 'audio/bgm/**'
+        include 'audio/dictation/**'
+        include 'audio/quiz/**'
+        include 'audio/*.mp3'
+    }
+    into file('src/main/assets/www')
+}
+
+// Sync 1,941 studio alchemy audio clips into install-time Play Asset Delivery pack (:asset_audio)
+tasks.register('syncAlchemyAudioPack', Sync) {
+    def webRoot = rootProject.projectDir.parentFile
+    from(new File(webRoot, 'audio/alchemy'))
+    into new File(rootProject.projectDir, 'asset_audio/src/main/assets/www/audio/alchemy')
+}
+
+// Optimize oversized synced background images inside build copy only (keeps base module < 200 MB Play limit)
+tasks.register('optimizeSyncedImages', Exec) {
+    dependsOn 'syncWebBaseAssets'
+    commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+        new File(rootProject.projectDir, 'optimize-android-images.ps1').absolutePath,
+        '-TargetImagesDir', file('src/main/assets/www/images').absolutePath
+}
+
+tasks.named('preBuild') {
+    dependsOn 'syncWebBaseAssets', 'optimizeSyncedImages', 'syncAlchemyAudioPack'
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.activity:activity:1.9.3'
+}

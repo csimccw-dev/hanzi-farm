@@ -1,0 +1,18 @@
+{
+  "name": "魔法寵物國語樂園",
+  "short_name": "國語樂園",
+  "description": "國小 1～6 年級國語筆順、動物領養、魔法寵物養成、成語典故與打怪挑戰",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF9EF",
+  "theme_color": "#A8E6CF",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./images/grade/icon-pet.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

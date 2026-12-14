@@ -7,17 +7,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>魔法寵物養成動物保衛戰・國小 1～6 年級國語 AI 遊戲家教（康軒／翰林／南一）</title>
+  <link rel="icon" type="image/png" href="./images/grade/icon-pet.png?v=55">
+  <link rel="manifest" href="./manifest.json">
+  <title>魔法寵物國語樂園・國小 1～6 年級國語學習遊戲</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css?v=128">
-  <link rel="stylesheet" href="./css/alchemy.css?v=128">
-  <link rel="stylesheet" href="./css/battle.css?v=128">
+  <link rel="stylesheet" href="./css/styles.css?v=129">
+  <link rel="stylesheet" href="./css/alchemy.css?v=129">
+  <link rel="stylesheet" href="./css/battle.css?v=129">
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
-  <link rel="stylesheet" href="./css/eyecare-type.css?v=128">
-  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js" onerror="window.__HANZI_CDN_FAILED=true"></script>
+  <link rel="stylesheet" href="./css/eyecare-type.css?v=129">
+  <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
   <!-- ================= SITE PASSCODE GATE ================= -->
@@ -122,6 +124,7 @@
       <button type="button" id="btn-toggle-sound" class="global-menu-item" role="menuitem">🔔 互動音效：開</button>
       <div class="global-menu-divider"></div>
       <button type="button" id="btn-top-save" class="global-menu-item save-row" role="menuitem">💾 存檔與備份</button>
+      <button type="button" id="btn-top-privacy" class="global-menu-item" role="menuitem">🛡️ 隱私權與家長說明</button>
       <button type="button" id="btn-reset-farm" class="global-menu-item reset-row farm-only-top" role="menuitem">🗑️ 清空本課紀錄</button>
       <button type="button" id="btn-top-lock" class="global-menu-item lock-row" role="menuitem">🔒 重新鎖定密碼</button>
       <button type="button" id="btn-top-exit" class="global-menu-item exit-row" role="menuitem">🚪 離開遊戲</button>
@@ -1575,6 +1578,23 @@
     </div>
   </div>
 
+  <!-- ================= PRIVACY & PARENTS INFO MODAL ================= -->
+  <div id="modal-privacy-info" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
+    <div class="modal-card save-modal-card">
+      <button type="button" id="btn-privacy-close-x" class="save-close-x" aria-label="關閉隱私權說明">✕</button>
+      <div class="modal-head-badge">🛡️</div>
+      <h2 id="privacy-modal-title">隱私權與家長安心說明</h2>
+      <p style="text-align:left;line-height:1.7;">
+        <strong>1. 零個資收集與零廣告：</strong>本應用專為國小學童設計，不需帳號登入、不收集姓名、電話、位置或廣告識別碼，且完全無第三方廣告與追蹤碼。<br>
+        <strong>2. 進度僅存本機：</strong>所有生字熟練度、領養動物、魔法寵物與錯題紀錄僅儲存在您的裝置本機中；您可隨時匯出 JSON 備份或清除紀錄。<br>
+        <strong>3. 獨立教育聲明：</strong>本程式為獨立開發之國語文輔助學習工具，與康軒、翰林、南一出版社及教育部無隸屬或官方合作關係。
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="btn-privacy-close-ok" class="primary-cta">👍 我知道了</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= RESTING / GOODBYE COVER ================= -->
   <div id="exit-goodbye-screen" class="exit-goodbye-screen hidden" role="dialog" aria-modal="true">
     <div class="exit-goodbye-card">
@@ -1604,7 +1624,7 @@
   <script src="./js/animals-svg-extra.js?v=40"></script>
   <script src="./js/network.js?v=40"></script>
   <script src="./js/studio-voices-manifest.js?v=123"></script>
-  <script src="./js/sound.js?v=123"></script>
+  <script src="./js/sound.js?v=129"></script>
   <script src="./js/storage.js?v=123"></script>
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
   <script src="./js/blind-games.js?v=123"></script>
@@ -1619,7 +1639,7 @@
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=125"></script>
-  <script src="./js/passcode-gate.js?v=96"></script>
+  <script src="./js/app.js?v=129"></script>
+  <script src="./js/passcode-gate.js?v=129"></script>
 </body>
 </html>
