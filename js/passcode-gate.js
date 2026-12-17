@@ -218,6 +218,7 @@
   });
 
   if (isAndroidApp()) {
+    document.documentElement.classList.add('is-android-app');
     if (menuLockBtn) {
       menuLockBtn.classList.add('hidden');
       menuLockBtn.style.display = 'none';

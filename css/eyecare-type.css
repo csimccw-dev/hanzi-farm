@@ -1430,3 +1430,42 @@ body.writing-focus-mode .write-panel-tag,
     display: none !important;
   }
 }
+
+/* ==================== 11. MODAL SCROLL SAFETY & ANDROID WEBVIEW GPU GUARD ==================== */
+.modal-card,
+.save-modal-card {
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#modal-privacy-info .save-modal-card {
+  padding: 20px 20px 22px !important;
+}
+
+#modal-privacy-info .save-modal-card p {
+  font-size: 1.12rem !important;
+  line-height: 1.65 !important;
+  margin-bottom: 18px !important;
+}
+
+/* Keep translucent rgba cards & living animations while avoiding Chromium WebView tile-memory exhaustion */
+html.is-android-app * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.is-android-app .home-world-stage,
+html.is-android-app .home-cloud-sprite,
+html.is-android-app .home-sprite,
+html.is-android-app .home-animal-actor {
+  will-change: auto !important;
+}
+
+html.is-android-app .home-cloud-sprite,
+html.is-android-app .home-canopy-sprite,
+html.is-android-app .home-vine-sprite,
+html.is-android-app .home-grass-twilight,
+html.is-android-app .home-moonflower-sprite {
+  filter: none !important;
+}
