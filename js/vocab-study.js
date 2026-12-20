@@ -634,11 +634,14 @@ window.VocabStudy = (() => {
     return moeExternalPromise;
   }
 
+  const UNSAFE_RELATED_RE = /(妓院|青樓|賣淫|嫖妓|嫖客|性交|生殖器|子宮頸炎|淫亂|春宮|情色|性侵|強姦|猥褻|偷期暗會|紅粉青樓|宿娼|狎妓)/;
+
   function buildIdiomIndex() {
     if (idiomIndexCache) return idiomIndexCache;
     const map = new Map();
     const pushItem = (ch, item) => {
       if (!ch || !item || !item.idiom) return;
+      if (UNSAFE_RELATED_RE.test(item.idiom) || UNSAFE_RELATED_RE.test(item.meaning || '')) return;
       if (!map.has(ch)) map.set(ch, []);
       const list = map.get(ch);
       if (!list.some((x) => x.idiom === item.idiom)) {
@@ -744,8 +747,14 @@ window.VocabStudy = (() => {
       const defs = hets[0] && Array.isArray(hets[0].definitions) ? hets[0].definitions : [];
       if (defs.length === 0) return null;
       const best = defs.find((d) => d && d.def && !/^同「/.test(d.def)) || defs[0];
+      const cleanedDef = cleanMoedictDef(best.def || '');
+      // Google Play Families Policy guard: filter adult-only supplemental dictionary definitions
+      const UNSAFE_FAMILY_RE = /(妓院|青樓|賣淫|嫖妓|嫖客|性交|生殖器|子宮頸炎|淫亂|春宮|情色|性侵|強姦|猥褻|偷期暗會|紅粉青樓|宿娼|狎妓)/;
+      if (UNSAFE_FAMILY_RE.test(key) || UNSAFE_FAMILY_RE.test(cleanedDef)) {
+        return null;
+      }
       const out = {
-        def: cleanMoedictDef(best.def || ''),
+        def: cleanedDef,
         bopomofo: (hets[0] && hets[0].bopomofo) || ''
       };
       moedictCache.set(key, out);

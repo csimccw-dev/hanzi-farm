@@ -1729,7 +1729,6 @@ window.PetBattle = (() => {
         onFinish: () => {
           if (els.tutorBox) {
             els.tutorBox.classList.remove('hidden');
-            try { els.tutorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch {}
           }
           if (state.inArena && state.sessionToken === activeToken && state.qIndex === activeQIdx) {
             const spoken = formatExplanationForSpeech(expText);
@@ -1799,7 +1798,6 @@ window.PetBattle = (() => {
         onFinish: () => {
           if (els.tutorBox) {
             els.tutorBox.classList.remove('hidden');
-            try { els.tutorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch {}
           }
         }
       });

@@ -1116,8 +1116,9 @@
     const totalCatalogPets = (window.AlchemySVG && Array.isArray(window.AlchemySVG.PETS)) ? window.AlchemySVG.PETS.length : 10;
     if (petDexBadge) {
       petDexBadge.textContent = `📖 ${totalOwnedPets}/${totalCatalogPets} 隻`;
-      petDexBadge.className = 'portal-mode-badge unlocked';
+      petDexBadge.className = 'portal-mode-badge unlocked lobby-card-badge';
     }
+    syncHomeCurriculumPill(bookMeta, gradeMeta, mastered, totalChars, adopted, totalOwnedPets, totalCatalogPets);
     renderProfilePills();
 
     const applyPortalLockUi = (gate) => {
@@ -1141,11 +1142,11 @@
       }
       if (els.portalAlchemyLock) {
         els.portalAlchemyLock.textContent = '✅ 開始';
-        els.portalAlchemyLock.className = 'portal-mode-badge unlocked';
+        els.portalAlchemyLock.className = 'portal-mode-badge unlocked lobby-card-badge';
       }
       if (els.portalBattleLock) {
         els.portalBattleLock.textContent = '✅ 開始';
-        els.portalBattleLock.className = 'portal-mode-badge unlocked';
+        els.portalBattleLock.className = 'portal-mode-badge unlocked lobby-card-badge';
       }
     };
 
@@ -1359,7 +1360,7 @@
       const portalFarmStatus = document.getElementById('portal-farm-status');
       if (portalFarmStatus) {
         portalFarmStatus.textContent = '✅ 開始';
-        portalFarmStatus.className = 'portal-mode-badge unlocked';
+        portalFarmStatus.className = 'portal-mode-badge unlocked lobby-card-badge';
       }
       if (els.btnPortalParentBypass) els.btnPortalParentBypass.classList.add('hidden');
       if (!activeLesson) return;
@@ -1371,6 +1372,7 @@
       if (cleanNums.length > 1 && els.portalLessonProgressPill) {
         els.portalLessonProgressPill.textContent = `已選：${formatLessonScopeLabel(cleanNums)}`;
       }
+      syncHomeCurriculumPill(bookMeta, gradeMeta, null, null, null, null, null, cleanNums);
     };
 
     const targetBook = grades[bookId];
@@ -5527,6 +5529,65 @@
   window.addEventListener('resize', onTabletViewportChange);
   window.addEventListener('orientationchange', onTabletViewportChange);
 
+  function syncHomeCurriculumPill(bookMeta, gradeMeta, mastered, totalChars, adopted, ownedPets, catalogPets, explicitNums) {
+    const pillText = document.getElementById('home-curriculum-pill-text');
+    const statusText = document.getElementById('home-lobby-status-text');
+    const petImg = document.getElementById('home-lobby-pet-img');
+    const pubName = (bookMeta && bookMeta.publisherName) ? bookMeta.publisherName.replace(/版$/, '') : '康軒';
+    const gShort = (gradeMeta && gradeMeta.shortName) ? gradeMeta.shortName : `${state.portalGradeNum}年級`;
+    const semShort = state.portalSem === 1 ? '上' : '下';
+    const nums = Array.isArray(explicitNums) && explicitNums.length > 0
+      ? explicitNums.slice().sort((a, b) => a - b)
+      : (Array.isArray(state.portalLessonNums) ? state.portalLessonNums.slice().sort((a, b) => a - b) : [1]);
+    let scopeLabel = '第 1 課';
+    if (nums.length >= 12) scopeLabel = `全部 ${nums.length} 課`;
+    else if (nums.length === 1) scopeLabel = `第 ${nums[0]} 課`;
+    else if (nums.length === 6 && nums[0] === 1 && nums[5] === 6) scopeLabel = '期中 1~6 課';
+    else if (nums.length === 6 && nums[0] === 7 && nums[5] === 12) scopeLabel = '期末 7~12 課';
+    else scopeLabel = `已選 ${nums.length} 課`;
+    if (pillText) {
+      pillText.textContent = `${pubName}・${gShort.replace('年級', '')}${semShort}・${scopeLabel}`;
+    }
+    if (statusText && mastered !== null && totalChars !== null) {
+      statusText.textContent = `已學 ${mastered}/${totalChars} 字・動物 ${adopted || 0} 隻・寵物 ${ownedPets || 0}/${catalogPets || 12} 隻`;
+    }
+    if (petImg) {
+      const g = Math.min(6, Math.max(1, Number(state.portalGradeNum) || 1));
+      petImg.src = `./images/pets/cloudcat_g${g}.png?v=105`;
+    }
+  }
+
+  function openCurriculumDrawer() {
+    const backdrop = document.getElementById('portal-curriculum-backdrop');
+    const trigger = document.getElementById('btn-home-curriculum-pill');
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeCurriculumDrawer() {
+    const backdrop = document.getElementById('portal-curriculum-backdrop');
+    const trigger = document.getElementById('btn-home-curriculum-pill');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  bindById('btn-home-curriculum-pill', 'click', () => {
+    window.FarmSound.unlockVoice();
+    window.FarmSound.strokeOk();
+    openCurriculumDrawer();
+  });
+  bindById('btn-curriculum-drawer-close', 'click', () => {
+    window.FarmSound.strokeOk();
+    closeCurriculumDrawer();
+  });
+  bindById('btn-curriculum-drawer-apply', 'click', () => {
+    window.FarmSound.strokeOk();
+    closeCurriculumDrawer();
+  });
+  bindById('portal-curriculum-backdrop', 'click', (e) => {
+    if (e.target && e.target.id === 'portal-curriculum-backdrop') closeCurriculumDrawer();
+  });
+
   bindById('btn-top-privacy', 'click', () => {
     if (typeof closeGlobalMenu === 'function') closeGlobalMenu();
     const m = document.getElementById('modal-privacy-info');
@@ -5559,6 +5620,7 @@
     }
 
     const modalChecks = [
+      ['portal-curriculum-backdrop', 'btn-curriculum-drawer-close'],
       ['town-full-preview-modal', 'btn-town-preview-modal-close'],
       ['moe-dict-modal-overlay', 'btn-moe-dict-close'],
       ['wizard-rank-overlay', 'btn-wizard-rank-close'],

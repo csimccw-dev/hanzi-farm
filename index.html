@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <link rel="stylesheet" href="./css/eyecare-type.css?v=130">
+  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=134">
   <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
@@ -141,133 +142,127 @@
       <div class="grade-landing">
         <div class="grade-hero">
           <div class="grade-top-utility-row">
-            <button type="button" id="btn-home-voice-guide" class="voice-guide-pill-btn" title="聽本頁操作語音引導">🗣️ 語音引導</button>
-            <button type="button" id="btn-home-menu" class="corner-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="開啟角色與設定選單" title="角色、朗讀、音樂、存檔與離開">
-              <img id="home-menu-avatar" class="corner-menu-avatar" src="./images/avatars/avatar-neutral-1.png?v=72" alt="選單">
-              <span class="corner-menu-badge" aria-hidden="true">☰</span>
+            <button type="button" id="btn-home-curriculum-pill" class="home-curriculum-pill" aria-haspopup="dialog" aria-expanded="false" title="點此切換課本版本、學期、年級與課次">
+              <span class="home-curr-icon" aria-hidden="true">📘</span>
+              <span id="home-curriculum-pill-text" class="home-curr-text">康軒・一上・第 1 課</span>
+              <span class="home-curr-caret" aria-hidden="true">▾</span>
             </button>
+            <div class="grade-top-right-tools">
+              <button type="button" id="btn-home-voice-guide" class="voice-guide-pill-btn" title="聽本頁操作語音引導">🗣️ 語音引導</button>
+              <button type="button" id="btn-home-menu" class="corner-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="開啟角色與設定選單" title="角色、朗讀、音樂、存檔與離開">
+                <img id="home-menu-avatar" class="corner-menu-avatar" src="./images/avatars/avatar-neutral-1.png?v=72" alt="選單">
+                <span class="corner-menu-badge" aria-hidden="true">☰</span>
+              </button>
+            </div>
           </div>
-          <h1 class="grade-hero-title">魔法寵物養成動物保衛戰</h1>
+          <div class="grade-hero-brand">
+            <h1 class="grade-hero-title">魔法寵物養成動物保衛戰</h1>
+            <div id="home-lobby-status-pill" class="home-lobby-status-pill" aria-live="polite">
+              <img id="home-lobby-pet-img" class="home-lobby-pet-img" src="./images/pets/cloudcat_g1.png?v=105" alt="出戰寵物">
+              <span id="home-lobby-status-text">點選上方膠囊換課本，直接選關卡開始冒險</span>
+            </div>
+          </div>
         </div>
 
-        <div class="curriculum-portal-card portal-split-layout">
-          <!-- Left Panel: Publisher / Semester / Grade Selectors -->
-          <div class="portal-left-panel">
-            <div class="portal-step-box">
-              <div class="portal-step-label">1️⃣ 課本版本</div>
-              <div id="selector-publishers" class="portal-pill-row" role="tablist" aria-label="選擇課本版本">
-                <button type="button" class="portal-pub-btn" data-pub="kangxuan">📘 康軒版</button>
-                <button type="button" class="portal-pub-btn" data-pub="hanlin">📗 翰林版</button>
-                <button type="button" class="portal-pub-btn" data-pub="nanyi">📙 南一版</button>
+        <!-- Curriculum Settings Drawer (Collapsed by default so Home Lobby fits 1 screen!) -->
+        <div id="portal-curriculum-backdrop" class="portal-curriculum-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="portal-curr-drawer-title">
+          <div class="portal-left-panel portal-curriculum-drawer">
+            <div class="portal-drawer-head">
+              <h2 id="portal-curr-drawer-title" class="portal-drawer-title">📚 切換課本・年級與課次</h2>
+              <button type="button" id="btn-curriculum-drawer-close" class="profile-close-x-btn portal-drawer-close-x" aria-label="關閉課本設定">✕</button>
+            </div>
+            <div class="portal-drawer-body">
+              <div class="portal-step-box">
+                <div class="portal-step-label">1️⃣ 課本版本</div>
+                <div id="selector-publishers" class="portal-pill-row" role="tablist" aria-label="選擇課本版本">
+                  <button type="button" class="portal-pub-btn" data-pub="kangxuan">📘 康軒版</button>
+                  <button type="button" class="portal-pub-btn" data-pub="hanlin">📗 翰林版</button>
+                  <button type="button" class="portal-pub-btn" data-pub="nanyi">📙 南一版</button>
+                </div>
+              </div>
+
+              <div class="portal-step-box">
+                <div class="portal-step-label">2️⃣ 學期</div>
+                <div id="selector-semesters" class="portal-pill-row" role="tablist" aria-label="選擇學期">
+                  <button type="button" class="portal-sem-btn" data-sem="1">🌸 上學期</button>
+                  <button type="button" class="portal-sem-btn" data-sem="2">🌻 下學期</button>
+                </div>
+              </div>
+
+              <div class="portal-step-box portal-grade-box">
+                <div class="portal-step-label">3️⃣ 年級</div>
+                <div id="selector-grades" class="portal-grade-grid" role="tablist" aria-label="選擇年級">
+                  <button type="button" class="portal-grade-btn" data-gnum="1"><strong>一年級</strong><span>ㄅㄆㄇ＋識字</span></button>
+                  <button type="button" class="portal-grade-btn" data-gnum="2"><strong>二年級</strong><span>韻文・多音字</span></button>
+                  <button type="button" class="portal-grade-btn" data-gnum="3"><strong>三年級</strong><span>形近・短文</span></button>
+                  <button type="button" class="portal-grade-btn" data-gnum="4"><strong>四年級</strong><span>多義・修辭</span></button>
+                  <button type="button" class="portal-grade-btn" data-gnum="5"><strong>五年級</strong><span>思辨・成語</span></button>
+                  <button type="button" class="portal-grade-btn" data-gnum="6"><strong>六年級</strong><span>古詩・段考</span></button>
+                </div>
+              </div>
+
+              <div id="portal-lesson-picker" class="portal-lesson-picker">
+                <div class="portal-lesson-picker-head">
+                  <label class="portal-step-label" for="portal-range-from">4️⃣ 選擇課次（可複選）</label>
+                  <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">第 1 課</span>
+                </div>
+                <div id="portal-lesson-presets" class="portal-lesson-presets" role="group" aria-label="快速課次範圍">
+                  <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 1~6</button>
+                  <button type="button" class="portal-preset-btn" data-portal-preset="final">📕 期末 7~12</button>
+                  <button type="button" class="portal-preset-btn" data-portal-preset="all">✨ 全部</button>
+                </div>
+                <div id="portal-range-row" class="portal-range-row">
+                  <label class="portal-range-label">從
+                    <select id="portal-range-from" class="portal-range-select" aria-label="起始課次"></select>
+                  </label>
+                  <label class="portal-range-label">到
+                    <select id="portal-range-to" class="portal-range-select" aria-label="結束課次"></select>
+                  </label>
+                </div>
+                <div id="portal-lesson-checks" class="portal-lesson-checks" role="group" aria-label="逐課勾選"></div>
+                <select id="portal-lesson-select" class="hidden" aria-hidden="true"></select>
               </div>
             </div>
-
-            <div class="portal-step-box">
-              <div class="portal-step-label">2️⃣ 學期</div>
-              <div id="selector-semesters" class="portal-pill-row" role="tablist" aria-label="選擇學期">
-                <button type="button" class="portal-sem-btn" data-sem="1">🌸 上學期</button>
-                <button type="button" class="portal-sem-btn" data-sem="2">🌻 下學期</button>
-              </div>
-            </div>
-
-            <div class="portal-step-box portal-grade-box">
-              <div class="portal-step-label">3️⃣ 年級</div>
-              <div id="selector-grades" class="portal-grade-grid" role="tablist" aria-label="選擇年級">
-                <button type="button" class="portal-grade-btn" data-gnum="1"><strong>一年級</strong><span>ㄅㄆㄇ＋識字</span></button>
-                <button type="button" class="portal-grade-btn" data-gnum="2"><strong>二年級</strong><span>韻文・多音字</span></button>
-                <button type="button" class="portal-grade-btn" data-gnum="3"><strong>三年級</strong><span>形近・短文</span></button>
-                <button type="button" class="portal-grade-btn" data-gnum="4"><strong>四年級</strong><span>多義・修辭</span></button>
-                <button type="button" class="portal-grade-btn" data-gnum="5"><strong>五年級</strong><span>思辨・成語</span></button>
-                <button type="button" class="portal-grade-btn" data-gnum="6"><strong>六年級</strong><span>古詩・段考</span></button>
-              </div>
-            </div>
-
-            <div id="portal-lesson-picker" class="portal-lesson-picker">
-              <div class="portal-lesson-picker-head">
-                <label class="portal-step-label" for="portal-range-from">4️⃣ 選擇課次（可複選）</label>
-                <span id="portal-lesson-progress-pill" class="portal-lesson-progress-pill">第 1 課</span>
-              </div>
-              <div id="portal-lesson-presets" class="portal-lesson-presets" role="group" aria-label="快速課次範圍">
-                <button type="button" class="portal-preset-btn" data-portal-preset="midterm">📘 期中 1~6</button>
-                <button type="button" class="portal-preset-btn" data-portal-preset="final">📕 期末 7~12</button>
-                <button type="button" class="portal-preset-btn" data-portal-preset="all">✨ 全部</button>
-              </div>
-              <div id="portal-range-row" class="portal-range-row">
-                <label class="portal-range-label">從
-                  <select id="portal-range-from" class="portal-range-select" aria-label="起始課次"></select>
-                </label>
-                <label class="portal-range-label">到
-                  <select id="portal-range-to" class="portal-range-select" aria-label="結束課次"></select>
-                </label>
-              </div>
-              <div id="portal-lesson-checks" class="portal-lesson-checks" role="group" aria-label="逐課勾選"></div>
-              <select id="portal-lesson-select" class="hidden" aria-hidden="true"></select>
+            <div class="portal-drawer-foot">
+              <button type="button" id="btn-curriculum-drawer-apply" class="portal-drawer-apply-btn">✅ 套用並回到大廳</button>
             </div>
           </div>
+        </div>
 
-          <!-- Right Panel: Adventure Modes + Magic Pet Dex -->
-          <div class="portal-right-modes">
-            <div class="portal-modes-heading">
-              <span class="portal-modes-pill">🎮 冒險關卡</span>
-            </div>
+        <!-- Clean Full-Bleed Painted Art Lobby Cards (ZERO nested boxes!) -->
+        <div class="portal-lobby-cards-wrap">
+          <div class="portal-mode-icons-list lobby-art-grid">
+            <button type="button" id="btn-launch-farm" class="portal-mode-icon-card mode-farm portal-launch-btn lobby-art-card" data-launch-mode="farm">
+              <span id="portal-farm-status" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-caption">
+                <h3>動物樂園</h3>
+                <p>寫筆順・聽考養動物</p>
+              </div>
+            </button>
 
-            <div class="portal-mode-icons-list">
-              <button type="button" id="btn-launch-farm" class="portal-mode-icon-card mode-farm portal-launch-btn" data-launch-mode="farm">
-                <div class="portal-mode-icon-thumb">
-                  <img src="./images/grade/icon-farm.png?v=58" alt="打造動物樂園">
-                </div>
-                <div class="portal-mode-icon-body">
-                  <div class="portal-mode-title-row">
-                    <h3>動物樂園</h3>
-                    <span id="portal-farm-status" class="portal-mode-badge unlocked">✅ 開始</span>
-                  </div>
-                  <p>寫筆順、聽考養動物、轉扭蛋</p>
-                </div>
-                <span class="portal-mode-arrow">→</span>
-              </button>
+            <button type="button" id="btn-launch-alchemy" class="portal-mode-icon-card mode-alchemy portal-launch-btn lobby-art-card" data-launch-mode="alchemy">
+              <span id="portal-alchemy-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-caption">
+                <h3>魔法寵物養成</h3>
+                <p>魔藥・寶石・成語孵蛋</p>
+              </div>
+            </button>
 
-              <button type="button" id="btn-launch-alchemy" class="portal-mode-icon-card mode-alchemy portal-launch-btn" data-launch-mode="alchemy">
-                <div class="portal-mode-icon-thumb">
-                  <img src="./images/grade/icon-pet.png?v=55" alt="魔法寵物養成">
-                </div>
-                <div class="portal-mode-icon-body">
-                  <div class="portal-mode-title-row">
-                    <h3>魔法寵物養成</h3>
-                    <span id="portal-alchemy-lock" class="portal-mode-badge unlocked">✅ 開始</span>
-                  </div>
-                  <p>魔藥、寶石、元素與成語孵蛋</p>
-                </div>
-                <span class="portal-mode-arrow">→</span>
-              </button>
+            <button type="button" id="btn-launch-battle" class="portal-mode-icon-card mode-battle portal-launch-btn lobby-art-card" data-launch-mode="battle">
+              <span id="portal-battle-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-caption">
+                <h3>保衛樂園打怪</h3>
+                <p>挑戰 100 種怪獸</p>
+              </div>
+            </button>
 
-              <button type="button" id="btn-launch-battle" class="portal-mode-icon-card mode-battle portal-launch-btn" data-launch-mode="battle">
-                <div class="portal-mode-icon-thumb">
-                  <img src="./images/grade/icon-battle.png?v=55" alt="保衛樂園打怪">
-                </div>
-                <div class="portal-mode-icon-body">
-                  <div class="portal-mode-title-row">
-                    <h3>保衛樂園打怪</h3>
-                    <span id="portal-battle-lock" class="portal-mode-badge unlocked">✅ 開始</span>
-                  </div>
-                  <p>帶寵物打敗 100 種怪獸</p>
-                </div>
-                <span class="portal-mode-arrow">→</span>
-              </button>
-
-              <button type="button" id="btn-open-pet-dex" class="portal-mode-icon-card mode-petdex">
-                <div class="portal-mode-icon-thumb">
-                  <img src="./images/pets/sakurafawn_g6.png?v=105" alt="魔法寵物蒐集圖鑑">
-                </div>
-                <div class="portal-mode-icon-body">
-                  <div class="portal-mode-title-row">
-                    <h3>魔法寵物蒐集圖鑑</h3>
-                    <span id="portal-petdex-badge" class="portal-mode-badge unlocked">📖 0/10 隻</span>
-                  </div>
-                  <p>12 隻夥伴・1～6 年級進化</p>
-                </div>
-                <span class="portal-mode-arrow">→</span>
-              </button>
-            </div>
+            <button type="button" id="btn-open-pet-dex" class="portal-mode-icon-card mode-petdex lobby-art-card">
+              <span id="portal-petdex-badge" class="portal-mode-badge unlocked lobby-card-badge">📖 0/12 隻</span>
+              <div class="lobby-card-caption">
+                <h3>魔法寵物圖鑑</h3>
+                <p>12 隻夥伴・6 階進化</p>
+              </div>
+            </button>
           </div>
         </div>
       </div>
@@ -1629,17 +1624,17 @@
   <script src="./js/hanzi-tw-loader.js?v=68"></script>
   <script src="./js/blind-games.js?v=123"></script>
   <script src="./js/monster-dex.js?v=60"></script>
-  <script src="./js/moe-idiom-dict.js?v=124"></script>
+  <script src="./js/moe-idiom-dict.js?v=132"></script>
   <script src="./js/option-meanings.js?v=123"></script>
   <script src="./js/alchemy.js?v=125"></script>
-  <script src="./js/battle.js?v=125"></script>
+  <script src="./js/battle.js?v=132"></script>
   <script src="./js/zhuyin-word-quiz.js?v=119"></script>
-  <script src="./js/vocab-study.js?v=124"></script>
+  <script src="./js/vocab-study.js?v=132"></script>
   <script src="./js/living-scene.js?v=122"></script>
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=129"></script>
+  <script src="./js/app.js?v=131"></script>
   <script src="./js/passcode-gate.js?v=130"></script>
 </body>
 </html>

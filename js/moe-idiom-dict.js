@@ -1191,6 +1191,30 @@
       ? (filtered.find((x) => x.w === state.reader.selectedWord) || (state.reader.query ? null : getEntry(state.reader.selectedWord)))
       : null);
     if (exactMatch) state.reader.selectedWord = exactMatch.w;
+    if (!selectedEntry && (state.reader.selectedWord || state.reader.query) && window.IDIOM_DATA) {
+      const targetWord = String(state.reader.selectedWord || state.reader.query || '').trim();
+      if (targetWord) {
+        let fallbackFound = null;
+        Object.values(window.IDIOM_DATA).some((arr) => {
+          if (!Array.isArray(arr)) return false;
+          const hit = arr.find((it) => it && it.idiom === targetWord);
+          if (hit) { fallbackFound = hit; return true; }
+          return false;
+        });
+        if (fallbackFound) {
+          selectedEntry = {
+            id: `local_${fallbackFound.idiom}`,
+            w: fallbackFound.idiom,
+            z: fallbackFound.zhuyin || '',
+            d: fallbackFound.meaning || fallbackFound.origin || '',
+            u: fallbackFound.meaning || '',
+            s: fallbackFound.origin || '',
+            e: fallbackFound.example ? [fallbackFound.example] : [],
+            isOptionFallback: true
+          };
+        }
+      }
+    }
     if (!selectedEntry && !state.reader.explicitWord && filtered.length > 0) {
       selectedEntry = filtered[0];
       state.reader.selectedWord = selectedEntry.w;
