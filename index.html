@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <link rel="stylesheet" href="./css/eyecare-type.css?v=130">
-  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=134">
+  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=138">
   <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
@@ -229,11 +229,15 @@
           </div>
         </div>
 
-        <!-- Clean Full-Bleed Painted Art Lobby Cards (ZERO nested boxes!) -->
+        <!-- Clean Full-Bleed Painted Art Lobby Cards (Thematic cutout heroes, ZERO nested boxes!) -->
         <div class="portal-lobby-cards-wrap">
           <div class="portal-mode-icons-list lobby-art-grid">
             <button type="button" id="btn-launch-farm" class="portal-mode-icon-card mode-farm portal-launch-btn lobby-art-card" data-launch-mode="farm">
               <span id="portal-farm-status" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-hero hero-farm" aria-hidden="true">
+                <img class="lobby-hero-char is-main" src="./images/animals/cow.png?v=95" alt="">
+                <img class="lobby-hero-char is-side" src="./images/animals/rabbit.png?v=95" alt="">
+              </div>
               <div class="lobby-card-caption">
                 <h3>動物樂園</h3>
                 <p>寫筆順・聽考養動物</p>
@@ -242,6 +246,10 @@
 
             <button type="button" id="btn-launch-alchemy" class="portal-mode-icon-card mode-alchemy portal-launch-btn lobby-art-card" data-launch-mode="alchemy">
               <span id="portal-alchemy-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-hero hero-alchemy" aria-hidden="true">
+                <img class="lobby-hero-char is-main" src="./images/pets/starfox.png?v=105" alt="">
+                <img class="lobby-hero-char is-side" src="./images/pets/bubbledragon_g3.png?v=105" alt="">
+              </div>
               <div class="lobby-card-caption">
                 <h3>魔法寵物養成</h3>
                 <p>魔藥・寶石・成語孵蛋</p>
@@ -250,6 +258,11 @@
 
             <button type="button" id="btn-launch-battle" class="portal-mode-icon-card mode-battle portal-launch-btn lobby-art-card" data-launch-mode="battle">
               <span id="portal-battle-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
+              <div class="lobby-card-hero hero-battle" aria-hidden="true">
+                <img class="lobby-hero-char is-left" src="./images/pets/cloudcat_g6.png?v=105" alt="">
+                <span class="lobby-vs-spark">⚔️</span>
+                <img class="lobby-hero-char is-right" src="./images/monsters/vocab.png?v=60" alt="">
+              </div>
               <div class="lobby-card-caption">
                 <h3>保衛樂園打怪</h3>
                 <p>挑戰 100 種怪獸</p>
@@ -258,6 +271,10 @@
 
             <button type="button" id="btn-open-pet-dex" class="portal-mode-icon-card mode-petdex lobby-art-card">
               <span id="portal-petdex-badge" class="portal-mode-badge unlocked lobby-card-badge">📖 0/12 隻</span>
+              <div class="lobby-card-hero hero-dex" aria-hidden="true">
+                <img class="lobby-hero-char is-main" src="./images/pets/sakurafawn_g6.png?v=105" alt="">
+                <img class="lobby-hero-char is-side" src="./images/pets/crystalowl_g5.png?v=105" alt="">
+              </div>
               <div class="lobby-card-caption">
                 <h3>魔法寵物圖鑑</h3>
                 <p>12 隻夥伴・6 階進化</p>
