@@ -2285,3 +2285,1267 @@ html.is-android-app #top-bar .contextual-nav-icons {
     white-space: nowrap !important;
   }
 }
+
+/* ==================== V139 GLOBAL GIFT AVATAR OVERLAP FIX & TABLET SINGLE-SCREEN APP LAYOUT (一面平板) ==================== */
+
+/* Global fix so 🎁 gift icon never overlaps 驚喜飼料 / 神秘動物夥伴 on tablet, desktop, or mobile */
+#screen-write .write-hud-animal {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+
+#screen-write .write-hud-animal .preview-avatar-sm,
+#screen-write #write-animal-avatar {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  flex: 0 0 42px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  font-size: 30px !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  position: relative !important;
+}
+
+#screen-write #write-animal-avatar svg,
+#screen-write #write-animal-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+/* ---------- 1. Base Tablet Viewport Lock (>= 768px & taller than phone landscape) ---------- */
+@media (min-width: 768px) and (min-height: 561px) {
+  /* Hide unnecessary outer scrollbar when screen fits viewport cleanly */
+  body.farm-themed #screen-farm.screen.active,
+  #screen-alchemy.screen.active,
+  #screen-battle.screen.active,
+  #screen-write.screen.active {
+    padding: 4px 14px 10px !important;
+    min-height: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Page 1: Animal Farm (#farm-view-care) base lock — exact fit inside 100dvh below top bar */
+  #screen-farm #farm-view-care:not(.hidden) {
+    height: calc(100dvh - 126px) !important;
+    max-height: calc(100dvh - 126px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #screen-farm .farm-home-stack {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #screen-farm .farm-scene {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: clamp(160px, 24dvh, 215px) !important;
+    min-height: 150px !important;
+    max-height: 220px !important;
+    flex: 0 0 auto !important;
+    border-radius: 20px !important;
+    margin: 0 !important;
+  }
+
+  #screen-farm .farm-top-hud {
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+
+  #screen-farm .pano-welcome-bubble,
+  #screen-farm .voice-caption {
+    display: none !important;
+  }
+
+  /* Portrait tablet (768px..899px): 2-col quest cards top + compact gacha strip below */
+  #screen-farm .care-workbench-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #screen-farm .care-left-stack.farm-quest-stack {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+
+  #screen-farm .farm-quest-card {
+    height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 22px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #screen-farm .farm-quest-overlay {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    height: 100% !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+    gap: 6px !important;
+  }
+
+  #screen-farm .farm-quest-card h3 {
+    font-size: clamp(1.24rem, 1.85vw, 1.48rem) !important;
+    line-height: 1.24 !important;
+    margin: auto 0 4px 0 !important;
+  }
+
+  #screen-farm .farm-quest-card p {
+    font-size: 0.96rem !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+  }
+
+  #screen-farm .farm-quest-tag,
+  #screen-farm .farm-quest-prog {
+    font-size: 0.82rem !important;
+    padding: 3px 9px !important;
+    white-space: nowrap !important;
+  }
+
+  #screen-farm #animal-roster-strip,
+  #screen-farm .farm-feed-stock-pill {
+    display: none !important;
+  }
+
+  #screen-farm #gacha-station-card {
+    min-height: 0 !important;
+    border-radius: 22px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Page 2: Animal Town Jigsaw Map (#farm-view-town) */
+  #farm-view-town:not(.hidden) {
+    height: calc(100dvh - 126px) !important;
+    max-height: calc(100dvh - 126px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #farm-view-town .town-page-shell {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 8px 14px 10px !important;
+    box-sizing: border-box !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 1200px !important;
+  }
+
+  #farm-view-town .town-page-header {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 6px 12px !important;
+    margin: 0 !important;
+  }
+
+  #farm-view-town .town-page-badge,
+  #farm-view-town .town-page-sub {
+    display: none !important;
+  }
+
+  #farm-view-town .town-page-title {
+    font-size: clamp(1.08rem, 1.8vw, 1.32rem) !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #farm-view-town .town-page-title-block {
+    min-width: 0 !important;
+  }
+
+  #farm-view-town .town-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #farm-view-town .town-preview-btn,
+  #farm-view-town .town-back-btn {
+    padding: 6px 12px !important;
+    font-size: 0.92rem !important;
+    min-height: 38px !important;
+    white-space: nowrap !important;
+  }
+
+  #farm-view-town .town-page-stats {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #farm-view-town .town-page-stats > * {
+    font-size: 0.9rem !important;
+    padding: 4px 12px !important;
+    white-space: nowrap !important;
+  }
+
+  #farm-view-town .town-jigsaw-board-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 8px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #farm-view-town .town-giant-jigsaw-map {
+    width: min(100%, 880px) !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    display: block !important;
+    margin: 0 auto !important;
+    overflow: hidden !important;
+  }
+
+  #farm-view-town .town-giant-jigsaw-map .jigsaw-cluster-wrap {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+  }
+
+  /* Page 3 & 4: Stroke Practice & Dictation Adopt (#screen-write) */
+  #screen-write.screen.active {
+    height: calc(100dvh - 102px) !important;
+    max-height: calc(100dvh - 102px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-top: 4px !important;
+  }
+
+  #screen-write .write-nav {
+    flex: 0 0 auto !important;
+    padding: 2px 4px !important;
+    margin: 0 0 6px 0 !important;
+  }
+
+  #screen-write .write-layout {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #screen-write #write-instruction-box {
+    display: none !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .write-hud-bar {
+    flex: 0 0 auto !important;
+    padding: 6px 14px !important;
+    gap: 10px !important;
+    min-height: 0 !important;
+    border-radius: 16px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .write-hud-animal .preview-label {
+    font-size: 0.78rem !important;
+    margin: 0 !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .write-hud-animal .preview-name {
+    font-size: 1rem !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .stroke-char-picker-bar {
+    flex: 0 0 auto !important;
+    padding: 6px 12px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .stroke-picker-head {
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .stroke-char-chips {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    padding-bottom: 2px !important;
+    gap: 6px !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .write-board-wrap {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 8px 14px !important;
+    overflow: hidden !important;
+    border-radius: 20px !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .write-boards-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 24px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  #screen-write .write-layout.dual-write-mode .mi-grid-box {
+    max-height: calc(100dvh - 295px) !important;
+  }
+
+  #screen-write .write-layout.dictation-write-mode .write-hud-bar {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+    border-radius: 20px !important;
+    box-sizing: border-box !important;
+  }
+
+  #screen-write .write-layout.dictation-write-mode .write-board-wrap {
+    padding: 10px 14px !important;
+    border-radius: 20px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Page 5: Alchemy Hub (#alchemy-hub) */
+  #alchemy-hub:not(.hidden) {
+    height: calc(100dvh - 114px) !important;
+    max-height: calc(100dvh - 114px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #alchemy-hub .pet-hub-board {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Pages 6-10: All Alchemy Gameplay Stages & Pet Sanctuary */
+  #screen-alchemy .alchemy-stage:not(.hidden) {
+    height: calc(100dvh - 114px) !important;
+    max-height: calc(100dvh - 114px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Page 12: Battle Live Arena (#battle-view-arena) */
+  body.battle-arena-active #battle-view-arena:not(.hidden),
+  #battle-view-arena:not(.hidden) {
+    height: calc(100dvh - 120px) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 120px) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+  }
+
+  body.battle-arena-active #screen-battle {
+    min-height: 0 !important;
+  }
+
+  #battle-view-arena .battle-arena-topbar {
+    flex: 0 0 auto !important;
+    padding: 3px 10px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-arena .battle-stage-duel {
+    flex: 0 0 auto !important;
+    height: 196px !important;
+    min-height: 192px !important;
+    max-height: 204px !important;
+    padding: 8px 16px 4px !important;
+    margin: 0 !important;
+    border-radius: 18px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    align-items: flex-end !important;
+  }
+
+  #battle-view-arena .battle-actor {
+    justify-content: flex-end !important;
+    gap: 4px !important;
+  }
+
+  #battle-view-arena .actor-hud {
+    position: static !important;
+    top: auto !important;
+    padding: 3px 8px !important;
+    margin: 0 !important;
+    max-width: 196px !important;
+    border-radius: 12px !important;
+  }
+
+  #battle-view-arena .combatant-name-row {
+    font-size: 0.84rem !important;
+    line-height: 1.15 !important;
+    gap: 4px !important;
+  }
+
+  #battle-view-arena .hp-bar-track {
+    height: 8px !important;
+    margin: 2px 0 !important;
+  }
+
+  #battle-view-arena .hp-text {
+    font-size: 0.72rem !important;
+    line-height: 1.1 !important;
+  }
+
+  #battle-view-arena .actor-figure {
+    height: 82px !important;
+    max-height: 84px !important;
+    min-height: 0 !important;
+  }
+
+  #battle-view-arena .combatant-sprite,
+  #battle-view-arena .combatant-sprite img,
+  #battle-view-arena .combatant-sprite svg {
+    max-height: 80px !important;
+    width: auto !important;
+  }
+
+  #battle-view-arena #battle-potion-belt {
+    flex: 0 0 auto !important;
+    padding: 4px 10px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow-x: auto !important;
+    border-radius: 12px !important;
+  }
+
+  #battle-view-arena .battle-question-card {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    border-radius: 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  #battle-view-arena .battle-q-header {
+    gap: 8px !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  #battle-view-arena .battle-q-prompt {
+    font-size: clamp(1.06rem, 1.65vw, 1.28rem) !important;
+    line-height: 1.42 !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-arena .battle-options-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  #battle-view-arena .battle-opt-btn {
+    min-height: 46px !important;
+    padding: 6px 12px !important;
+    font-size: clamp(0.96rem, 1.38vw, 1.14rem) !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Pages 13 & 14: Modals (#modal-pet-dex & #moe-dict-modal-overlay) */
+  #modal-pet-dex .pet-dex-modal-card {
+    width: min(960px, 94vw) !important;
+    max-height: 90dvh !important;
+    padding: 14px 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+
+  #modal-pet-dex .vocab-modal-head {
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #modal-pet-dex .pet-dex-subtitle {
+    display: none !important;
+  }
+
+  #modal-pet-dex .pet-dex-grade-tabs {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+    margin: 0 !important;
+  }
+
+  #modal-pet-dex .pet-dex-grade-tab {
+    font-size: 0.86rem !important;
+    padding: 5px 10px !important;
+    white-space: nowrap !important;
+  }
+
+  #modal-pet-dex .pet-dex-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    padding-right: 4px !important;
+  }
+
+  #modal-pet-dex .pet-dex-card {
+    padding: 10px 12px !important;
+    gap: 6px !important;
+  }
+
+  #modal-pet-dex .pet-evo-chain,
+  #modal-pet-dex .pet-evo-strip,
+  #modal-pet-dex .pet-dex-evo-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+  }
+
+  #moe-dict-modal-overlay .moe-dict-modal {
+    width: min(980px, 95vw) !important;
+    height: 90dvh !important;
+    max-height: 90dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  #moe-dict-modal-overlay .moe-dict-header {
+    flex: 0 0 auto !important;
+    padding: 8px 14px !important;
+    gap: 8px !important;
+  }
+
+  #moe-dict-modal-overlay .moe-dict-toolbar {
+    flex: 0 0 auto !important;
+    padding: 6px 14px !important;
+    gap: 6px !important;
+  }
+
+  #moe-dict-modal-overlay .moe-dict-detail-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+    margin-top: 8px !important;
+  }
+
+  #moe-dict-modal-overlay .moe-dict-detail-actions button {
+    width: auto !important;
+    min-height: 40px !important;
+    padding: 6px 14px !important;
+    font-size: 0.96rem !important;
+  }
+}
+
+/* ---------- 2. Tablet Landscape Split Layouts (>= 900px & height > 560px) ---------- */
+@media (min-width: 900px) and (min-height: 561px) {
+  /* Page 1: Animal Farm 3-Column Single-Row Workbench (筆順 | 聽考 | 扭蛋機) */
+  #screen-farm .care-workbench-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.86fr) !important;
+    gap: 12px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+
+  #screen-farm .care-left-stack.farm-quest-stack {
+    display: contents !important;
+  }
+
+  #screen-farm #gacha-station-card {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 12px 14px !important;
+    gap: 6px !important;
+  }
+
+  #screen-farm .gacha-machine-stage {
+    height: clamp(100px, 17dvh, 148px) !important;
+    min-height: 96px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #screen-farm .gacha-machine-img {
+    height: 100% !important;
+    max-height: 145px !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  #screen-farm .gacha-station-sub {
+    font-size: 0.9rem !important;
+    margin: 0 !important;
+    text-align: center !important;
+  }
+
+  #screen-farm #btn-care-gacha-spin {
+    width: 100% !important;
+    min-height: 44px !important;
+    font-size: 1rem !important;
+    padding: 8px 12px !important;
+  }
+
+  #screen-farm .gacha-prizes-shelf {
+    width: 100% !important;
+    gap: 6px !important;
+    padding-top: 4px !important;
+  }
+
+  /* Page 4: Dictation Adopt Side-by-Side (Left Prompt | Right Canvas) */
+  #screen-write .write-layout.dictation-write-mode {
+    display: grid !important;
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  #screen-write .write-layout.dictation-write-mode .write-hud-bar {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    align-items: stretch !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #screen-write .write-layout.dictation-write-mode .write-board-wrap {
+    height: 100% !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  /* Pages 6-9: Alchemy Gameplay Stages (Left Drawer + Center Stage, overrides max-width: 1240px) */
+  #screen-alchemy .alchemy-rpg-stage {
+    display: grid !important;
+    grid-template-columns: 224px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 9px !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .drawer-title {
+    display: block !important;
+    font-size: 0.9rem !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .drawer-stage-pill {
+    font-size: 0.78rem !important;
+    padding: 5px 6px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .drawer-speak-btn {
+    display: inline-flex !important;
+    font-size: 0.84rem !important;
+    padding: 6px 8px !important;
+    min-height: 34px !important;
+    justify-content: center !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .drawer-gems-label {
+    display: block !important;
+    font-size: 0.78rem !important;
+    margin: 2px 0 0 !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .drawer-gems-grid {
+    display: grid !important;
+    gap: 4px !important;
+  }
+
+  #screen-alchemy .rpg-left-drawer .idiom-pet-preview {
+    display: flex !important;
+  }
+
+  #screen-alchemy .compare-pair-banner.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 5px 8px !important;
+  }
+
+  #screen-alchemy .compare-pair-banner.cols-3 > * {
+    font-size: 0.88rem !important;
+    padding: 5px 8px !important;
+  }
+
+  #screen-alchemy .rpg-center-stage {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-right: 2px !important;
+    box-sizing: border-box !important;
+  }
+
+  #screen-alchemy .quest-center-shell {
+    min-height: 0 !important;
+    gap: 8px !important;
+    padding: 0 !important;
+  }
+
+  #screen-alchemy .quest-hero-card {
+    padding: 10px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  #screen-alchemy .scroll-sentence {
+    font-size: clamp(1.16rem, 1.8vw, 1.4rem) !important;
+    line-height: 1.5 !important;
+    margin: 4px 0 0 !important;
+  }
+
+  #screen-alchemy .compare-pair-banner {
+    padding: 6px 10px !important;
+    gap: 8px !important;
+  }
+
+  #screen-alchemy .compare-cards-grid {
+    gap: 8px !important;
+  }
+
+  #screen-alchemy .compare-card {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  #screen-alchemy .fusion-core-strip {
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
+
+  #screen-alchemy .idiom-options-grid {
+    gap: 10px !important;
+  }
+
+  #screen-alchemy .idiom-opt-btn {
+    min-height: 56px !important;
+    padding: 10px 14px !important;
+  }
+
+  #screen-alchemy .step1-arena.potion-centerpiece {
+    gap: 12px !important;
+    padding: 8px 0 !important;
+  }
+
+  /* Page 10: Pet Sanctuary Cottage (2-Column Split, overrides max-width: 1079px) */
+  #alchemy-view-pets .pet-mgmt-layout {
+    display: grid !important;
+    grid-template-columns: minmax(410px, 47%) minmax(0, 1fr) !important;
+    gap: 12px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #alchemy-view-pets .pet-mgmt-left {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  #alchemy-view-pets .pet-mgmt-header-row {
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+  }
+
+  #alchemy-view-pets .pet-mgmt-badge {
+    display: none !important;
+  }
+
+  #alchemy-view-pets .pet-mgmt-title {
+    font-size: 1.18rem !important;
+    margin: 0 !important;
+  }
+
+  #alchemy-view-pets .pet-page-hero-wrap {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  #alchemy-view-pets .pet-page-avatar-ring {
+    width: 86px !important;
+    height: 86px !important;
+  }
+
+  #alchemy-view-pets .pet-evo-strip,
+  #alchemy-view-pets .pet-evo-chain {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  #alchemy-view-pets .pet-evo-strip > *,
+  #alchemy-view-pets .pet-evo-chain > * {
+    font-size: 0.78rem !important;
+    line-height: 1.2 !important;
+    padding: 5px 4px !important;
+  }
+
+  #alchemy-view-pets .pet-page-roster-head {
+    margin: 2px 0 0 !important;
+    font-size: 0.9rem !important;
+  }
+
+  #alchemy-view-pets .pet-page-roster {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  #alchemy-view-pets .pet-mgmt-right {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  #alchemy-view-pets .pet-wb-top-bar {
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #alchemy-view-pets .pet-wb-tabs {
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+
+  #alchemy-view-pets .pet-wb-tab {
+    font-size: 0.88rem !important;
+    padding: 6px 8px !important;
+    min-height: 38px !important;
+  }
+
+  #alchemy-view-pets .pet-wb-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-content: start !important;
+  }
+
+  /* Page 11: Battle Lobby (Left 3-Pet Vertical Deck | Right 4-Tab & 2x2 Stage Map) */
+  #battle-view-lobby:not(.hidden) {
+    height: calc(100dvh - 122px) !important;
+    max-height: calc(100dvh - 122px) !important;
+    overflow: hidden !important;
+    display: grid !important;
+    grid-template-columns: 362px minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+    row-gap: 8px !important;
+    align-items: stretch !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-lobby .battle-squad-banner {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 22px !important;
+  }
+
+  #battle-view-lobby .battle-book-pill,
+  #battle-view-lobby #battle-squad-pet-card {
+    display: none !important;
+  }
+
+  #battle-view-lobby .battle-squad-deck-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+  }
+
+  #battle-view-lobby .battle-squad-deck-title {
+    font-size: 1.18rem !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-lobby .battle-overall-stats {
+    font-size: 0.84rem !important;
+    padding: 4px 10px !important;
+    text-align: center !important;
+  }
+
+  #battle-view-lobby .battle-squad-actions-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  #battle-view-lobby .battle-pet-dex-cta,
+  #battle-view-lobby .battle-upgrade-cta {
+    font-size: 0.78rem !important;
+    padding: 6px 6px !important;
+    min-height: 36px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    align-content: start !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card {
+    display: grid !important;
+    grid-template-columns: 48px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 9px !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-radius: 16px !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card .trio-card-top,
+  #battle-view-lobby .battle-pet-trio-card .trio-pet-stats {
+    display: none !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card .trio-art-wrap {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card .trio-art-wrap img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card .trio-pet-name {
+    font-size: 0.96rem !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #battle-view-lobby .battle-pet-trio-card .trio-select-cta {
+    font-size: 0.74rem !important;
+    padding: 5px 8px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+
+  #battle-view-lobby .battle-mode-tabs {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    align-items: stretch !important;
+  }
+
+  #battle-view-lobby .battle-tab-btn {
+    font-size: 0.84rem !important;
+    padding: 7px 6px !important;
+    white-space: nowrap !important;
+    min-height: 40px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #battle-view-lobby .battle-dex-pill,
+  #battle-view-lobby .battle-wrong-pill {
+    display: none !important;
+  }
+
+  #battle-view-lobby .battle-tab-panel:not(.hidden) {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #battle-panel-adventure .battle-term-section.adventure-clean {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 12px !important;
+    box-sizing: border-box !important;
+    border-radius: 22px !important;
+    margin: 0 !important;
+  }
+
+  #battle-panel-adventure .battle-term-head {
+    flex: 0 0 auto !important;
+    margin: 0 0 8px 0 !important;
+  }
+
+  #battle-panel-adventure .battle-term-head h3 {
+    font-size: 1.12rem !important;
+    margin: 0 !important;
+  }
+
+  #battle-adventure-grid.battle-stages-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  #battle-adventure-grid .battle-stage-card {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 10px 12px !important;
+    gap: 6px !important;
+    min-height: 0 !important;
+    border-radius: 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  #battle-adventure-grid .stage-card-top {
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  #battle-adventure-grid .stage-type-badge,
+  #battle-adventure-grid .stage-stars-tag {
+    font-size: 0.76rem !important;
+    padding: 2px 8px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #battle-adventure-grid .stage-card-mid {
+    gap: 10px !important;
+    align-items: center !important;
+  }
+
+  #battle-adventure-grid .stage-monster-thumb {
+    width: 62px !important;
+    height: 62px !important;
+    min-width: 62px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #battle-adventure-grid .stage-monster-thumb img,
+  #battle-adventure-grid .stage-monster-thumb svg {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  #battle-adventure-grid .stage-card-title {
+    font-size: 1.06rem !important;
+    margin: 0 0 2px !important;
+    line-height: 1.2 !important;
+  }
+
+  #battle-adventure-grid .stage-card-desc {
+    font-size: 0.82rem !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 1 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+
+  #battle-adventure-grid .stage-reward-row {
+    font-size: 0.76rem !important;
+    margin-top: 2px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #battle-adventure-grid .stage-fight-btn {
+    min-height: 36px !important;
+    padding: 5px 8px !important;
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    margin: 0 !important;
+  }
+}
+
+/* ---------- 3. Portrait Tablet Top Bar Tight Fit (768px..960px) ---------- */
+@media (min-width: 768px) and (max-width: 960px) and (min-height: 561px) {
+  #top-bar .contextual-nav-icons .nav-icon-btn {
+    padding: 5px 8px !important;
+    gap: 5px !important;
+  }
+
+  #top-bar .contextual-nav-icons .nav-icon-text strong {
+    font-size: 0.8rem !important;
+  }
+
+  #top-bar #top-lesson-pill {
+    display: none !important;
+  }
+
+  #top-bar .voice-guide-pill-btn {
+    padding: 5px 9px !important;
+    font-size: 0.8rem !important;
+  }
+}
