@@ -2835,8 +2835,12 @@
       : 205;
     let boardSize;
     let demoSize = 180;
+    const isPhoneLandscape = window.innerWidth >= 560 && window.innerHeight <= 520;
     if (isDualFeedWrite) {
-      if (window.innerWidth >= 720) {
+      if (isPhoneLandscape) {
+        boardSize = Math.max(138, Math.min(184, window.innerHeight - 204));
+        demoSize = Math.max(82, Math.min(110, Math.floor(boardSize * 0.62)));
+      } else if (window.innerWidth >= 720) {
         const availH = Math.max(168, window.innerHeight - wrapTop - 124);
         const availW = Math.floor(Math.min(window.innerWidth - 40, 1080) * 0.46);
         boardSize = Math.max(168, Math.min(380, availH, availW));
@@ -2845,6 +2849,8 @@
         demoSize = Math.max(100, Math.min(128, Math.floor(window.innerWidth * 0.28)));
         boardSize = Math.max(210, Math.min(window.innerWidth - 52, 290));
       }
+    } else if (isPhoneLandscape) {
+      boardSize = Math.max(176, Math.min(238, window.innerHeight - 142, Math.floor(window.innerWidth * 0.42)));
     } else if (window.innerWidth >= 720) {
       const availW = Math.floor(Math.min(window.innerWidth - 48, 1120) * 0.54) - 36;
       const availH = Math.max(176, window.innerHeight - wrapTop - 96);

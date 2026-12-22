@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <link rel="stylesheet" href="./css/eyecare-type.css?v=130">
-  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=142">
+  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=147">
   <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
@@ -289,11 +289,8 @@
     <section id="screen-farm" class="screen" aria-label="打造動物樂園">
       <div id="farm-view-care" class="farm-subview farm-view-care">
         <div class="farm-home-stack">
-          <!-- Top: Full-Width Storybook Illustrated World Scene -->
-          <div class="farm-scene" id="farm-scene">
-            <img id="farm-bg-img" class="farm-bg-img" src="./images/farm-bg.png?v=14" alt="動物樂園背景">
-            <div id="farm-multi-puzzle-stage" class="farm-multi-puzzle-stage hidden" aria-label="多課拼圖動物樂園"></div>
-
+          <!-- Top: Clean HUD Bar ABOVE Full-Width Storybook Illustrated World Scene (ZERO overlap on art!) -->
+          <div class="farm-scene-col">
             <div class="farm-top-hud">
               <div class="farm-banner" id="farm-banner">
                 🏡 <strong>動物樂園</strong>
@@ -304,11 +301,16 @@
               </div>
             </div>
 
-            <div id="voice-caption" class="voice-caption hidden" aria-live="polite"></div>
+            <div class="farm-scene" id="farm-scene">
+              <img id="farm-bg-img" class="farm-bg-img" src="./images/farm-bg.png?v=14" alt="動物樂園背景">
+              <div id="farm-multi-puzzle-stage" class="farm-multi-puzzle-stage hidden" aria-label="多課拼圖動物樂園"></div>
 
-            <!-- Scenic Habitat Layer: Animals in their natural regions (no zone text!) -->
-            <div id="farm-scenic-layer" class="farm-scenic-layer">
-              <!-- Populated by JS -->
+              <div id="voice-caption" class="voice-caption hidden" aria-live="polite"></div>
+
+              <!-- Scenic Habitat Layer: Animals in their natural regions (no zone text!) -->
+              <div id="farm-scenic-layer" class="farm-scenic-layer">
+                <!-- Populated by JS -->
+              </div>
             </div>
           </div>
 
@@ -736,9 +738,13 @@
             </div>
           </div>
 
-          <!-- 2x2 Large Illustrated Quest Cards (TL: Potion, TR: Ore, BL: Fusion, BR: Idiom) -->
+          <!-- 2x2 / 1x4 Large Illustrated Quest Cards with Thematic Cutout Heroes (NO nested boxes!) -->
           <div class="hub-quest-grid">
             <button type="button" class="quest-mode-card mode-potion" data-alchemy-mode="potion">
+              <div class="alchemy-card-hero" aria-hidden="true">
+                <img class="alchemy-hero-art is-main" src="./images/potions/rainbow.png" alt="">
+                <img class="alchemy-hero-art is-side" src="./images/potions/star.png" alt="">
+              </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
                   <span class="quest-card-tag">🧪 玩法一・同字異音</span>
@@ -753,6 +759,10 @@
             </button>
 
             <button type="button" class="quest-mode-card mode-ore" data-alchemy-mode="ore">
+              <div class="alchemy-card-hero" aria-hidden="true">
+                <img class="alchemy-hero-art is-main" src="./images/gems/diamond.png" alt="">
+                <img class="alchemy-hero-art is-side" src="./images/gems/amethyst.png" alt="">
+              </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
                   <span class="quest-card-tag">💎 玩法二・同音異字</span>
@@ -767,6 +777,10 @@
             </button>
 
             <button type="button" class="quest-mode-card mode-fusion" data-alchemy-mode="fusion">
+              <div class="alchemy-card-hero" aria-hidden="true">
+                <img class="alchemy-hero-art is-main" src="./images/spells/portal.png" alt="">
+                <img class="alchemy-hero-art is-side" src="./images/spells/flame.png" alt="">
+              </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
                   <span class="quest-card-tag">🔮 玩法三・聲旁轉換</span>
@@ -781,6 +795,10 @@
             </button>
 
             <button type="button" class="quest-mode-card mode-idiom" data-alchemy-mode="idiom">
+              <div class="alchemy-card-hero" aria-hidden="true">
+                <img class="alchemy-hero-art is-main" src="./images/pets/starfox.png?v=105" alt="">
+                <img class="alchemy-hero-art is-side" src="./images/pets/moonbunny.png?v=105" alt="">
+              </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
                   <span id="quest-card-idiom-tag" class="quest-card-tag">📜 主線試煉・成語典故</span>
@@ -1651,7 +1669,34 @@
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=131"></script>
+  <script src="./js/app.js?v=146"></script>
   <script src="./js/passcode-gate.js?v=130"></script>
+
+  <!-- Gentle Non-Blocking Rotate-to-Landscape Guide (Web Portrait Phone ONLY; App already locks sensorLandscape) -->
+  <div id="mobile-rotate-hint" class="mobile-rotate-hint" role="dialog" aria-modal="false" aria-label="建議橫向遊玩">
+    <div class="mobile-rotate-card">
+      <div class="mobile-rotate-icon" aria-hidden="true">📱↻</div>
+      <h3>轉成橫向更好玩！</h3>
+      <p>把手機橫放，畫面更寬敞、動物樂園與書寫格更大更清楚喔！</p>
+      <button type="button" id="btn-dismiss-rotate-hint" class="mobile-rotate-dismiss-btn">先用直向看看</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var hint = document.getElementById('mobile-rotate-hint');
+      var btn = document.getElementById('btn-dismiss-rotate-hint');
+      try {
+        if (sessionStorage.getItem('hf_rotate_hint_dismissed') === '1' && hint) {
+          hint.classList.add('is-dismissed');
+        }
+      } catch (e) {}
+      if (btn && hint) {
+        btn.addEventListener('click', function () {
+          hint.classList.add('is-dismissed');
+          try { sessionStorage.setItem('hf_rotate_hint_dismissed', '1'); } catch (e) {}
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
