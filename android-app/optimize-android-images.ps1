@@ -13,19 +13,20 @@ if (-not (Test-Path $TargetImagesDir)) {
 Add-Type -AssemblyName System.Drawing
 $jpegCodec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1
 $encParams = New-Object System.Drawing.Imaging.EncoderParameters(1)
-$encParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]85)
+$encParams.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]82)
 
 $beforeBytes = (Get-ChildItem $TargetImagesDir -Recurse -File | Measure-Object Length -Sum).Sum
 $optimizedCount = 0
 
 Get-ChildItem $TargetImagesDir -Recurse -File | Where-Object {
-  ($_.Extension -eq '.png' -or $_.Extension -eq '.jpg' -or $_.Extension -eq '.jpeg') -and $_.Length -gt 650000
+  ($_.Extension -eq '.png' -or $_.Extension -eq '.jpg' -or $_.Extension -eq '.jpeg') -and $_.Length -gt 250000
 } | ForEach-Object {
   $file = $_
   $rel = $file.FullName.Substring($TargetImagesDir.Length).TrimStart('\').Replace('\', '/')
   $maxDim = 1280
-  if ($rel -match '^(pets|animals|monsters|gems|potions|spells)/') { $maxDim = 512 }
-  elseif ($rel -match '^(avatars|grade)/') { $maxDim = 768 }
+  if ($rel -match '^(pets|animals|monsters|gems|potions|spells)/') { $maxDim = 384 }
+  elseif ($rel -match '^(avatars|grade)/') { $maxDim = 640 }
+  elseif ($rel -match '^(scenes|town)/') { $maxDim = 1280 }
 
   $tmpOut = "$($file.FullName).opt"
   $fs = [System.IO.File]::OpenRead($file.FullName)
@@ -36,7 +37,7 @@ Get-ChildItem $TargetImagesDir -Recurse -File | Where-Object {
   $newW = [Math]::Max(1, [int][Math]::Round($origW * $scale))
   $newH = [Math]::Max(1, [int][Math]::Round($origH * $scale))
 
-  $needResize = ($newW -lt $origW -or $newH -lt $origH -or ($file.Extension -ne '.png' -and $file.Length -gt 900000))
+  $needResize = ($newW -lt $origW -or $newH -lt $origH -or ($file.Extension -ne '.png' -and $file.Length -gt 350000))
   if ($needResize) {
     $bmp = New-Object System.Drawing.Bitmap($newW, $newH, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)

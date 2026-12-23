@@ -42,6 +42,8 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
@@ -190,8 +192,20 @@ public class MainActivity extends AppCompatActivity implements TextToSpeech.OnIn
                     @NonNull WebResourceRequest request
             ) {
                 Uri url = request.getUrl();
-                if ("appassets.androidplatform.net".equals(url.getHost())) {
+                String host = url.getHost();
+                if ("appassets.androidplatform.net".equals(host)) {
                     return assetLoader.shouldInterceptRequest(url);
+                }
+                // Short-circuit external Google Fonts so offline/slow mobile networks never stall startup or frames
+                if ("fonts.googleapis.com".equals(host) || "fonts.gstatic.com".equals(host)) {
+                    return new WebResourceResponse(
+                            "text/css",
+                            "UTF-8",
+                            200,
+                            "OK",
+                            null,
+                            new ByteArrayInputStream("".getBytes(StandardCharsets.UTF_8))
+                    );
                 }
                 return super.shouldInterceptRequest(view, request);
             }

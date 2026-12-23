@@ -406,10 +406,11 @@ window.LivingScene = (() => {
     6: { clouds: 0, particles: 'star-motes', particleCount: 56, fxMode: 'night' }
   };
 
-  // ==================== PARTICLE SEEDING (2x DENSITY) ====================
+  // ==================== PARTICLE SEEDING ====================
   function seedParticles(kind, count = 64) {
+    const effectiveCount = isLightweightHost() ? Math.max(16, Math.round(count * 0.55)) : count;
     const out = [];
-    for (let i = 0; i < count; i += 1) {
+    for (let i = 0; i < effectiveCount; i += 1) {
       out.push({
         x: Math.random(),
         y: Math.random(),
@@ -591,6 +592,27 @@ window.LivingScene = (() => {
     ctx.restore();
   }
 
+  // Cached offscreen radial-glow sprites eliminate hundreds of per-frame createRadialGradient allocations
+  const glowStampCache = new Map();
+  function getGlowStamp(rgb, coreHex = '#FFFFFF', midStop = 0.35, midAlpha = 0.78) {
+    const key = `${rgb}|${coreHex}|${midStop}|${midAlpha}`;
+    if (glowStampCache.has(key)) return glowStampCache.get(key);
+    const sz = 48;
+    const c = document.createElement('canvas');
+    c.width = sz;
+    c.height = sz;
+    const gctx = c.getContext('2d');
+    const half = sz * 0.5;
+    const grad = gctx.createRadialGradient(half, half, 0.5, half, half, half);
+    grad.addColorStop(0, coreHex);
+    grad.addColorStop(midStop, `rgba(${rgb}, ${midAlpha})`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, sz, sz);
+    glowStampCache.set(key, c);
+    return c;
+  }
+
   function drawParticles(ctx, w, h, t, dt, list, kind) {
     if (!list || list.length === 0) return;
     ctx.save();
@@ -645,14 +667,8 @@ window.LivingScene = (() => {
             : '167, 243, 208');
         ctx.globalAlpha = 0.30 + 0.66 * pulse;
         const rGlow = p.size * 2.5;
-        const grad = ctx.createRadialGradient(px, py, 0.5, px, py, rGlow);
-        grad.addColorStop(0, 'rgba(255,255,255,0.96)');
-        grad.addColorStop(0.35, `rgba(${glowColor}, 0.74)`);
-        grad.addColorStop(1, `rgba(${glowColor}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, rGlow, 0, Math.PI * 2);
-        ctx.fill();
+        const stamp = getGlowStamp(glowColor, 'rgba(255,255,255,0.96)', 0.35, 0.74);
+        ctx.drawImage(stamp, px - rGlow, py - rGlow, rGlow * 2, rGlow * 2);
       } else if (kind === 'home-v107') {
         // Bioluminescent multi-depth fireflies + drifting sunlit meadow petals
         const isPetal = p.x < 0.46 && p.hue < 0.28;
@@ -688,49 +704,29 @@ window.LivingScene = (() => {
 
           ctx.globalAlpha = alpha;
           const rad = p.size * (2.6 + flashWave * 1.1);
-          const fg = ctx.createRadialGradient(px, py, 0.4, px, py, rad);
-          fg.addColorStop(0, '#FFFFFF');
-          fg.addColorStop(0.28, `rgba(${rgb}, 0.92)`);
-          fg.addColorStop(1, `rgba(${rgb}, 0)`);
-          ctx.fillStyle = fg;
-          ctx.beginPath();
-          ctx.arc(px, py, rad, 0, Math.PI * 2);
-          ctx.fill();
+          const fStamp = getGlowStamp(rgb, '#FFFFFF', 0.28, 0.92);
+          ctx.drawImage(fStamp, px - rad, py - rad, rad * 2, rad * 2);
         }
       } else if (kind === 'home-mixed') {
         const isRight = p.x > 0.50;
         ctx.globalAlpha = 0.36 + 0.62 * pulse;
         if (isRight) {
-          const rg = ctx.createRadialGradient(px, py, 0.5, px, py, p.size * 2.5);
-          rg.addColorStop(0, '#FFFFFF');
-          rg.addColorStop(0.38, idx % 3 === 0 ? 'rgba(250, 204, 21, 0.84)' : (idx % 2 === 0 ? 'rgba(167, 139, 250, 0.82)' : 'rgba(125, 211, 252, 0.82)'));
-          rg.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.arc(px, py, p.size * 2.5, 0, Math.PI * 2);
-          ctx.fill();
+          const rRgb = idx % 3 === 0 ? '250, 204, 21' : (idx % 2 === 0 ? '167, 139, 250' : '125, 211, 252');
+          const rRad = p.size * 2.5;
+          const rStamp = getGlowStamp(rRgb, '#FFFFFF', 0.38, 0.84);
+          ctx.drawImage(rStamp, px - rRad, py - rRad, rRad * 2, rRad * 2);
         } else {
           // Warm glowing sunlight pollen motes over left meadow
-          const lg = ctx.createRadialGradient(px, py, 0.4, px, py, p.size * 2.1);
-          lg.addColorStop(0, '#FFFDF0');
-          lg.addColorStop(0.42, 'rgba(254, 240, 138, 0.72)');
-          lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
-          ctx.fillStyle = lg;
-          ctx.beginPath();
-          ctx.arc(px, py, p.size * 2.1, 0, Math.PI * 2);
-          ctx.fill();
+          const lRad = p.size * 2.1;
+          const lStamp = getGlowStamp('254, 240, 138', '#FFFDF0', 0.42, 0.72);
+          ctx.drawImage(lStamp, px - lRad, py - lRad, lRad * 2, lRad * 2);
         }
       } else {
         // meadow-seeds / sunlit dust motes
         ctx.globalAlpha = 0.45 + 0.48 * pulse;
-        const mg = ctx.createRadialGradient(px, py, 0.4, px, py, p.size * 2.1);
-        mg.addColorStop(0, '#FFFDF5');
-        mg.addColorStop(0.45, 'rgba(254, 240, 138, 0.68)');
-        mg.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(px, py, p.size * 2.1, 0, Math.PI * 2);
-        ctx.fill();
+        const mRad = p.size * 2.1;
+        const mStamp = getGlowStamp('254, 240, 138', '#FFFDF5', 0.45, 0.68);
+        ctx.drawImage(mStamp, px - mRad, py - mRad, mRad * 2, mRad * 2);
       }
     }
     ctx.restore();
@@ -1135,7 +1131,7 @@ window.LivingScene = (() => {
 
   function renderViewportFx(w, h, t, dt, spec, imgEntry) {
     if (!bgCtxFX || !spec) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = isLightweightHost() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.0);
     const bw = Math.round(w * dpr);
     const bh = Math.round(h * dpr);
     if (bgCanvasFX.width !== bw || bgCanvasFX.height !== bh) {
@@ -2418,8 +2414,9 @@ window.LivingScene = (() => {
   }
 
   function isLightweightHost() {
-    return document.documentElement.classList.contains('is-android-app') ||
-      (window.innerHeight <= 560 && window.innerWidth <= 960);
+    if (document.documentElement.classList.contains('is-android-app')) return true;
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) return true;
+    return window.innerWidth <= 1280;
   }
 
   function isBusyInteractiveOverlay() {
@@ -2480,8 +2477,10 @@ window.LivingScene = (() => {
         if (rect.width < 20 || rect.height < 20 || rect.bottom < -40 || rect.top > (window.innerHeight || 900) + 40) {
           continue;
         }
-        const cw = Math.min(1280, Math.max(320, Math.round(rect.width)));
-        const ch = Math.min(640, Math.max(120, Math.round(rect.height)));
+        const maxPanoW = isLightweightHost() ? 720 : 1024;
+        const maxPanoH = isLightweightHost() ? 360 : 512;
+        const cw = Math.min(maxPanoW, Math.max(320, Math.round(rect.width)));
+        const ch = Math.min(maxPanoH, Math.max(120, Math.round(rect.height)));
         renderPanoramaFx(entry, cw, ch, t, dt);
       }
     }
@@ -2523,10 +2522,10 @@ window.LivingScene = (() => {
       attributes: true,
       attributeFilter: ['class', 'data-battle-biome', 'data-alchemy-scene']
     });
-    const appEl = document.getElementById('app');
-    if (appEl) {
-      observer.observe(appEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    }
+    const screenNodes = document.querySelectorAll('#app > .screen');
+    screenNodes.forEach((scEl) => {
+      observer.observe(scEl, { attributes: true, attributeFilter: ['class'] });
+    });
 
     document.addEventListener('visibilitychange', () => {
       isPageHidden = Boolean(document.hidden);
@@ -2539,6 +2538,23 @@ window.LivingScene = (() => {
 
     sync();
     startLoop();
+
+    // Idle pre-decode primary inner backgrounds so first screen switches have zero decode stutter
+    const preDecodeScenes = () => {
+      ['farm-page', 'alchemy-hub', 'battle-forest'].forEach((k) => {
+        const sp = VIEWPORT_SCENES[k];
+        if (!sp || !sp.url) return;
+        const e = loadImage(sp.url);
+        if (e && e.img && typeof e.img.decode === 'function') {
+          e.img.decode().catch(() => {});
+        }
+      });
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(preDecodeScenes, { timeout: 2200 });
+    } else {
+      setTimeout(preDecodeScenes, 1200);
+    }
   }
 
   if (typeof document !== 'undefined') {

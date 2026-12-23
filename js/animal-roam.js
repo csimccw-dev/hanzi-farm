@@ -299,11 +299,15 @@ window.AnimalRoam = (() => {
           actor.x = nx;
           actor.y = ny;
           actor.stateTimer -= dt;
-          actor.el.style.left = `${actor.x.toFixed(2)}%`;
-          actor.el.style.top = `${actor.y.toFixed(2)}%`;
-          actor.el.style.zIndex = String(10 + Math.round(actor.y));
+          const leftStr = `${actor.x.toFixed(2)}%`;
+          const topStr = `${actor.y.toFixed(2)}%`;
+          const zStr = String(10 + Math.round(actor.y));
           const depthScale = clamp(0.84 + (actor.y / 100) * 0.22, 0.88, 1.05);
-          actor.el.style.setProperty('--roam-depth-scale', depthScale.toFixed(3));
+          const scaleStr = depthScale.toFixed(3);
+          if (actor._lastLeft !== leftStr) { actor.el.style.left = leftStr; actor._lastLeft = leftStr; }
+          if (actor._lastTop !== topStr) { actor.el.style.top = topStr; actor._lastTop = topStr; }
+          if (actor._lastZ !== zStr) { actor.el.style.zIndex = zStr; actor._lastZ = zStr; }
+          if (actor._lastScale !== scaleStr) { actor.el.style.setProperty('--roam-depth-scale', scaleStr); actor._lastScale = scaleStr; }
         }
       }
     } else {
@@ -316,6 +320,7 @@ window.AnimalRoam = (() => {
     saveActorSnapshot(actor);
   }
 
+  let lazyWakeTimer = null;
   function tick(now) {
     rafId = null;
     if (REDUCED_MOTION || isPageHidden) return;
@@ -323,8 +328,27 @@ window.AnimalRoam = (() => {
     pruneDetached();
     if (activeSprites.size === 0) return;
 
+    // Pause DOM actor updates completely when Animal Farm screen is not visible
+    const farmEl = document.getElementById('screen-farm');
+    if (!farmEl || !farmEl.classList.contains('active')) {
+      if (lazyWakeTimer === null) {
+        lazyWakeTimer = setTimeout(() => {
+          lazyWakeTimer = null;
+          ensureRunning();
+        }, 350);
+      }
+      return;
+    }
+
+    const isLightHost = document.documentElement.classList.contains('is-android-app') || window.innerWidth <= 1280;
+    const minFrameMs = isLightHost ? 42 : 16;
     if (!lastFrameMs) lastFrameMs = now;
-    const dt = Math.min(0.08, Math.max(0.001, (now - lastFrameMs) / 1000));
+    const elapsed = now - lastFrameMs;
+    if (elapsed < minFrameMs) {
+      rafId = window.requestAnimationFrame(tick);
+      return;
+    }
+    const dt = Math.min(0.08, Math.max(0.001, elapsed / 1000));
     lastFrameMs = now;
 
     activeSprites.forEach((actor) => stepActor(actor, dt));

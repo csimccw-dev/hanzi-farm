@@ -12,14 +12,15 @@
   <title>魔法寵物國語樂園・國小 1～6 年級國語學習遊戲</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="./css/styles.css?v=129">
   <link rel="stylesheet" href="./css/alchemy.css?v=129">
   <link rel="stylesheet" href="./css/battle.css?v=129">
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <link rel="stylesheet" href="./css/eyecare-type.css?v=130">
-  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=149">
+  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=150">
   <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
@@ -235,8 +236,8 @@
             <button type="button" id="btn-launch-farm" class="portal-mode-icon-card mode-farm portal-launch-btn lobby-art-card" data-launch-mode="farm">
               <span id="portal-farm-status" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
               <div class="lobby-card-hero hero-farm" aria-hidden="true">
-                <img class="lobby-hero-char is-main" src="./images/animals/cow.png?v=95" alt="">
-                <img class="lobby-hero-char is-side" src="./images/animals/rabbit.png?v=95" alt="">
+                <img class="lobby-hero-char is-main" src="./images/animals/cow.png?v=95" alt="" decoding="async">
+                <img class="lobby-hero-char is-side" src="./images/animals/rabbit.png?v=95" alt="" decoding="async">
               </div>
               <div class="lobby-card-caption">
                 <h3>動物樂園</h3>
@@ -247,8 +248,8 @@
             <button type="button" id="btn-launch-alchemy" class="portal-mode-icon-card mode-alchemy portal-launch-btn lobby-art-card" data-launch-mode="alchemy">
               <span id="portal-alchemy-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
               <div class="lobby-card-hero hero-alchemy" aria-hidden="true">
-                <img class="lobby-hero-char is-main" src="./images/pets/starfox.png?v=105" alt="">
-                <img class="lobby-hero-char is-side" src="./images/pets/bubbledragon_g3.png?v=105" alt="">
+                <img class="lobby-hero-char is-main" src="./images/pets/starfox.png?v=105" alt="" decoding="async">
+                <img class="lobby-hero-char is-side" src="./images/pets/bubbledragon_g3.png?v=105" alt="" decoding="async">
               </div>
               <div class="lobby-card-caption">
                 <h3>魔法寵物養成</h3>
@@ -259,9 +260,9 @@
             <button type="button" id="btn-launch-battle" class="portal-mode-icon-card mode-battle portal-launch-btn lobby-art-card" data-launch-mode="battle">
               <span id="portal-battle-lock" class="portal-mode-badge unlocked lobby-card-badge">✅ 開始</span>
               <div class="lobby-card-hero hero-battle" aria-hidden="true">
-                <img class="lobby-hero-char is-left" src="./images/pets/cloudcat_g6.png?v=105" alt="">
+                <img class="lobby-hero-char is-left" src="./images/pets/cloudcat_g6.png?v=105" alt="" decoding="async">
                 <span class="lobby-vs-spark">⚔️</span>
-                <img class="lobby-hero-char is-right" src="./images/monsters/vocab.png?v=60" alt="">
+                <img class="lobby-hero-char is-right" src="./images/monsters/vocab.png?v=60" alt="" decoding="async">
               </div>
               <div class="lobby-card-caption">
                 <h3>保衛樂園打怪</h3>
@@ -272,8 +273,8 @@
             <button type="button" id="btn-open-pet-dex" class="portal-mode-icon-card mode-petdex lobby-art-card">
               <span id="portal-petdex-badge" class="portal-mode-badge unlocked lobby-card-badge">📖 0/12 隻</span>
               <div class="lobby-card-hero hero-dex" aria-hidden="true">
-                <img class="lobby-hero-char is-main" src="./images/pets/sakurafawn_g6.png?v=105" alt="">
-                <img class="lobby-hero-char is-side" src="./images/pets/crystalowl_g5.png?v=105" alt="">
+                <img class="lobby-hero-char is-main" src="./images/pets/sakurafawn_g6.png?v=105" alt="" decoding="async">
+                <img class="lobby-hero-char is-side" src="./images/pets/crystalowl_g5.png?v=105" alt="" decoding="async">
               </div>
               <div class="lobby-card-caption">
                 <h3>魔法寵物圖鑑</h3>
@@ -742,8 +743,8 @@
           <div class="hub-quest-grid">
             <button type="button" class="quest-mode-card mode-potion" data-alchemy-mode="potion">
               <div class="alchemy-card-hero" aria-hidden="true">
-                <img class="alchemy-hero-art is-main" src="./images/potions/rainbow.png" alt="">
-                <img class="alchemy-hero-art is-side" src="./images/potions/star.png" alt="">
+                <img class="alchemy-hero-art is-main" src="./images/potions/rainbow.png" alt="" decoding="async">
+                <img class="alchemy-hero-art is-side" src="./images/potions/star.png" alt="" decoding="async">
               </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
@@ -760,8 +761,8 @@
 
             <button type="button" class="quest-mode-card mode-ore" data-alchemy-mode="ore">
               <div class="alchemy-card-hero" aria-hidden="true">
-                <img class="alchemy-hero-art is-main" src="./images/gems/diamond.png" alt="">
-                <img class="alchemy-hero-art is-side" src="./images/gems/amethyst.png" alt="">
+                <img class="alchemy-hero-art is-main" src="./images/gems/diamond.png" alt="" decoding="async">
+                <img class="alchemy-hero-art is-side" src="./images/gems/amethyst.png" alt="" decoding="async">
               </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
@@ -778,8 +779,8 @@
 
             <button type="button" class="quest-mode-card mode-fusion" data-alchemy-mode="fusion">
               <div class="alchemy-card-hero" aria-hidden="true">
-                <img class="alchemy-hero-art is-main" src="./images/spells/portal.png" alt="">
-                <img class="alchemy-hero-art is-side" src="./images/spells/flame.png" alt="">
+                <img class="alchemy-hero-art is-main" src="./images/spells/portal.png" alt="" decoding="async">
+                <img class="alchemy-hero-art is-side" src="./images/spells/flame.png" alt="" decoding="async">
               </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
@@ -796,8 +797,8 @@
 
             <button type="button" class="quest-mode-card mode-idiom" data-alchemy-mode="idiom">
               <div class="alchemy-card-hero" aria-hidden="true">
-                <img class="alchemy-hero-art is-main" src="./images/pets/starfox.png?v=105" alt="">
-                <img class="alchemy-hero-art is-side" src="./images/pets/moonbunny.png?v=105" alt="">
+                <img class="alchemy-hero-art is-main" src="./images/pets/starfox.png?v=105" alt="" decoding="async">
+                <img class="alchemy-hero-art is-side" src="./images/pets/moonbunny.png?v=105" alt="" decoding="async">
               </div>
               <div class="quest-card-overlay">
                 <div class="quest-card-top">
@@ -1668,11 +1669,11 @@
   <script src="./js/battle.js?v=132"></script>
   <script src="./js/zhuyin-word-quiz.js?v=119"></script>
   <script src="./js/vocab-study.js?v=132"></script>
-  <script src="./js/living-scene.js?v=149"></script>
+  <script src="./js/living-scene.js?v=150"></script>
   <script src="./js/scene-habitats.js?v=95"></script>
-  <script src="./js/animal-roam.js?v=95"></script>
+  <script src="./js/animal-roam.js?v=150"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=149"></script>
+  <script src="./js/app.js?v=150"></script>
   <script src="./js/passcode-gate.js?v=130"></script>
 
   <!-- Gentle Non-Blocking Rotate-to-Landscape Guide (Web Portrait Phone ONLY; App already locks sensorLandscape) -->
