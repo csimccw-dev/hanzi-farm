@@ -3946,10 +3946,13 @@ html.is-android-app #top-bar .contextual-nav-icons {
     gap: 2px !important;
   }
 
-  #screen-farm .farm-quest-tag,
+  #screen-farm .farm-quest-tag {
+    display: none !important;
+  }
+
   #screen-farm .farm-quest-prog {
-    font-size: 0.6rem !important;
-    padding: 1px 5px !important;
+    font-size: 0.64rem !important;
+    padding: 2px 7px !important;
     white-space: nowrap !important;
     max-width: 100% !important;
     overflow: hidden !important;
@@ -3957,13 +3960,19 @@ html.is-android-app #top-bar .contextual-nav-icons {
   }
 
   #screen-farm .farm-quest-card h3 {
-    font-size: 0.92rem !important;
-    line-height: 1.16 !important;
-    margin: auto 0 2px 0 !important;
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+    margin: auto 0 4px 0 !important;
   }
 
   #screen-farm .farm-quest-card p,
   #screen-farm #animal-roster-strip,
+  #screen-farm #farm-feed-stock-pill,
+  #screen-farm .farm-quest-stock,
   #screen-farm .farm-feed-stock-pill {
     display: none !important;
   }
@@ -4968,4 +4977,196 @@ html.is-android-app #top-bar .contextual-nav-icons {
     padding: 4px 8px !important;
     font-size: 0.86rem !important;
   }
+
+  /* Compact 2-Column Horizontal Landscape Modals (ALL text + buttons + ✕ ALWAYS visible!) */
+  #modal-adopted .modal-card,
+  #modal-fail .modal-card,
+  #modal-flow-gate .modal-card,
+  #modal-gacha-radical .gacha-radical-card,
+  #alchemy-complete-overlay .fusion-gift-card,
+  #fusion-gift-overlay .fusion-gift-card {
+    width: min(560px, 92vw) !important;
+    max-width: 92vw !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    padding: 14px 18px !important;
+    border-radius: 22px !important;
+    box-sizing: border-box !important;
+  }
+
+  #modal-adopted .success-card {
+    display: grid !important;
+    grid-template-columns: 98px minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto !important;
+    column-gap: 14px !important;
+    row-gap: 6px !important;
+    align-items: center !important;
+    text-align: left !important;
+  }
+
+  #modal-adopted #adopted-avatar {
+    grid-column: 1 !important;
+    grid-row: 1 / span 3 !important;
+    width: 92px !important;
+    height: 92px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #modal-adopted #adopted-avatar svg,
+  #modal-adopted #adopted-avatar img {
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+  }
+
+  #modal-adopted #adopted-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    font-size: 1.08rem !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+    padding-right: 34px !important;
+  }
+
+  #modal-adopted #adopted-desc {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.38 !important;
+    margin: 0 !important;
+  }
+
+  #modal-adopted .modal-actions {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 4px 0 0 !important;
+  }
+
+  #modal-adopted .modal-actions button,
+  #modal-fail .modal-actions button,
+  #modal-flow-gate .modal-actions button {
+    min-height: 36px !important;
+    padding: 6px 14px !important;
+    font-size: 0.84rem !important;
+    white-space: nowrap !important;
+    width: auto !important;
+  }
+
+  #modal-fail .fail-card h2,
+  #modal-flow-gate .flow-gate-card h2 {
+    font-size: 1.1rem !important;
+    margin: 0 0 6px !important;
+    padding-right: 34px !important;
+  }
+
+  #modal-fail .modal-emoji,
+  #modal-flow-gate .flow-gate-emoji {
+    font-size: 1.8rem !important;
+    margin: 0 0 4px !important;
+  }
+
+  #modal-fail .modal-card p,
+  #modal-flow-gate .flow-gate-card p {
+    font-size: 0.9rem !important;
+    margin: 0 0 10px !important;
+  }
+}
+
+/* ==================== V148 UNIVERSAL MODAL CLOSE-X & ZERO-LAG TOUCH PERFORMANCE ==================== */
+
+/* Clean High-Contrast Close Button on Adopted / Fail / Flow-Gate Modals */
+.modal-card {
+  position: relative !important;
+}
+
+.modal-close-x {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 2px solid #CBD5E1 !important;
+  background: #F8FAFC !important;
+  color: #334155 !important;
+  font-size: 1rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  z-index: 6 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+}
+
+.modal-close-x:active {
+  transform: scale(0.92) !important;
+}
+
+/* Hide giant white feed-stock blob on phones (compact viewports) */
+@media (max-width: 767px), (max-height: 560px) {
+  #screen-farm #farm-feed-stock-pill,
+  #screen-farm .farm-quest-stock {
+    display: none !important;
+  }
+}
+
+/* Eliminate 300ms double-tap delay & add snappy instant press feedback */
+button,
+a,
+[role="button"],
+input,
+select,
+.farm-quest-card,
+.portal-mode-icon-card,
+.quest-mode-card,
+.battle-stage-card,
+.battle-pet-trio-card,
+.battle-opt-btn,
+.idiom-opt-btn {
+  touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+.portal-mode-icon-card:active,
+.farm-quest-card:active,
+.quest-mode-card:active,
+.battle-stage-card:active,
+.battle-pet-trio-card:active,
+.nav-icon-btn:active,
+.primary-cta:active,
+.ghost-btn:active {
+  transform: scale(0.97) !important;
+  transition: transform 60ms ease !important;
+}
+
+/* Pause animations inside inactive screens to free CPU/GPU on mobile */
+.screen:not(.active),
+.screen:not(.active) * {
+  animation-play-state: paused !important;
+}
+
+/* Disable expensive GPU backdrop-blur and per-frame drop-shadow filters inside Android WebView */
+html.is-android-app * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.is-android-app .lobby-hero-char,
+html.is-android-app .alchemy-hero-art {
+  filter: none !important;
+  will-change: transform;
 }

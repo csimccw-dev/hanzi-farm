@@ -2408,16 +2408,48 @@ window.LivingScene = (() => {
     }
   }
 
+  let syncDebounceTimer = null;
+  function scheduleSync() {
+    if (syncDebounceTimer !== null) return;
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      sync();
+    }, 70);
+  }
+
+  function isLightweightHost() {
+    return document.documentElement.classList.contains('is-android-app') ||
+      (window.innerHeight <= 560 && window.innerWidth <= 960);
+  }
+
+  function isBusyInteractiveOverlay() {
+    const w = document.getElementById('screen-write');
+    if (w && w.classList.contains('active')) return true;
+    return Boolean(document.querySelector('.modal-backdrop:not(.hidden), .fusion-gift-overlay:not(.hidden), .moe-dict-modal-overlay:not(.hidden)'));
+  }
+
   function tick(now) {
     rafId = null;
     if (!enabled || isPageHidden) return;
 
-    const dt = Math.min(0.06, Math.max(0.001, (now - lastFrameMs) / 1000));
+    const minFrameMs = isLightweightHost() ? 42 : 16;
+    const elapsed = now - lastFrameMs;
+    if (elapsed < minFrameMs) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    const dt = Math.min(0.06, Math.max(0.001, elapsed / 1000));
     lastFrameMs = now;
     if (dt > 0) {
       fpsAvg = fpsAvg * 0.9 + (1 / dt) * 0.1;
     }
     const t = (now - startMs) / 1000;
+
+    if (isBusyInteractiveOverlay()) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
 
     if (currentBgSpec) {
       const vw = Math.max(320, window.innerWidth || 1280);
@@ -2440,7 +2472,11 @@ window.LivingScene = (() => {
     pruneDetached();
     if (activePanos.size > 0) {
       for (const entry of activePanos.values()) {
-        const rect = entry.cardEl.getBoundingClientRect();
+        if (!entry._cachedRect || !entry._rectTs || (now - entry._rectTs > 400)) {
+          entry._cachedRect = entry.cardEl.getBoundingClientRect();
+          entry._rectTs = now;
+        }
+        const rect = entry._cachedRect;
         if (rect.width < 20 || rect.height < 20 || rect.bottom < -40 || rect.top > (window.innerHeight || 900) + 40) {
           continue;
         }
@@ -2473,12 +2509,16 @@ window.LivingScene = (() => {
     if (bgCanvasFX) bgCtxFX = bgCanvasFX.getContext('2d');
 
     window.addEventListener('resize', () => {
+      for (const entry of activePanos.values()) {
+        entry._cachedRect = null;
+        entry._rectTs = 0;
+      }
       if (activeStageKey && sceneStages.has(activeStageKey)) {
         layoutActiveStage(sceneStages.get(activeStageKey), window.innerWidth || HOME_W, window.innerHeight || HOME_H);
       }
     }, { passive: true });
 
-    const observer = new MutationObserver(() => sync());
+    const observer = new MutationObserver(() => scheduleSync());
     observer.observe(document.body, {
       attributes: true,
       attributeFilter: ['class', 'data-battle-biome', 'data-alchemy-scene']

@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./css/living-scene.css?v=110">
   <link rel="stylesheet" href="./css/glass-ui.css?v=123">
   <link rel="stylesheet" href="./css/eyecare-type.css?v=130">
-  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=147">
+  <link rel="stylesheet" href="./css/app-lobby-ui.css?v=148">
   <script src="./js/vendor/hanzi-writer.min.js?v=129"></script>
 </head>
 <body class="passcode-locked">
@@ -1404,6 +1404,7 @@
   <!-- ================= FAIL MODAL ================= -->
   <div id="modal-fail" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="fail-title">
     <div class="modal-card fail-card">
+      <button type="button" id="btn-fail-close-x" class="modal-close-x" aria-label="關閉視窗">✕</button>
       <div class="modal-emoji">💨</div>
       <h2 id="fail-title">沒關係，再試一次！</h2>
       <p id="fail-message">第 1 筆的筆順不太對喔，我們再看一次示範！</p>
@@ -1417,6 +1418,7 @@
   <!-- ================= ADOPT SUCCESS MODAL ================= -->
   <div id="modal-adopted" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card success-card">
+      <button type="button" id="btn-adopted-close-x" class="modal-close-x" aria-label="關閉視窗">✕</button>
       <div id="adopted-avatar" class="modal-avatar"></div>
       <h2 id="adopted-title">領養成功！</h2>
       <p id="adopted-desc">小白兔已經來到樂園囉！</p>
@@ -1430,6 +1432,7 @@
   <!-- ================= FLOW GATE MODAL ================= -->
   <div id="modal-flow-gate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="flow-gate-title">
     <div class="modal-card flow-gate-card">
+      <button type="button" id="btn-flow-gate-close-x" class="modal-close-x" aria-label="關閉視窗">✕</button>
       <div id="flow-gate-emoji" class="flow-gate-emoji">🔒</div>
       <h2 id="flow-gate-title">先回動物樂園寫完生字喔！</h2>
       <p id="flow-gate-desc">寫完本課所有生字即可解鎖！</p>
@@ -1665,11 +1668,11 @@
   <script src="./js/battle.js?v=132"></script>
   <script src="./js/zhuyin-word-quiz.js?v=119"></script>
   <script src="./js/vocab-study.js?v=132"></script>
-  <script src="./js/living-scene.js?v=122"></script>
+  <script src="./js/living-scene.js?v=148"></script>
   <script src="./js/scene-habitats.js?v=95"></script>
   <script src="./js/animal-roam.js?v=95"></script>
   <script src="./js/town-jigsaw.js?v=97"></script>
-  <script src="./js/app.js?v=146"></script>
+  <script src="./js/app.js?v=148"></script>
   <script src="./js/passcode-gate.js?v=130"></script>
 
   <!-- Gentle Non-Blocking Rotate-to-Landscape Guide (Web Portrait Phone ONLY; App already locks sensorLandscape) -->

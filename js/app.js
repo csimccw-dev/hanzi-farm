@@ -4668,6 +4668,54 @@
       showScreen('farm');
     });
 
+    const btnAdoptedCloseX = document.getElementById('btn-adopted-close-x');
+    if (btnAdoptedCloseX && els.modalAdopted) {
+      btnAdoptedCloseX.addEventListener('click', () => {
+        if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.click();
+        else els.modalAdopted.classList.add('hidden');
+      });
+    }
+    if (els.modalAdopted) {
+      els.modalAdopted.addEventListener('click', (e) => {
+        if (e.target === els.modalAdopted) {
+          if (els.btnGoFarmAfterAdopt) els.btnGoFarmAfterAdopt.click();
+          else els.modalAdopted.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnFailCloseX = document.getElementById('btn-fail-close-x');
+    if (btnFailCloseX && els.modalFail) {
+      btnFailCloseX.addEventListener('click', () => {
+        if (els.btnRetryWrite) els.btnRetryWrite.click();
+        else els.modalFail.classList.add('hidden');
+      });
+    }
+    if (els.modalFail) {
+      els.modalFail.addEventListener('click', (e) => {
+        if (e.target === els.modalFail) {
+          if (els.btnRetryWrite) els.btnRetryWrite.click();
+          else els.modalFail.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnFlowGateCloseX = document.getElementById('btn-flow-gate-close-x');
+    if (btnFlowGateCloseX && els.modalFlowGate) {
+      btnFlowGateCloseX.addEventListener('click', () => {
+        if (els.btnFlowGateClose) els.btnFlowGateClose.click();
+        else els.modalFlowGate.classList.add('hidden');
+      });
+    }
+    if (els.modalFlowGate) {
+      els.modalFlowGate.addEventListener('click', (e) => {
+        if (e.target === els.modalFlowGate) {
+          if (els.btnFlowGateClose) els.btnFlowGateClose.click();
+          else els.modalFlowGate.classList.add('hidden');
+        }
+      });
+    }
+
     els.btnBackToFarmFeed.addEventListener('click', () => {
       setFarmSubView('care');
       renderFarm();
