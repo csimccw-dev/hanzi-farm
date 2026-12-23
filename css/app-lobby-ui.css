@@ -6014,3 +6014,191 @@ html.is-android-app .alchemy-hero-art {
     transition-duration: 90ms !important;
   }
 }
+
+/* ==================== V151 TABLET LANDSCAPE BALANCED 2x2 HOME LOBBY (ZERO EMPTY MIDDLE) ==================== */
+@media (min-width: 768px) and (orientation: landscape) and (min-height: 561px) {
+  #screen-grade .grade-landing {
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 6px 14px 12px !important;
+    max-width: 1240px !important;
+  }
+
+  #screen-grade .grade-hero {
+    gap: 8px !important;
+  }
+
+  #screen-grade .grade-hero-title {
+    font-size: clamp(1.85rem, 3.2vw, 2.55rem) !important;
+  }
+
+  #screen-grade .home-lobby-status-pill {
+    font-size: 0.98rem !important;
+    padding: 5px 16px 5px 7px !important;
+  }
+
+  #screen-grade .portal-lobby-cards-wrap {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 4px 0 !important;
+  }
+
+  #screen-grade .lobby-art-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    max-width: 1140px !important;
+    height: 100% !important;
+    max-height: 560px !important;
+    gap: 18px !important;
+  }
+
+  #screen-grade .portal-mode-icon-card.lobby-art-card {
+    position: relative !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 18px 24px !important;
+    border-radius: 26px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+  }
+
+  /* Left-to-right readability scrim so white titles pop while right-side painted art & heroes shine brightly */
+  #screen-grade .portal-mode-icon-card.lobby-art-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(10, 18, 34, 0.72) 0%, rgba(10, 18, 34, 0.42) 44%, rgba(10, 18, 34, 0.04) 76%, rgba(10, 18, 34, 0) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Keep card backgrounds slightly more translucent so the living sky & sparkles breathe nicely */
+  #screen-grade .portal-mode-icon-card.lobby-art-card.mode-farm {
+    background:
+      linear-gradient(90deg, rgba(6, 40, 32, 0.56) 0%, rgba(6, 40, 32, 0.14) 55%, rgba(6, 40, 32, 0.04) 100%),
+      url('../images/farm/zone-care.jpg?v=85') center center / cover no-repeat !important;
+  }
+
+  #screen-grade .portal-mode-icon-card.lobby-art-card.mode-alchemy {
+    background:
+      linear-gradient(90deg, rgba(30, 16, 62, 0.58) 0%, rgba(30, 16, 62, 0.16) 55%, rgba(30, 16, 62, 0.05) 100%),
+      url('../images/cards/card-potion.jpg?v=85') center center / cover no-repeat !important;
+  }
+
+  #screen-grade .portal-mode-icon-card.lobby-art-card.mode-battle {
+    background:
+      linear-gradient(90deg, rgba(48, 18, 16, 0.58) 0%, rgba(48, 18, 16, 0.16) 55%, rgba(48, 18, 16, 0.05) 100%),
+      url('../images/battle/battle-rpg-forest.jpg?v=85') center center / cover no-repeat !important;
+  }
+
+  #screen-grade .portal-mode-icon-card.lobby-art-card.mode-petdex {
+    background:
+      linear-gradient(90deg, rgba(46, 14, 58, 0.58) 0%, rgba(46, 14, 58, 0.16) 55%, rgba(46, 14, 58, 0.05) 100%),
+      url('../images/pet-sanctuary-bg.jpg?v=85') center center / cover no-repeat !important;
+  }
+
+  #screen-grade #portal-petdex-badge {
+    position: absolute !important;
+    top: 12px !important;
+    right: 14px !important;
+    z-index: 4 !important;
+    font-size: 0.88rem !important;
+    padding: 4px 12px !important;
+  }
+
+  #screen-grade .lobby-card-hero {
+    inset: 6% 3% 6% 44% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding-right: 4px !important;
+    z-index: 2 !important;
+  }
+
+  #screen-grade .lobby-card-hero.hero-battle {
+    inset: 8% 3% 8% 42% !important;
+    justify-content: center !important;
+    gap: 2px !important;
+  }
+
+  #screen-grade .lobby-hero-char.is-main {
+    height: 92% !important;
+    max-width: 62% !important;
+  }
+
+  #screen-grade .lobby-hero-char.is-side {
+    height: 76% !important;
+    max-width: 46% !important;
+    margin-left: -12% !important;
+  }
+
+  #screen-grade .lobby-hero-char.is-left,
+  #screen-grade .lobby-hero-char.is-right {
+    height: 82% !important;
+    max-width: 44% !important;
+  }
+
+  #screen-grade .lobby-card-caption {
+    position: relative !important;
+    z-index: 3 !important;
+    max-width: 50% !important;
+    gap: 6px !important;
+    margin: auto 0 !important;
+  }
+
+  #screen-grade .lobby-card-caption h3 {
+    font-size: clamp(1.38rem, 2.2vw, 1.78rem) !important;
+    white-space: normal !important;
+    line-height: 1.18 !important;
+  }
+
+  #screen-grade .lobby-card-caption p {
+    font-size: clamp(0.92rem, 1.3vw, 1.08rem) !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+  }
+
+  #screen-grade .lobby-card-caption::after {
+    content: '開始冒險 →';
+    display: inline-flex;
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    color: #FFFFFF;
+    font-size: 0.92rem;
+    font-weight: 900;
+    line-height: 1.15;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+
+  #screen-grade .mode-farm .lobby-card-caption::after {
+    content: '進入樂園 →';
+    background: rgba(16, 185, 129, 0.78);
+  }
+
+  #screen-grade .mode-alchemy .lobby-card-caption::after {
+    content: '開始養成 →';
+    background: rgba(139, 92, 246, 0.78);
+  }
+
+  #screen-grade .mode-battle .lobby-card-caption::after {
+    content: '出戰打怪 →';
+    background: rgba(234, 88, 12, 0.80);
+  }
+
+  #screen-grade .mode-petdex .lobby-card-caption::after {
+    content: '查看圖鑑 →';
+    background: rgba(219, 39, 119, 0.78);
+  }
+}
