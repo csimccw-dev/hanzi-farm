@@ -441,15 +441,17 @@ window.PetBattle = (() => {
     }
 
     els.adventureGrid.innerHTML = '';
+    const STAGE_GUARDIAN_IMG = {
+      'stage-typo': './images/monsters/typo.png?v=60',
+      'stage-phonetic': './images/monsters/phonetic.png?v=60',
+      'stage-rhetoric': './images/monsters/rhetoric.png?v=60',
+      'stage-review': './images/monsters/reading.png?v=60'
+    };
     STAGES.forEach((rawSt) => {
       const st = localizeStageForGrade(rawSt);
       const monster = getDisplayMonsterMeta(st.monsterType);
-      const previewMon = window.MonsterDex
-        ? window.MonsterDex.pickRandom({ isBoss: st.isBoss, collectedMap: dexMap })
-        : null;
-      const thumbHtml = previewMon
-        ? window.MonsterDex.renderSvg(previewMon.id, { size: 78 })
-        : renderMonsterVisual(st.monsterType, st.isBoss);
+      const guardianSrc = STAGE_GUARDIAN_IMG[st.id] || './images/monsters/typo.png?v=60';
+      const thumbHtml = `<img class="stage-guardian-art" src="${guardianSrc}" alt="${escapeHtml(st.title)}" decoding="async" draggable="false">`;
       const rec = battleSave.clearedStages && battleSave.clearedStages[st.id];
       const starsStr = rec ? '⭐'.repeat(rec.bestStars) + '☆'.repeat(Math.max(0, 3 - rec.bestStars)) : '尚未挑戰';
       const card = document.createElement('div');
@@ -462,10 +464,10 @@ window.PetBattle = (() => {
         </div>
         <div class="stage-card-mid">
           <div class="stage-monster-thumb">${thumbHtml}</div>
-          <div>
+          <div class="stage-card-info">
             <h4 class="stage-card-title">${escapeHtml(st.title)}</h4>
-            <p class="stage-card-desc">${escapeHtml(st.desc)}（範圍：${escapeHtml(rangeLabel)}）</p>
-            <div class="stage-reward-row">🎲 隨機遭遇怪獸・✨ +${st.expReward} 經驗・💎 +${st.crystalReward}${st.isBoss ? '・🎁 動物驚喜禮' : ''}</div>
+            <p class="stage-card-desc">${escapeHtml(st.desc)}</p>
+            <div class="stage-reward-row"><span>✨ +${st.expReward} 經驗</span><span>💎 +${st.crystalReward}</span>${st.isBoss ? '<span>🎁 驚喜禮</span>' : ''}</div>
           </div>
         </div>
         <button type="button" class="stage-fight-btn">${bgState.locked ? `<span class="stage-btn-icon" aria-hidden="true">🔒</span><span class="stage-btn-text">需寫完第 ${bgState.gate.lessonNum} 課（差 ${bgState.gate.remaining} 字）</span>` : (rec ? '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">再打隨機怪獸！</span>' : '<span class="stage-btn-icon" aria-hidden="true">⚔️</span><span class="stage-btn-text">派寵物迎戰隨機怪獸！</span>')}</button>

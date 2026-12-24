@@ -6202,3 +6202,349 @@ html.is-android-app .alchemy-hero-art {
     background: rgba(219, 39, 119, 0.78);
   }
 }
+
+/* ==================== V152 TABLET 2x2 ALCHEMY HUB, RICH RPG BATTLE STAGE CARDS & PHONE TOUCH-SPEED ==================== */
+
+/* Tablet Landscape: Alchemy Hub 2x2 wide cards (zero empty void) + bold pill CTA buttons */
+@media (min-width: 768px) and (orientation: landscape) and (min-height: 561px) {
+  #alchemy-hub .hub-quest-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+  }
+
+  #alchemy-hub .quest-mode-card {
+    position: relative !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 16px 20px !important;
+    border-radius: 24px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+    text-align: left !important;
+  }
+
+  #alchemy-hub .quest-mode-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(10, 18, 34, 0.74) 0%, rgba(10, 18, 34, 0.44) 48%, rgba(10, 18, 34, 0.04) 82%, rgba(10, 18, 34, 0) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  #alchemy-hub .quest-mode-card .quest-card-overlay {
+    position: relative !important;
+    z-index: 3 !important;
+    width: 60% !important;
+    max-width: 60% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  #alchemy-hub .quest-card-top {
+    margin: 0 !important;
+    gap: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+  }
+
+  #alchemy-hub .quest-card-prog {
+    font-size: 0.86rem !important;
+    padding: 3px 10px !important;
+  }
+
+  #alchemy-hub .quest-mode-card h3 {
+    font-size: clamp(1.3rem, 1.95vw, 1.62rem) !important;
+    margin: 2px 0 0 !important;
+    line-height: 1.18 !important;
+    white-space: nowrap !important;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.88) !important;
+  }
+
+  #alchemy-hub .quest-card-overlay p {
+    display: block !important;
+    margin: 0 !important;
+    font-size: 0.96rem !important;
+    font-weight: 700 !important;
+    color: #E2E8F0 !important;
+    line-height: 1.28 !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+  }
+
+  #alchemy-hub .quest-card-footer {
+    margin-top: 6px !important;
+    padding: 0 !important;
+  }
+
+  #alchemy-hub .quest-card-go {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 8px 18px !important;
+    border-radius: 999px !important;
+    font-size: 1rem !important;
+    font-weight: 900 !important;
+    color: #FFFFFF !important;
+    border: 2px solid rgba(255, 255, 255, 0.84) !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+    white-space: nowrap !important;
+  }
+
+  #alchemy-hub .mode-potion .quest-card-go {
+    background: linear-gradient(135deg, #10B981, #047857) !important;
+  }
+
+  #alchemy-hub .mode-ore .quest-card-go {
+    background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important;
+  }
+
+  #alchemy-hub .mode-fusion .quest-card-go {
+    background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important;
+  }
+
+  #alchemy-hub .mode-idiom .quest-card-go {
+    background: linear-gradient(135deg, #F59E0B, #D97706) !important;
+  }
+
+  #alchemy-hub .alchemy-card-hero {
+    position: absolute !important;
+    inset: 8% 2% 8% 54% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+  }
+
+  #alchemy-hub .alchemy-hero-art.is-main {
+    height: 90% !important;
+    max-width: 66% !important;
+    object-fit: contain !important;
+  }
+
+  #alchemy-hub .alchemy-hero-art.is-side {
+    height: 70% !important;
+    max-width: 48% !important;
+    margin-left: -14% !important;
+    object-fit: contain !important;
+  }
+
+  /* Battle Lobby: Rich RPG stage cards with themed backdrops & 4 distinct large guardian monsters */
+  #screen-battle .battle-stage-card {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 12px 14px !important;
+    gap: 8px !important;
+    border-width: 2.5px !important;
+    overflow: hidden !important;
+  }
+
+  #screen-battle .stage-card-top {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+
+  #screen-battle .stage-type-badge {
+    font-size: 0.78rem !important;
+    padding: 2px 8px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 68% !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-typo"] {
+    background:
+      linear-gradient(135deg, rgba(6, 78, 59, 0.78), rgba(6, 95, 70, 0.44)),
+      url('../images/battle/battle-rpg-forest.jpg?v=85') center / cover no-repeat !important;
+    border-color: rgba(110, 231, 183, 0.92) !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-phonetic"] {
+    background:
+      linear-gradient(135deg, rgba(30, 58, 138, 0.80), rgba(29, 78, 216, 0.44)),
+      url('../images/cards/card-ore.jpg?v=85') center / cover no-repeat !important;
+    border-color: rgba(147, 197, 253, 0.92) !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-rhetoric"] {
+    background:
+      linear-gradient(135deg, rgba(76, 29, 149, 0.80), rgba(109, 40, 217, 0.44)),
+      url('../images/cards/card-fusion.jpg?v=85') center / cover no-repeat !important;
+    border-color: rgba(196, 181, 253, 0.92) !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-review"] {
+    background:
+      linear-gradient(135deg, rgba(124, 45, 18, 0.82), rgba(180, 83, 9, 0.48)),
+      url('../images/battle/battle-rpg-meadow.jpg?v=85') center / cover no-repeat !important;
+    border-color: rgba(253, 186, 116, 0.94) !important;
+  }
+
+  #screen-battle .stage-card-mid {
+    position: relative !important;
+    z-index: 2 !important;
+    display: flex !important;
+    flex-direction: row-reverse !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  #screen-battle .stage-card-info {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+
+  #screen-battle .stage-monster-thumb {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    width: 82px !important;
+    height: 82px !important;
+    min-width: 82px !important;
+    overflow: visible !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  #screen-battle .stage-guardian-art {
+    width: 82px !important;
+    height: 82px !important;
+    object-fit: contain !important;
+  }
+
+  #screen-battle .stage-card-title {
+    color: #FFFFFF !important;
+    font-size: 1.12rem !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+    white-space: normal !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.86) !important;
+  }
+
+  #screen-battle .stage-card-desc {
+    display: none !important;
+  }
+
+  #screen-battle .stage-reward-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    font-size: 0.72rem !important;
+    color: #FEF08A !important;
+    font-weight: 800 !important;
+    margin: 0 !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+  }
+
+  #screen-battle .stage-reward-row span {
+    background: rgba(15, 23, 42, 0.62) !important;
+    border: 1px solid rgba(254, 240, 138, 0.45) !important;
+    border-radius: 999px !important;
+    padding: 2px 7px !important;
+    white-space: nowrap !important;
+  }
+
+  #screen-battle .stage-stars-tag {
+    background: rgba(15, 23, 42, 0.66) !important;
+    color: #FEF08A !important;
+    border: 1px solid rgba(255, 255, 255, 0.42) !important;
+    font-size: 0.76rem !important;
+    padding: 2px 8px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  #screen-battle .stage-fight-btn {
+    position: relative !important;
+    z-index: 2 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+}
+
+/* Phone Landscape: distinct guardian sizing & vivid stage cards */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-battle .stage-monster-thumb {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  #screen-battle .stage-guardian-art {
+    width: 58px !important;
+    height: 58px !important;
+    object-fit: contain !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-typo"] {
+    background:
+      linear-gradient(135deg, rgba(6, 78, 59, 0.80), rgba(6, 95, 70, 0.48)),
+      url('../images/battle/battle-rpg-forest.jpg?v=85') center / cover no-repeat !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-phonetic"] {
+    background:
+      linear-gradient(135deg, rgba(30, 58, 138, 0.82), rgba(29, 78, 216, 0.48)),
+      url('../images/cards/card-ore.jpg?v=85') center / cover no-repeat !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-rhetoric"] {
+    background:
+      linear-gradient(135deg, rgba(76, 29, 149, 0.82), rgba(109, 40, 217, 0.48)),
+      url('../images/cards/card-fusion.jpg?v=85') center / cover no-repeat !important;
+  }
+
+  #screen-battle .battle-stage-card[data-stage-id="stage-review"] {
+    background:
+      linear-gradient(135deg, rgba(124, 45, 18, 0.84), rgba(180, 83, 9, 0.52)),
+      url('../images/battle/battle-rpg-meadow.jpg?v=85') center / cover no-repeat !important;
+  }
+
+  #screen-battle .stage-card-title {
+    color: #FFFFFF !important;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85) !important;
+  }
+}

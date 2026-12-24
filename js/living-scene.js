@@ -408,7 +408,10 @@ window.LivingScene = (() => {
 
   // ==================== PARTICLE SEEDING ====================
   function seedParticles(kind, count = 64) {
-    const effectiveCount = isLightweightHost() ? Math.max(16, Math.round(count * 0.55)) : count;
+    const scale = isPhoneCompact() ? 0.38 : (isLightweightHost() ? 0.55 : 1);
+    const effectiveCount = isPhoneCompact()
+      ? Math.max(12, Math.round(count * scale))
+      : (isLightweightHost() ? Math.max(16, Math.round(count * scale)) : count);
     const out = [];
     for (let i = 0; i < effectiveCount; i += 1) {
       out.push({
@@ -808,32 +811,18 @@ window.LivingScene = (() => {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // Outer warm ambient spill
-    const outerAlpha0 = Math.min(0.85, 0.30 * strength * flick);
-    const outerAlpha1 = Math.min(0.65, 0.14 * strength * flick);
-    const outerGrad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, rad);
-    outerGrad.addColorStop(0, `rgba(255, 241, 178, ${outerAlpha0.toFixed(3)})`);
-    outerGrad.addColorStop(0.45, `rgba(251, 191, 36, ${outerAlpha1.toFixed(3)})`);
-    outerGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-    ctx.fillStyle = outerGrad;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-    ctx.fill();
+    // Outer warm ambient spill (cached glow stamp instead of per-frame radial gradient)
+    ctx.globalAlpha = Math.min(0.85, 0.38 * strength * flick);
+    const outerStamp = getGlowStamp('251, 191, 36', '#FFF1B2', 0.45, 0.46);
+    ctx.drawImage(outerStamp, p.x - rad, p.y - rad, rad * 2, rad * 2);
 
     // Inner lantern filament/flame shimmer core
     const ix = p.x + Math.sin(t * 9.5 + idx) * 0.7;
     const iy = p.y + Math.cos(t * 11.3 + idx) * 0.6;
     const innerR = Math.max(4, rad * 0.25);
-    const innerAlpha0 = Math.min(0.95, 0.58 * strength * flick);
-    const innerAlpha1 = Math.min(0.75, 0.22 * strength * flick);
-    const innerGrad = ctx.createRadialGradient(ix, iy, 1, ix, iy, innerR);
-    innerGrad.addColorStop(0, `rgba(255, 252, 232, ${innerAlpha0.toFixed(3)})`);
-    innerGrad.addColorStop(0.55, `rgba(253, 224, 71, ${innerAlpha1.toFixed(3)})`);
-    innerGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = innerGrad;
-    ctx.beginPath();
-    ctx.arc(ix, iy, innerR, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = Math.min(0.95, 0.65 * strength * flick);
+    const innerStamp = getGlowStamp('253, 224, 71', '#FFFCE8', 0.55, 0.44);
+    ctx.drawImage(innerStamp, ix - innerR, iy - innerR, innerR * 2, innerR * 2);
     ctx.restore();
   }
 
@@ -892,18 +881,12 @@ window.LivingScene = (() => {
       return;
     }
 
-    // Layer 1: Local dancing candlelight halo
+    // Layer 1: Local dancing candlelight halo (cached glow stamp)
     const haloR = sz * 5.2 * (0.92 + 0.12 * (flick - 0.88));
-    const hAlpha0 = Math.min(0.65, 0.26 * flick);
-    const hAlpha1 = Math.min(0.35, 0.10 * flick);
-    const hg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, haloR);
-    hg.addColorStop(0, `rgba(255, 214, 102, ${hAlpha0.toFixed(3)})`);
-    hg.addColorStop(0.5, `rgba(245, 158, 11, ${hAlpha1.toFixed(3)})`);
-    hg.addColorStop(1, 'rgba(245, 158, 11, 0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = Math.min(0.65, 0.34 * flick);
+    const candleStamp = getGlowStamp('245, 158, 11', '#FFD666', 0.5, 0.42);
+    ctx.drawImage(candleStamp, p.x - haloR, p.y - haloR, haloR * 2, haloR * 2);
+    ctx.globalAlpha = 1;
 
     // Layer 2: Animated teardrop outer flame pinned at candle wick
     const by = p.y + sz * 0.42;
@@ -1131,7 +1114,7 @@ window.LivingScene = (() => {
 
   function renderViewportFx(w, h, t, dt, spec, imgEntry) {
     if (!bgCtxFX || !spec) return;
-    const dpr = isLightweightHost() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.0);
+    const dpr = isPhoneCompact() ? 0.5 : (isLightweightHost() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.0));
     const bw = Math.round(w * dpr);
     const bh = Math.round(h * dpr);
     if (bgCanvasFX.width !== bw || bgCanvasFX.height !== bh) {
@@ -1163,15 +1146,15 @@ window.LivingScene = (() => {
       }
     }
 
-    // 1b) Clipped drifting clouds behind opaque stained-glass windows
-    if (spec.windowClouds && spec.windowClouds.length > 0) {
+    // 1b) Clipped drifting clouds behind opaque stained-glass windows (skip on compact phones for speed)
+    if (!isPhoneCompact() && spec.windowClouds && spec.windowClouds.length > 0) {
       spec.windowClouds.forEach((win) => {
         drawWindowStainedGlassClouds(ctx, win, pt, t);
       });
     }
 
-    // 2) Diagonal soft forest/meadow sunbeams
-    if (spec.sunbeams) {
+    // 2) Diagonal soft forest/meadow sunbeams (skip on compact phones for speed)
+    if (!isPhoneCompact() && spec.sunbeams) {
       ctx.save();
       for (let s = 0; s < 3; s += 1) {
         const bx = w * (0.14 + s * 0.26) + Math.sin(t * 0.45 + s * 1.9) * 28;
@@ -2250,9 +2233,16 @@ window.LivingScene = (() => {
       cur.el.classList.remove('hidden');
       return cur;
     }
-    sceneStages.forEach((entry, k) => {
-      if (k !== sceneKey) entry.el.classList.add('hidden');
-    });
+    // Release offscreen 2.5D multi-layer PNG stages to free WebView/GPU memory dramatically on phones & tablets
+    for (const [k, oldEntry] of Array.from(sceneStages.entries())) {
+      if (k !== sceneKey) {
+        if (oldEntry && oldEntry.el) {
+          oldEntry.el.querySelectorAll('img').forEach((im) => { im.src = ''; });
+          oldEntry.el.remove();
+        }
+        sceneStages.delete(k);
+      }
+    }
     const entry = getOrMountSceneStage(sceneKey);
     if (entry) {
       entry.el.classList.remove('hidden');
@@ -2413,6 +2403,12 @@ window.LivingScene = (() => {
     }, 70);
   }
 
+  let touchYieldUntil = 0;
+
+  function isPhoneCompact() {
+    return Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 560;
+  }
+
   function isLightweightHost() {
     if (document.documentElement.classList.contains('is-android-app')) return true;
     if (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) return true;
@@ -2429,7 +2425,13 @@ window.LivingScene = (() => {
     rafId = null;
     if (!enabled || isPageHidden) return;
 
-    const minFrameMs = isLightweightHost() ? 42 : 16;
+    // Immediately yield main-thread CPU to touch/tap events so clicks feel instant on phones
+    if (now < touchYieldUntil) {
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    const minFrameMs = isPhoneCompact() ? 80 : (isLightweightHost() ? 42 : 16);
     const elapsed = now - lastFrameMs;
     if (elapsed < minFrameMs) {
       rafId = requestAnimationFrame(tick);
@@ -2506,6 +2508,10 @@ window.LivingScene = (() => {
     started = true;
     bgCanvasFX = document.getElementById('living-bg-fx');
     if (bgCanvasFX) bgCtxFX = bgCanvasFX.getContext('2d');
+
+    window.addEventListener('pointerdown', () => {
+      touchYieldUntil = performance.now() + 280;
+    }, { passive: true, capture: true });
 
     window.addEventListener('resize', () => {
       for (const entry of activePanos.values()) {
