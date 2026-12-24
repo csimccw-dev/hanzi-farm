@@ -326,7 +326,8 @@ window.TownJigsaw = (() => {
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('class', svgClass);
     svg.setAttribute('viewBox', `${cropX} ${cropY} ${cropW} ${cropH}`);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    const isSingleTileCrop = cropW < spec.muralW && cropH < spec.muralH;
+    svg.setAttribute('preserveAspectRatio', isSingleTileCrop ? 'xMidYMin slice' : 'xMidYMid slice');
     svg.setAttribute('xmlns', svgNS);
 
     const img = document.createElementNS(svgNS, 'image');

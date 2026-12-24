@@ -23,6 +23,7 @@ Get-ChildItem $TargetImagesDir -Recurse -File | Where-Object {
 } | ForEach-Object {
   $file = $_
   $rel = $file.FullName.Substring($TargetImagesDir.Length).TrimStart('\').Replace('\', '/')
+  if ($rel -match '^town/iso-mural-') { return }
   $maxDim = 1280
   if ($rel -match '^(pets|animals|monsters|gems|potions|spells)/') { $maxDim = 384 }
   elseif ($rel -match '^(avatars|grade)/') { $maxDim = 640 }

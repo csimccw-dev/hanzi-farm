@@ -6548,3 +6548,140 @@ html.is-android-app .alchemy-hero-art {
     text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85) !important;
   }
 }
+
+/* ==================== V153 TABLET ANIMAL FARM BIG PANORAMA + COMPACT 3 CARDS ==================== */
+@media (min-width: 768px) and (orientation: landscape) and (min-height: 561px) {
+  #screen-farm .farm-home-stack {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  #screen-farm .farm-scene-col {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 980px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+
+  #screen-farm .farm-scene {
+    flex: 1 1 0 !important;
+    height: auto !important;
+    min-height: 320px !important;
+    max-height: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    aspect-ratio: auto !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  #screen-farm .farm-scene .farm-multi-puzzle-stage.is-single-pano {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  #screen-farm .farm-scene svg,
+  #screen-farm .farm-scene img.town-pano-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 18% !important;
+  }
+
+  #screen-farm .care-workbench-grid {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 980px !important;
+    margin: 0 auto !important;
+    height: clamp(134px, 18.5dvh, 152px) !important;
+    min-height: 130px !important;
+    max-height: 156px !important;
+    gap: 10px !important;
+  }
+
+  #screen-farm .farm-quest-card {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 8px 12px !important;
+    border-radius: 18px !important;
+  }
+
+  #screen-farm .farm-quest-overlay {
+    height: 100% !important;
+    justify-content: space-between !important;
+    gap: 3px !important;
+  }
+
+  #screen-farm .farm-quest-prog {
+    font-size: 0.78rem !important;
+    padding: 2px 8px !important;
+  }
+
+  #screen-farm .farm-quest-card h3 {
+    font-size: 1.04rem !important;
+    line-height: 1.18 !important;
+    margin: 0 !important;
+  }
+
+  #screen-farm .farm-quest-go {
+    padding: 5px 12px !important;
+    font-size: 0.88rem !important;
+    min-height: 32px !important;
+  }
+
+  #screen-farm #gacha-station-card {
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 6px 10px !important;
+    gap: 4px !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+  }
+
+  #screen-farm #gacha-station-card .gacha-station-head:has(> .gacha-coin-badge.hidden) {
+    display: none !important;
+  }
+
+  #screen-farm #gacha-station-card .gacha-machine-stage {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: 82px !important;
+    width: auto !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #screen-farm #gacha-station-card .gacha-machine-img {
+    height: 100% !important;
+    max-height: 80px !important;
+    width: auto !important;
+    object-fit: contain !important;
+  }
+
+  #screen-farm #gacha-station-card .gacha-spin-btn {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 240px !important;
+    min-width: 0 !important;
+    min-height: 34px !important;
+    padding: 5px 10px !important;
+    font-size: 0.88rem !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+  }
+}
